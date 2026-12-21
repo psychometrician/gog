@@ -338,21 +338,24 @@ peek(quarterly)
 
 *"gapminder 2007에서: smooth로 도출한 step 윤곽선, x는 gdp, y는 life, 그 옆에 straight로 도출한 step 윤곽선, x는 gdp, y는 life; 그 옆에 quarterly에서: cumulative로 도출한 step 윤곽선, x는 year, y는 sales."*
 
-**짝 변환.** 짝 변환(pair transform)은 `x`의 값마다 `y`에 낮은 값과 높은 값을 하나씩 정합니다. 계단(step)으로 그리면 낮은 값끼리, 높은 값끼리 따로 이어져 계단 두 개가 됩니다. `range`, `confidence`, `deviation`은 `y`에 연속형 열이 있어야 하고, 요약 변환처럼 `x`의 값마다 여러 행을 이 두 값으로 줄입니다. `range`는 가장 작은 값과 가장 큰 값을 구합니다. `confidence`는 평균의 신뢰구간(confidence interval)을 구하며, 다른 신뢰수준을 정하지 않으면 95% 신뢰구간입니다. `deviation`은 다른 수를 정하지 않으면 평균에서 양쪽으로 표준편차(standard deviation) 하나만큼 떨어진 값을 구합니다. 이 두 변환은 평균도 함께 계산하지만, 계단은 평균을 그리지 않습니다. 그래서 아래 그림에서는 `step * mean` 레이어로 평균을 빨간색으로 다시 그렸습니다.
+**짝 변환.** 짝 변환(pair transform)은 `x`의 값마다 `y`에 낮은 값과 높은 값을 하나씩 정합니다. 계단(step)으로 그리면 낮은 값끼리, 높은 값끼리 따로 이어져 계단 두 개가 됩니다. `range`, `confidence`, `deviation`, `standard_error`는 `y`에 연속형 열이 있어야 하고, 요약 변환처럼 `x`의 값마다 여러 행을 이 두 값으로 줄입니다. `range`는 가장 작은 값과 가장 큰 값을 구합니다. `confidence`는 평균의 신뢰구간(confidence interval)을 구하며, 다른 신뢰수준을 정하지 않으면 95% 신뢰구간입니다. 다른 수를 정하지 않으면, `deviation`은 평균에서 양쪽으로 표준편차(standard deviation) 하나만큼, `standard_error`는 표준오차(standard error) 하나만큼 떨어진 값을 구합니다. 이 세 변환은 평균도 함께 계산하지만, 계단은 평균을 그리지 않습니다. 그래서 아래 그림에서는 `step * mean` 레이어로 평균을 빨간색으로 다시 그렸습니다.
 
 ```{r}
 ((data(gm_all) + step * range + step * mean + style(color = "#c0392b") +
     x(year) + y(life) + title("step * range")) |
    (data(gm_all) + step * confidence + step * mean + style(color = "#c0392b") +
-      x(year) + y(life) + title("step * confidence")) |
-   (data(gm_all) + step * deviation + step * mean + style(color = "#c0392b") +
-      x(year) + y(life) + title("step * deviation"))) +
-  theme(height = 450)
+      x(year) + y(life) + title("step * confidence"))) /
+  ((data(gm_all) + step * deviation + step * mean + style(color = "#c0392b") +
+      x(year) + y(life) + title("step * deviation")) |
+     (data(gm_all) + step * standard_error + step * mean +
+        style(color = "#c0392b") + x(year) + y(life) +
+        title("step * standard_error"))) +
+  theme(height = 800)
 ```
 
-*"gapminder 전체 연도에서: range로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life, 그 옆에 confidence로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life, 그 옆에 deviation으로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life."*
+*"gapminder 전체 연도에서: range로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life, 그 옆에 confidence로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life; 그 아래에 deviation으로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life, 그 옆에 standard_error로 도출한 step 윤곽선 그리고 또 mean으로 도출한 step 윤곽선, #c0392b 색으로 칠하고, x는 year, y는 life."*
 
-값 142개로 구한 평균은 변동이 작으므로, `confidence`의 두 계단은 어느 해에나 기대수명이 4년쯤 차이 납니다. `deviation`의 두 계단은 나라별 기대수명이 얼마나 넓게 퍼져 있는지에 따라 간격이 정해지므로, 21년에서 25년까지 차이 납니다. 평균은 `confidence`와 `deviation`의 두 계단 한가운데를 지나갑니다. 두 변환 모두 평균을 가운데에 두고 계산하기 때문입니다. `range`의 두 계단 사이에서는 그렇지 않습니다. 1992년에는 가장 낮은 기대수명이 Rwanda의 23.6세로 떨어지지만, 평균은 계속 올라갑니다.
+값 142개로 구한 평균은 변동이 작으므로, `confidence`의 두 계단은 어느 해에나 기대수명이 4년쯤 차이 납니다. `standard_error`의 두 계단은 그 절반인 2년쯤 차이 납니다. `deviation`의 두 계단은 나라별 기대수명이 얼마나 넓게 퍼져 있는지에 따라 간격이 정해지므로, 21년에서 25년까지 차이 납니다. 평균은 `confidence`, `deviation`, `standard_error`의 두 계단 한가운데를 지나갑니다. 세 변환 모두 평균을 가운데에 두고 계산하기 때문입니다. `range`의 두 계단 사이에서는 그렇지 않습니다. 1992년에는 가장 낮은 기대수명이 Rwanda의 23.6세로 떨어지지만, 평균은 계속 올라갑니다.
 
 나머지 짝 변환 세 가지는 `x`의 값마다 행을 줄이지 않습니다. `smooth_band`와 `straight_band`는 `smooth`, `straight` 변환과 같은 선을 맞춘 뒤, `x`를 따라 그 선을 계산한 지점마다 선의 아래위로 낮은 값과 높은 값을 하나씩 구합니다. 적합선을 구하는 두 변환과 마찬가지로, 두 축에 모두 연속형 열이 있어야 합니다. `bounds`는 아무것도 계산하지 않습니다. 괄호 안에 적은 두 열의 값을 그대로 낮은 값과 높은 값으로 쓰며, `y`가 없어도 됩니다. 아래 그림의 세 번째 그래프에는 `score_band` 데이터를 쓰고, `x`에 `score`를 두었습니다. 이 데이터에는 0점에서 20점까지 점수를 매기는 시험의 원점수(raw score)마다 낮은 값과 높은 값이 하나씩 들어 있습니다. 두 값은 그래프를 그리기 전에 분석 단계에서 미리 계산해 두었고, gog는 이 값을 그리기만 합니다.
 

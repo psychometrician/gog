@@ -235,7 +235,7 @@ data(gm_eras) + bar * smooth + x(continent) + y(era) + z(life)
 
 거부 메시지에는 이유가 두 가지 나오는데, 정육면체 때문에 생기는 이유는 둘째뿐입니다. 첫째 이유는 바닥의 두 열이 모두 범주형 열이라는 것으로, gog는 평면 그래프에서도 이 이유로 같은 문장을 거부합니다. 둘째 이유는 어떤 바닥에나 해당합니다. 곡선을 구하는 변환은 한 열에 따라 다른 열이 어떻게 바뀌는지를 곡선으로 나타내는데, 곡선에는 그 곡선이 이어질 기준 축이 있어야 합니다. 그런데 정육면체의 바닥은 두 위치의 짝일 뿐, 왼쪽과 오른쪽이 없습니다. 앞의 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube) 부분에서 gog가 정육면체에 그린 `line` 마크를 거부한 것도 이 때문이며, `area`도 같은 이유로 거부합니다. 여기서는 gog가 같은 이유로 마크가 아니라 변환인 `smooth`를 거부합니다.
 
-gog는 같은 이유로 `straight`도 거부하며, 두 적합선 둘레에 그리는 띠인 `smooth_band`와 `straight_band`도 거부합니다. [변환: 데이터에 없는 값](grammar.qmd#transforms-values-the-data-does-not-hold) 부분의 표에 있는 나머지 통계 변환은 모두 정육면체에 그릴 수 있고, `range`, `confidence`, `deviation`도 그릴 수 있습니다. gog는 `cumulative`를 다른 이유로 거부합니다. 이 변환은 한 축을 따라 값을 더해 가는데, 정육면체의 바닥에는 축이 두 개 있기 때문입니다.
+gog는 같은 이유로 `straight`도 거부하며, 두 적합선 둘레에 그리는 띠인 `smooth_band`와 `straight_band`도 거부합니다. [변환: 데이터에 없는 값](grammar.qmd#transforms-values-the-data-does-not-hold) 부분의 표에 있는 나머지 통계 변환은 모두 정육면체에 그릴 수 있고, `range`, `confidence`, `deviation`, `standard_error`도 그릴 수 있습니다. gog는 `cumulative`를 다른 이유로 거부합니다. 이 변환은 한 축을 따라 값을 더해 가는데, 정육면체의 바닥에는 축이 두 개 있기 때문입니다.
 
 ### 데이터에 이미 들어 있는 개수 {#counts-already-in-the-table}
 
@@ -682,7 +682,7 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life)
 data(gm_all) + box + x(year) + y(continent) + z(life)
 ```
 
-거부 메시지에는 두 가지 방법이 나옵니다. `year`를 글자로 저장하면 연도마다 칸이 하나씩 생기고, `point`를 쓰면 행마다 그 행의 위치에 점을 찍습니다. 바닥에 놓인 날짜에도 칸이 없습니다. 막대는 가시처럼 선으로 그려지고, whisker는 날짜마다 세워지며, 상자는 거부됩니다. 정육면체에서 whisker의 두 끝은 `range`, `confidence`, `deviation`이 계산합니다. 그래서 `bounds`에 적은 두 열을 두 끝으로 삼는 whisker는 gog가 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
+거부 메시지에는 두 가지 방법이 나옵니다. `year`를 글자로 저장하면 연도마다 칸이 하나씩 생기고, `point`를 쓰면 행마다 그 행의 위치에 점을 찍습니다. 바닥에 놓인 날짜에도 칸이 없습니다. 막대는 가시처럼 선으로 그려지고, whisker는 날짜마다 세워지며, 상자는 거부됩니다. 정육면체에서는 whisker의 두 끝을 `range`, `confidence`, `deviation`, `standard_error` 가운데 하나로 계산합니다. `bounds`에 적은 두 열을 두 끝으로 삼는 whisker는 gog가 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
 
 정육면체에 그린 막대나 상자에는 `pattern`을 쓸 수 없으며, 그 이유는 [surface](marks/surface.qmd)에 쓸 수 없는 이유와 같습니다. 입체의 면은 저마다 다른 각도로 기울어 보이므로, 면에 쓰는 같은 pattern 값도 어떤 면에서는 다른 면보다 더 촘촘해 보입니다.
 

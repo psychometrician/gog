@@ -136,8 +136,8 @@ types.
   A sheet is a height, and the two positions say where that height is read.
 - **Three rows have no ● at all.** `rule` and `zone` show ✅ on both positions
   and ● on neither, because no single cell can state what they need. A `rule`
-  needs exactly one of the two, and the panel supplies the other
-  ([Rule](marks/rule.qmd)). A `zone` has no fixed need. A categorical position,
+  at a threshold needs one of the two, and the panel supplies the other. When
+  one position is a category, it can read both ([Rule](marks/rule.qmd)). A `zone` has no fixed need. A categorical position,
   a date, evenly spaced numbers ([A grid of
   numbers](marks/zone.qmd#a-grid-of-numbers)), `bounds`, `bin`, `density`,
   `contour`, `partition`, `flow` or a boundary on a map can each give it its
@@ -208,12 +208,13 @@ except `smooth`, `straight` and `contour`, so it can
 print the number each one writes as a label ([Number
 labels](marks/text.qmd#number-labels-the-value-on-each-mark)). `smooth` and
 `straight` fit a curve or a line at points of their own, which hold no value of
-your table to print. `interval`, `box`
-and `rule` take none, and each has its own reason. An `interval` needs a *pair*,
-not a single value. A `box` carries its own summary.
-Its five numbers come from the mark, not from a transform you compose, so no
-statistic applies to it. A `rule` takes its length from the panel, so there is
-no measure to compute.
+your table to print. A `rule` marks one value, so it takes the summaries that
+reduce each group to one: `sum`, `mean`, `median`, `max`, `min`, `quantile` and
+`count` ([A line at each group's
+statistic](marks/rule.qmd#a-line-at-each-groups-statistic)). `interval` and
+`box` take none, and each has its own reason. An `interval` needs a *pair*, not
+a single value. A `box` carries its own summary. Its five numbers come from the
+mark, not from a transform you compose, so no statistic applies to it.
 
 Four more transforms build a *shape* rather than a summary. `edge` takes only
 `layout`, and `text` takes `partition`, `flow` and `layout`. `partition` reads a
@@ -225,13 +226,14 @@ chapter, [Partition](partition.qmd), [Flow](flow.qmd) and [Cluster](cluster.qmd)
 
 ### Ranges and bands {#ranges-and-bands}
 
-The second kind answers with two numbers instead of one. Six transforms write
+The second kind answers with two numbers instead of one. Seven transforms write
 a *pair* of values, a low boundary and a high one. Most give one pair per group;
 `smooth_band` and `straight_band` give one at each x position along a fitted
 curve or line.
 [`range`](summaries.qmd#range-a-lowhigh-pair),
 [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean),
 [`deviation`](summaries.qmd#deviation-the-spread-of-the-data),
+[`standard_error`](summaries.qmd#standard_error-the-standard-error-of-the-mean),
 [`smooth_band`](summaries.qmd#smooth_band-the-band-around-the-curve) and
 [`straight_band`](summaries.qmd#straight_band-the-band-around-the-line) compute
 the pair from your data; [`bounds`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair)
@@ -264,8 +266,8 @@ baseline.
 When marks collide at one position, four collision modifiers separate them, and
 which one a mark takes is decided by its geometry and by the *axis* the collision
 is on. `dodge` sets groups side by side within a category's slot. On the marks
-that have a *width* (`bar`, `box`, `interval`), it subdivides that width among the
-groups. A `point` has no width to subdivide, so `dodge` gives each group a part
+that have a *width* (`bar`, `box`, `interval`, and a `rule` across a slot), it
+subdivides that width among the groups. A `point` has no width to subdivide, so `dodge` gives each group a part
 of the slot. It then moves each point within that part, only as far as it must
 to touch no other point. With one group in each slot, that is the
 [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot). `stack`
@@ -289,15 +291,16 @@ do not, and `text` is the only mark made of words.
 tf_block("collision")
 ```
 
-Eight marks take a collision modifier. `point` and `text` take three each,
-`bar` takes two, and `line`, `step`, `area`, `interval` and `box` take one each. `bar` has both a
+Nine marks take a collision modifier. `point` and `text` take three each,
+`bar` takes two, and `line`, `step`, `area`, `interval`, `box` and `rule` take
+one each. `bar` has both a
 width and a measure axis, so it takes `dodge` and `stack`. For a `point`,
 `stack` answers an overlap along the measure axis, which is a pile of dots you
 can count. `jitter` and `dodge` answer the same overlap by moving points along a
 categorical axis, which carries no magnitude, so no value changes. `jitter`
 moves each point a small amount that varies from point to point; `dodge` moves
 each only as far as it must to touch no other point. A `text` takes the same two
-as a `bar`, and `repel` as well. Each of the eight takes a known collision
+as a `bar`, and `repel` as well. Each of the nine takes a known collision
 modifier, so when you ask one of them for one it does not take, the engine can
 name one it does: `area * dodge` names `stack`. A `box` shows most clearly that
 a collision modifier is not a statistic. A box computes its own summary, so it
@@ -338,7 +341,7 @@ of them, and every transform in gog fills at least one, except `repel` and
 | job | the question it answers | the transforms that answer it |
 |:--|:--|:--|
 | **extent** | where are the cells? | `bin`, `density`, `contour`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, and `bounds` on a `zone` |
-| **measure** | what is in them? | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `bounds` |
+| **measure** | what is in them? | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `standard_error`, `bounds` |
 | **scale** | what scale is the answer read on? | `proportion`, `cumulative`, `stack(share = TRUE)`, and `density` after `bin` |
 | **position** | where are the marks drawn? | `dodge`, `stack`, `jitter` |
 | **all four at once** | what is the whole picture? | `flow`, `layout`, `cluster` |
@@ -421,12 +424,12 @@ itself. Written twice, a transform repeats its own job, and the engine refuses
 it like any other repeat. `repel` and `floor` have no job to repeat, so they are
 the two transforms the engine lets you write twice.
 
-Eleven transforms measure, so no two of them combine: read their rows against
+Twelve transforms measure, so no two of them combine: read their rows against
 each other, and every cell between two of them is `—`. That is why chains such
 as `bar * count * mean`, `bar * mean * sum` and `interval * range * confidence`
 are refused. Then compare `bin`'s row with `smooth`'s, `straight`'s and
 `density`'s. Those three chain with no measure transform at all. `bin` chains
-with nine of the eleven. The two it refuses are `count` and `bounds`. `count`
+with ten of the twelve. The two it refuses are `count` and `bounds`. `count`
 reads no column you name. `bounds` reads two columns but reduces neither: it
 draws each row's own low and high, so the rows of a bin give many pairs and no
 one value. That is the exception above,
@@ -437,7 +440,7 @@ a pile each work on one number per cell. A pair transform such as `range`
 computes two, a low and a high. The points of a curve such as `density` are
 where the curve was computed, not parts of a whole, and neither are the levels
 of a `contour`, which are levels of a value each row carries. So
-`proportion`, `cumulative` and `stack` refuse all six pair transforms, and
+`proportion`, `cumulative` and `stack` refuse all seven pair transforms, and
 `proportion` and `cumulative` also refuse six more: the five that compute a
 curve or a line (`density`, `smooth`, `straight`, `smooth_band`,
 `straight_band`) and `contour`. `cumulative` also
@@ -677,9 +680,9 @@ their names. The blanks are the marks a `layout` does not place.
 That is the last column. Three of the four crossings have a mark on every row,
 so one mark can also be read across all three at once. A path takes nearly
 every channel on Mark × Channel and almost nothing on Mark × Transform, because
-a path *is* its rows in order and most statistics replace them. `rule`'s row on the transform
-grid is empty, for the reason the statistics grid already gave: it takes its length
-from the panel, so it has no measure to compute. And `surface`'s row on the
+a path *is* its rows in order and most statistics replace them. On Mark ×
+Transform, `rule`'s row holds `dodge`, and the summaries that reduce each group to
+one value, because a rule marks one value (the reason stated under the statistics grid). And `surface`'s row on the
 statistics grid holds the transforms that cover a plane. `density` estimates a
 value at every point of a grid and `bin` cuts adjacent cells, while `sum`,
 `mean`, `median`, `max`, `min` and `quantile` reduce the rows in each cell to

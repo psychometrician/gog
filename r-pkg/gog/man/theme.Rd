@@ -20,6 +20,8 @@ theme(
   sketch = NULL,
   width = NULL,
   height = NULL,
+  panel_width = NULL,
+  panel_height = NULL,
   gap = NULL
 )
 }
@@ -90,6 +92,14 @@ that is left. So a small histogram beside a larger plot can be made narrow
 by giving it a width. Not to be confused with \code{ratio}, which shapes the \emph{panel} inside
 whatever room the plot was given and never resizes the image.}
 
+\item{panel_width, panel_height}{How many pixels each panel takes, at least
+20. The image grows or shrinks around the panels to fit, so two plots with
+different legends or tick labels draw panels of one size, and each panel
+of a faceted plot is this size. A plot states the panel's size or the
+image's along each side, so \code{width} with \code{panel_width} is refused, and so
+is \code{height} with \code{panel_height}. With \code{ratio}, one of the two gives the
+other.}
+
 \item{gap}{The space between an arrangement's plots, in pixels, 0 or more;
 20 when unset. An arrangement's own setting, like its size: write it on the
 arrangement, \code{(a | b) + theme(gap = 8)}. A single plot refuses it, and the
@@ -116,6 +126,10 @@ p <- data(mtcars) + point + x(wt) + y(mpg) + theme(ratio = 1, grid = "none")
 
 # A smaller picture.
 q <- data(mtcars) + point + x(wt) + y(mpg) + theme(width = 400, height = 300)
+
+# A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+s <- data(mtcars) + point + x(wt) + y(mpg) +
+  theme(panel_width = 300, panel_height = 200)
 
 # Drawn as if by hand.
 r <- data(mtcars) + point + x(wt) + y(mpg) + theme("sketch")

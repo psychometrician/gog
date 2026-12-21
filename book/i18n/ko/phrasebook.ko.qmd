@@ -73,6 +73,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_smooth(method = "lm")` | `ribbon * straight_band + line * straight`. 최소제곱법으로 구한 직선과 그 신뢰구간 band를 그립니다. 직선과 band는 `lm()`과 `predict(interval = "confidence")`로 구한 것과 같습니다([최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line)). band 없이 그리려면 `line * straight`라고 씁니다 |
 | `geom_density()`의 `n = 512`, `geom_smooth()`의 `n = 80`, `geom_density_2d()`의 `n = 100` | `places`. `line * density(places = 512)`, `line * smooth(places = 80)`, `path * density(places = 100)`처럼 씁니다. 왼쪽에 적은 숫자는 ggplot2의 기본값이고, gog의 기본값은 차례로 256과 100, 그리고 축마다 64입니다([지점 개수 정하기](counting.qmd#how-many-places-places)) |
 | `stat_summary(fun = mean, geom = "bar")` | `bar * mean` |
+| `fun`이나 `fun.data`를 적지 않은 `stat_summary()`. 이때는 `mean_se()`로 요약합니다 | `interval * standard_error + style(caps = FALSE)`. 집단마다 평균을 점으로 찍고, 그 양쪽으로 표준오차 하나만큼 선을 긋되 cap은 그리지 않습니다. `stat_summary()`가 그리는 모양과 같습니다 |
 | `geom_boxplot()` | `box`. `geom_boxplot()`과 마찬가지로 이 마크가 요약값을 직접 계산합니다 |
 | `geom_violin()` | `ribbon * density`. 범주형(categorical) 열은 `x`에 놓습니다. 기본값으로 그리면 두 패키지의 violin 모양이 다릅니다. gog의 violin은 집단의 가장 작은 값과 가장 큰 값을 넘어 이어지다가 한 점으로 좁아집니다. violin의 넓이는 행의 개수에 비례하고, 모든 violin이 같은 대역폭(bandwidth)을 씁니다. `geom_violin()`은 양 끝을 평평하게 끊고, 넓이가 모두 같은 violin을 그리며, violin마다 대역폭을 따로 정합니다. `density(compare = "shape")`라고 쓰면 gog도 넓이가 모두 같은 violin을 그립니다([ggplot2의 violin과 비교하기](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
 | `geom_jitter()` | `point * jitter`. 범주 축에 씁니다. ggplot2는 따로 정하지 않으면 점을 위아래로도 옮기는데, 많게는 값과 값 사이의 가장 작은 간격의 0.4만큼 옮깁니다. 그래서 반올림한 데이터에서는 점이 자기 값보다 위나 아래에 그려질 수 있습니다. gog는 ggplot2에서 `height = 0`을 쓴 것처럼 점을 범주 축 방향으로만 옮기며, 점을 옮기는 거리도 무작위로 정하지 않고 데이터로 계산합니다. gog가 기본값으로 퍼뜨리는 폭도 ggplot2의 절반이어서, 점은 자리(slot)의 가운데에서 양쪽으로 자리 폭의 0.2까지만 옮겨집니다. `jitter(2)`라고 쓰면 ggplot2와 같은 폭이 됩니다. 두 축이 모두 연속형(continuous) 축이면 gog는 이 문장을 거부합니다. 옮긴 점은 측정한 적이 없는 값에 찍히기 때문입니다. 거부 메시지에는 대신 `style(opacity = )`를 쓰라는 안내가 나옵니다. |
@@ -84,6 +85,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`. 칸을 육각형으로 나누어 똑같이 행을 셉니다([육각형으로 나눈 mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
 | `stat_summary_2d(aes(z = v), fun = mean)` | `zone * bin * mean + x(a) + y(b) + color(v)`. zone은 값을 색으로 나타내므로, 요약할 열은 `color`에 적습니다. `sum`, `median`, `max`, `min`도 같은 방식으로 씁니다([구간으로 나눈 뒤 요약한 칸: 요약 heatmap](marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap)) |
 | `geom_hline()`, `geom_vline()` | 가로선은 `data(t) + rule + y(v)`로, 세로선은 `data(t) + rule + x(v)`로 긋습니다. 선을 그을 위치는 `t` 데이터에 들어 있습니다 |
+| `geom_hline(yintercept = mean(df$v))` | `rule * mean + y(v)`. 모든 행의 평균은 gog가 계산합니다. `x`에 범주형 열도 함께 놓으면, `rule * mean`은 집단마다 그 평균의 위치에 짧은 선을 하나씩 긋습니다([집단마다 통계값에 긋는 선](marks/rule.qmd#a-line-at-each-groups-statistic)) |
 | `geom_text()` | `text + label(g)` |
 | `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`. 레이어의 레이블을 모두 같은 각도만큼 돌립니다. 각도는 도 단위로, 시계 반대 방향으로 잽니다([레이블 돌리기](marks/text.qmd#turning-a-label)) |
 | `geom_path()` | `path`. 행을 데이터에 있는 순서대로 잇습니다 |
@@ -132,6 +134,8 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_point(size = 3)` | `point + style(size = 5.25)`. gog에서 점의 `size`는 픽셀 단위의 반지름입니다. ggplot2에서 `size`는 밀리미터 단위이며, 점의 폭이 아니라 글자 크기를 정합니다. 1인치당 96픽셀로 그린 PNG 그림에서 ggplot2의 `size = 3`은 폭이 약 10.5픽셀인 점이 됩니다. gog에서는 반지름이 5.25픽셀인 `size = 5.25`가 같은 폭입니다. ggplot2의 size를 gog의 size로 바꾸려면 1.5를 곱하고 0.75를 더하며, 그러면 폭이 거의 같아집니다. ggplot2의 기본값 `size = 1.5`는 gog의 `size = 3`과, gog의 기본값 4.5는 ggplot2의 `size = 2.5`와 맞습니다 |
 | `theme(…)` | `theme()`. 크기, 눈금선(gridline), 배경처럼 레이어 하나가 아니라 그래프 전체의 모습을 정합니다. 레이어 하나의 모습은 `style()`로 정합니다 |
 | `theme_bw()` | `theme("bw")`. bw 프리셋(preset)을 쓰면 패널이 흰색으로 칠해지고, 패널의 네 변에 모두 선이 그어집니다. 배경과 이 선, 그리고 패싯의 띠(strip)만 바뀌고, 마크의 색은 그대로입니다([학술지에 실을 그림](style.qmd#a-figure-for-a-journal)) |
+| `theme(panel.widths = unit(…), panel.heights = unit(…))` | `theme(panel_width = 300, panel_height = 200)`. 단위는 픽셀입니다. 패널마다 이 크기로 그려지며, 패널 둘레의 축과 범례가 들어가도록 그래프 전체의 크기가 커지거나 작아집니다([크기를 정한 패널](composition.qmd#a-panel-of-a-stated-size)) |
+| `+ list(theme_bw(), scale_color_brewer())`. 구성 요소 여러 개를 리스트 하나에 담아 둡니다 | 블록(block)을 씁니다. `house <- theme("bw") + palette("okabe")`처럼 기본 단위(atom)를 변수에 담아 두고, 그래프에 `+ house`로 더합니다. 그러면 블록에 든 기본 단위를 그 자리에 직접 적었을 때와 같은 그래프가 그려지는데, 다른 점이 하나 있습니다. 블록의 첫 마크보다 앞에 쓴 팔레트는 그래프 전체의 색을 정합니다. 블록에는 데이터와 패싯을 넣을 수 없고, 첫 마크보다 앞에는 채널이나 `style()`을 넣을 수 없습니다([모든 그림에 같은 스타일](style.qmd#one-style-for-every-figure)) |
 | `theme(aspect.ratio = 0.5)` | `theme(ratio = 2)`. gog의 `ratio`는 패널의 너비를 높이로 나눈 값이고, ggplot2의 `aspect.ratio`는 높이를 너비로 나눈 값입니다. `aspect.ratio`를 `ratio`로 바꾸려면 1을 그 값으로 나눕니다. 0.5는 2가 되고, 2는 0.5가 됩니다. 화면의 모양을 너비부터 부르므로 gog도 너비를 먼저 두며, 그래서 16:9 화면은 `ratio = 16/9`입니다([`theme`: 어느 마크에도 딸리지 않은 설정](style.qmd#theme-settings-that-belong-to-no-mark)). 지도의 모양은 투영법이 정하므로, 지도를 그리는 문장에 `ratio`를 쓰면 gog가 문장을 거부합니다 |
 | `ggsave("plot.svg")` | `save_svg(p, "plot.svg")`. gog는 그래프를 모두 SVG로 그리므로, 파일의 확장자는 `.svg`여야 합니다. 이 함수를 쓰는 법은 어느 언어에서나 똑같으며, [도우미 함수](utilities.qmd#save_svg)에서 볼 수 있습니다. |
 
@@ -139,7 +143,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 
 ggplot2의 단어는 gog의 단어로 옮길 수 있지만, gog에서는 여섯 가지가 다르게 동작합니다.
 
-- **gog는 이유가 있어 `+`를 그대로 씁니다.** ggplot2를 만든 사람은 파이프(pipe)를 썼더라면 더 나았을 것이라고 말한 적이 있습니다 [@wickham2018pipe]. 그래도 gog가 `+`를 고른 이유는 두 가지입니다. 첫째, 파이프에는 gog의 뜻을 새로 줄 수 없습니다. Python에는 파이프 연산자가 없고, R과 Julia에서는 파이프에 이미 다른 뜻이 있습니다. 둘째, 파이프를 쓰면 기본 단위(atom)가 모두 함수가 되는데, 양쪽이 모두 함수이면 `bar * bin`은 아무 뜻도 없는 표현이 됩니다. 자세한 내용은 [연산자](operators.qmd) 장에서 설명하며, 어떤 기본 단위는 순서를 바꿔 써도 같은 그래프가 그려지는지도 그 장에 나옵니다.
+- **gog는 이유가 있어 `+`를 그대로 씁니다.** ggplot2를 만든 사람은 파이프(pipe)를 썼더라면 더 나았을 것이라고 말한 적이 있습니다 [@wickham2018pipe]. 그래도 gog가 `+`를 고른 이유는 두 가지입니다. 첫째, 파이프에는 gog의 뜻을 새로 줄 수 없습니다. Python에는 파이프 연산자가 없고, R과 Julia에서는 파이프에 이미 다른 뜻이 있습니다. 둘째, 파이프를 쓰면 기본 단위가 모두 함수가 되는데, 양쪽이 모두 함수이면 `bar * bin`은 아무 뜻도 없는 표현이 됩니다. 자세한 내용은 [연산자](operators.qmd) 장에서 설명하며, 어떤 기본 단위는 순서를 바꿔 써도 같은 그래프가 그려지는지도 그 장에 나옵니다.
 - **행을 세려면 세는 단어를 적습니다.** `bar`는 데이터에 있는 값을 바꾸지 않고 그대로 그립니다. `geom_bar()`는 알아서 행을 세지만, gog는 `count`나 `bin` 같은 세는 변환을 적을 때만 행을 셉니다. 변환을 적지 않아도 계산하는 마크는 `box` 하나뿐입니다. box plot은 데이터를 요약한 값을 그리는 그래프이기 때문입니다.
 - **쓰는 방법은 하나뿐입니다.** gog에는 ggplot2의 geom 함수와 stat 함수처럼 같은 일을 하는 함수가 둘씩 있지 않으므로, 둘 가운데 하나를 고를 일이 없습니다. gog에서 서로 다른 두 기본 단위가 같은 일을 한다면 버그이니, 프로젝트 저장소에 [알려 주십시오](https://github.com/psychometrician/gog/issues).
 - **척도는 채널의 괄호 안에 적습니다.** `scale`, `limits`, `free`, `legend`, `axis` 같은 옵션은 `x(gdp, scale = "log")`나 `color(g, legend = FALSE)`처럼 채널의 괄호 안에 적는 인수이며, `scale_*()` 같은 함수는 없습니다. 색 척도의 색은 그래프에 속하는 `palette()`로 정합니다.

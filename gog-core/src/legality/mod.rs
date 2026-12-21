@@ -478,7 +478,7 @@ pub(super) fn layer_frame<'a>(
     let frame = crate::transform::apply(
         df, transforms, key_field, out_field,
         layer.bin.as_ref(), None, layer.density.as_ref(), layer.range.as_ref(),
-        layer.level_spec(), layer.deviation.as_ref(), layer.quantile.as_ref(),
+        layer.level_spec(), layer.spread_spec(), layer.quantile.as_ref(),
         layer.r#box.as_ref(), layer.bounds.as_ref(), None, layer.cumulative.as_ref(),
         layer.fit_spec(), group_fields,
     );
@@ -802,7 +802,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             match mark {
                 Mark::Zone => layer.transforms.contains(&Transform::Bounds)
                     || (layer.transforms.is_empty() && !layer.encodings.contains_key(&Channel::Group)),
-                Mark::Rule => df.map_or(true, |d| rule_axis(spec, d, layer).as_ref() != Some(channel)),
+                Mark::Rule => df.map_or(true, |d| rule_axis(spec, d, layer).as_ref() != Some(channel)
+                    && positions::rule_slot(spec, d, layer).as_ref() != Some(channel)),
                 _ => false,
             }
         };
@@ -1551,7 +1552,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                         Transform::Min => "takes the smallest value of",
                         Transform::Quantile => "takes a quantile of",
                         Transform::Range => "spans the values of",
-                        Transform::Confidence | Transform::Deviation =>
+                        Transform::Confidence | Transform::Deviation | Transform::StandardError =>
                             "puts an interval around the mean of",
                         Transform::Cumulative => "adds up, position by position,",
                         _ => "reads",

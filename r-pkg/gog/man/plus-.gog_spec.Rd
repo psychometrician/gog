@@ -8,18 +8,29 @@
 }
 \arguments{
 \item{lhs}{The plot so far, or the first atom of a sentence (the plot written
-as \code{data()} + a mark + channels).}
+as \code{data()} + a mark + channels), or the first atom of a block.}
 
-\item{rhs}{The atom, layer or table being added to it.}
+\item{rhs}{The atom, layer, block or table being added to it.}
 }
 \value{
-A \code{gog_spec} carrying both sides.
+A \code{gog_spec} carrying both sides, or a block when neither side has
+a table.
 }
 \description{
-Compose plot atoms with \code{+}.
+Atoms joined with no table make a \emph{block}: atoms kept together in a
+variable and added to any number of plots, such as one style for every
+figure of a report, \code{house <- theme("bw") + palette("okabe")}. A block means
+the same in every plot it joins, so it holds the words about the whole plot,
+and layers that start with their own mark, as in \code{point * mean + color(g)}.
+A channel or a \code{style()} before the block's first mark is refused, and so
+are \code{data()} and a facet.
 }
 \examples{
 # A plot is built one atom at a time.
 p <- data(mtcars) + point
 p <- p + x(wt) + y(mpg)
+
+# A block, written once and added to every figure.
+house <- theme("bw") + palette("okabe")
+q <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + color(Species) + house
 }

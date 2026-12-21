@@ -89,7 +89,11 @@ it is usually written with \code{range} or \code{confidence}.}
 \item{\code{ribbon}}{A band between two values across a span.}
 \item{\code{text}}{Draws the string given by \code{label} at each position.}
 \item{\code{rule}}{A reference line across the panel -- the threshold everything
-else is compared against.}
+else is compared against. Joined to a statistic that gives one value
+(\code{mean}, \code{median}, \code{sum}, \code{max}, \code{min}, \code{quantile} or \code{count}), it marks
+that value for each group: beside a category, as a short line across the
+category's slot, and with one number alone, as one line across the
+panel.}
 \item{\code{zone}}{Shades a rectangular region of the panel. Its sides come
 from \code{bounds}, from a cut such as \code{zone * bin}, or from the axes: a
 category, a date, or a number whose values are evenly spaced, as a
@@ -120,6 +124,11 @@ q <- data(pressure) + line + x(temperature) + y(pressure)
 heights <- expand.grid(east = c(10, 20, 30), north = c(10, 20))
 heights$height <- c(5, 7, 6, 8, 9, 7)
 r <- data(heights) + zone + x(east) + y(north) + color(height)
+
+# The points of each dose, and a short line at each dose's mean.
+trial <- data.frame(dose = rep(c("low", "high"), each = 3),
+                    growth = c(4.2, 5.0, 4.6, 7.1, 6.5, 6.9))
+s <- data(trial) + x(dose) + y(growth) + point + rule * mean
 
 }
 \seealso{

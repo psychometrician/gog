@@ -207,19 +207,27 @@ pub(super) fn check_range_params(out: &mut Vec<Diagnostic>, layer: &Layer) {
 /// the multiplier is a positive number. Zero is refused rather than drawn as a
 /// flat line, because a band of width zero is a *point* and the sentence that
 /// draws one is `point * mean`.
+///
+/// `standard_error(k)` counts standard errors the same way and is refused the same
+/// way, in its own words.
 pub(super) fn check_deviation_params(out: &mut Vec<Diagnostic>, layer: &Layer) {
-    let Some(spec) = layer.deviation.as_ref() else { return };
-    let Some(k) = spec.multiplier else { return };
-    if !k.is_finite() || k <= 0.0 {
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: format!(
-                "gog: `deviation({k})` is not a width — the multiplier counts standard \
-                 deviations out from the mean, so it is a positive number. \
-                 `deviation` is one, `deviation(2)` is two. For the mean alone, with no \
-                 band, that is `point * mean`."
-            ),
-        });
+    let spreads = [
+        ("deviation", "standard deviations", layer.deviation.as_ref()),
+        ("standard_error", "standard errors", layer.standard_error.as_ref()),
+    ];
+    for (word, unit, spec) in spreads {
+        let Some(k) = spec.and_then(|s| s.multiplier) else { continue };
+        if !k.is_finite() || k <= 0.0 {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{word}({k})` is not a width — the multiplier counts {unit} \
+                     out from the mean, so it is a positive number. \
+                     `{word}` is one, `{word}(2)` is two. For the mean alone, with no \
+                     band, that is `point * mean`."
+                ),
+            });
+        }
     }
 }
 
@@ -657,7 +665,7 @@ fn grouped(v: f64) -> String {
 /// settings as the mark's, with no transform written.
 pub(super) fn check_unread_settings(out: &mut Vec<Diagnostic>, layer: &Layer) {
     let has = |t: Transform| layer.transforms.contains(&t);
-    let carried: [(&str, bool, bool); 20] = [
+    let carried: [(&str, bool, bool); 21] = [
         ("bin", layer.bin.is_some(), has(Transform::Bin)),
         ("density", layer.density.is_some(), has(Transform::Density)),
         ("range", layer.range.is_some(), has(Transform::Range)),
@@ -667,6 +675,7 @@ pub(super) fn check_unread_settings(out: &mut Vec<Diagnostic>, layer: &Layer) {
         ("smooth", layer.smooth.is_some(), has(Transform::Smooth)),
         ("straight", layer.straight.is_some(), has(Transform::Straight)),
         ("deviation", layer.deviation.is_some(), has(Transform::Deviation)),
+        ("standard_error", layer.standard_error.is_some(), has(Transform::StandardError)),
         ("quantile", layer.quantile.is_some(), has(Transform::Quantile)),
         ("box", layer.r#box.is_some(), layer.mark == Mark::Box || has(Transform::Box)),
         ("jitter", layer.jitter.is_some(), has(Transform::Jitter)),

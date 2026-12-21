@@ -544,9 +544,27 @@ data(gm_all) + interval * confidence + x(year) + y(life) + line * mean +
 
 `smooth_band`와 `straight_band`에서 가운데를 그리는 레이어는 [`smooth_band`](#smooth_band-the-band-around-the-curve)에서처럼 `line * smooth`나 `line * straight`입니다.
 
+## `standard_error`: 평균의 표준오차 {#standard_error-the-standard-error-of-the-mean}
+
+`confidence`는 표준오차로 신뢰구간을 계산합니다. 표준오차는 한 집단의 표준편차를 그 집단에 든 행 개수의 제곱근으로 나눈 값입니다. `standard_error`는 이 값에 *t* 값을 곱하지 않고 그대로 씁니다. 이 변환도 `confidence`처럼 낮은 값, 높은 값, 가운데 값을 모두 계산하므로, whisker가 pointrange로 그려집니다.
+
+```{r}
+data(iris_flowers) + interval * standard_error + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Mean petal length, with one standard error")
+```
+
+*"iris flowers에서: standard_error로 도출한 interval, x는 species, y는 petal length."*
+
+평균에서 양쪽으로 표준오차 몇 개만큼 뻗을지는 인수로 정합니다. 인수 없이 쓴 `standard_error`는 표준오차 하나씩, `standard_error(2)`는 두 개씩 뻗습니다. 행이 하나뿐인 집단에는 퍼짐이 없으므로, `confidence`에서와 마찬가지로 구간이 점 하나로 줄어듭니다.
+
+종마다 꽃이 50송이이고 신뢰수준이 95%이면 *t* 값은 2.01입니다. 그래서 신뢰구간의 whisker는 표준오차로 그린 whisker보다 두 배쯤 깁니다. 두 whisker 모두 평균을 얼마나 정확히 아는지를 나타내므로, 행이 늘어나면 둘 다 짧아집니다. 범위를 잇는 선(interval) 장의 [평균의 표준오차](marks/interval.qmd#the-standard-error-of-the-mean) 부분에서는 표준오차를 표준편차, 신뢰구간과 나란히 그렸습니다.
+
+`standard_error`는 집단마다 그 집단의 행으로 평균의 표준오차를 계산합니다. 모형도 표준오차를 계산하는데, 회귀계수(regression coefficient)마다 하나씩 구하는 표준오차가 그런 예입니다. 이런 표준오차는 한 집단의 행이 아니라 모형에 따라 정해집니다. 그러니 그래프를 그리기 전에 이 표준오차로 낮은 값과 높은 값을 계산해 두 열에 담고, [`bounds`](#bounds-a-pre-computed-lowhigh-pair)로 그 두 열을 그리면 됩니다.
+
 ## `deviation`: 데이터가 퍼진 정도 {#deviation-the-spread-of-the-data}
 
-`confidence`로는 평균을 얼마나 정확히 아는지를 알 수 있고, `deviation`으로는 그 평균을 낸 값이 얼마나 퍼져 있는지를 알 수 있습니다. 서로 다른 질문이지만 그래프의 모양은 같습니다. `deviation`도 낮은 값, 높은 값, 가운데 값을 계산하므로 pointrange로 그려집니다.
+`confidence`와 `standard_error`로는 평균을 얼마나 정확히 아는지를 알 수 있고, `deviation`으로는 그 평균을 낸 값이 얼마나 퍼져 있는지를 알 수 있습니다. 서로 다른 질문이지만 그래프의 모양은 같습니다. `deviation`도 낮은 값, 높은 값, 가운데 값을 계산하므로 pointrange로 그려집니다.
 
 ```{r}
 data(iris_flowers) + interval * deviation + x(species) + y(petal_length) +
@@ -592,7 +610,7 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 
 *"score band에서: lower부터 upper까지의 ribbon, x는 score."*
 
-이 변환은 위의 모든 변환과 두 가지가 다릅니다. 둘 다 계산하지 않고 형식만 바꾸기 때문에 생기는 차이입니다. 첫째, 인수가 숫자가 아니라 열 이름입니다. 어느 열에 두 경계가 들어 있는지 적어 주어야 하기 때문입니다. 둘째, `y()`가 필요 없습니다. 두 열에 이미 낮은 값과 높은 값이 들어 있기 때문입니다. 마크는 낮은 값과 높은 값을 이 두 열에서 가져오고, y축은 그 값에 맞게 그려집니다. gog가 직접 계산하는 구간은 `range`, `confidence`, `deviation`, 그리고 `smooth`와 `straight`를 둘러싼 band 몇 가지뿐입니다. 모형의 예측 구간이나 부트스트랩(bootstrap) 구간처럼 그 밖의 구간은 여러분이 직접 계산하고, `bounds`로 그립니다.
+이 변환은 위의 모든 변환과 두 가지가 다릅니다. 둘 다 계산하지 않고 형식만 바꾸기 때문에 생기는 차이입니다. 첫째, 인수가 숫자가 아니라 열 이름입니다. 어느 열에 두 경계가 들어 있는지 적어 주어야 하기 때문입니다. 둘째, `y()`가 필요 없습니다. 두 열에 이미 낮은 값과 높은 값이 들어 있기 때문입니다. 마크는 낮은 값과 높은 값을 이 두 열에서 가져오고, y축은 그 값에 맞게 그려집니다. gog가 직접 계산하는 구간은 `range`, `confidence`, `deviation`, `standard_error`, 그리고 `smooth`와 `straight`를 둘러싼 band 몇 가지뿐입니다. 모형의 예측 구간이나 부트스트랩(bootstrap) 구간처럼 그 밖의 구간은 여러분이 직접 계산하고, `bounds`로 그립니다.
 
 이 변환은 낮은 값과 높은 값을 그릴 수 있는 마크 다섯 개에 쓸 수 있으며, 다섯 마크는 같은 짝을 저마다 다른 모양으로 그립니다([예외 없음(No Exceptions)](design-laws.qmd#law-2-no-exceptions)).
 

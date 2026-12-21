@@ -192,6 +192,11 @@ both. Read across a row to see the rise. In Europe's row, all but one country
 is between 58 and 74 years in 1957, and every country between 71 and 82 in
 2007.
 
+`theme(height = )` sizes the whole image, and the five panel rows share it. To
+set the height of each panel instead, write `theme(panel_height = )`, and the
+image grows to hold all the panel rows ([A panel of a stated
+size](composition.qmd#a-panel-of-a-stated-size)).
+
 The grid is a **crossing** in Wilkinson's sense: every pair of a continent and a
 year gets a panel, even a pair the table holds no rows for. Every pair in this
 grid has rows, so no panel is empty. The `gm_sizes` table is `gapminder_2007`

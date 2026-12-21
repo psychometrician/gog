@@ -92,6 +92,9 @@ carry_deviation_params <- function(layer, tr) {
   if (identical(tr$transform, "deviation") && !is.null(tr$multiplier)) {
     layer$deviation <- list(multiplier = tr$multiplier)
   }
+  if (identical(tr$transform, "standard_error") && !is.null(tr$multiplier)) {
+    layer[["standard_error"]] <- list(multiplier = tr$multiplier)
+  }
   layer
 }
 
@@ -703,14 +706,27 @@ resolve_query <- function(q, table) {
 
 #' Compose plot atoms with \code{+}.
 #'
+#' Atoms joined with no table make a *block*: atoms kept together in a
+#' variable and added to any number of plots, such as one style for every
+#' figure of a report, `house <- theme("bw") + palette("okabe")`. A block means
+#' the same in every plot it joins, so it holds the words about the whole plot,
+#' and layers that start with their own mark, as in `point * mean + color(g)`.
+#' A channel or a `style()` before the block's first mark is refused, and so
+#' are `data()` and a facet.
+#'
 #' @param lhs The plot so far, or the first atom of a sentence (the plot written
-#'   as `data()` + a mark + channels).
-#' @param rhs The atom, layer or table being added to it.
-#' @return A `gog_spec` carrying both sides.
+#'   as `data()` + a mark + channels), or the first atom of a block.
+#' @param rhs The atom, layer, block or table being added to it.
+#' @return A `gog_spec` carrying both sides, or a block when neither side has
+#'   a table.
 #' @examples
 #' # A plot is built one atom at a time.
 #' p <- data(mtcars) + point
 #' p <- p + x(wt) + y(mpg)
+#'
+#' # A block, written once and added to every figure.
+#' house <- theme("bw") + palette("okabe")
+#' q <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + color(Species) + house
 #' @export
 `+.gog_spec` <- function(lhs, rhs) {
   # A mark that takes a knob is a *function* (like `box`), and used bare
@@ -769,9 +785,14 @@ resolve_query <- function(q, table) {
       lhs$atoms <- c(lhs$atoms, list(rhs))
       return(lhs)
     }
+    # Atoms joined with no table make a block, which joins a plot later.
+    if (inherits(rhs, "gog_spec")) stop(block_with_data(), call. = FALSE)
+    if (inherits(rhs, "gog_atom")) return(block_join(lhs, rhs))
     stop("gog: these atoms have no plot to join \u2014 the sentence starts with ",
          "the data: `data(df) + point + x(gdp) + ...`.", call. = FALSE)
   }
+
+  if (inherits(rhs, "gog_block")) return(block_splice(lhs, rhs))
 
   after_facet_free(lhs, rhs)
 
@@ -793,16 +814,20 @@ resolve_query <- function(q, table) {
       marks <- c(vapply(rhs$spec$layers, function(l) l$mark, character(1)),
                  rhs$current_layer$mark)
       if (length(marks)) {
-        stop("gog: parentheses do not group marks, so everything inside these ",
+        stop("gog: parentheses that hold a `data()` do not group marks, so ",
+             "everything inside these ",
              "would be dropped. Write the marks in sequence instead, and repeat ",
              "`data()` before each one that reads that table: `",
              paste0("+ data(", new_name, ") + ", marks, collapse = " "), "`. ",
-             "Parentheses compose whole plots, with `|` and `/`.", call. = FALSE)
+             "Parentheses compose whole plots, with `|` and `/`, and without a ",
+             "`data()` they group atoms into a block.", call. = FALSE)
       }
-      stop("gog: parentheses do not group the parts of a plot, so everything ",
+      stop("gog: parentheses that hold a `data()` do not group the parts of a ",
+           "plot, so everything ",
            "inside these would be dropped. Write them in sequence instead, each ",
            "after its own `+`, beginning with `+ data(", new_name, ")`. ",
-           "Parentheses compose whole plots, with `|` and `/`.", call. = FALSE)
+           "Parentheses compose whole plots, with `|` and `/`, and without a ",
+           "`data()` they group atoms into a block.", call. = FALSE)
     }
 
     # Two *different* tables under one name is Law 4 with its floor removed:
@@ -906,6 +931,7 @@ resolve_query <- function(q, table) {
       lhs$current_layer[["smooth"]] <- rhs[["smooth"]]
       lhs$current_layer[["straight"]] <- rhs[["straight"]]
       lhs$current_layer$deviation <- rhs$deviation
+      lhs$current_layer[["standard_error"]] <- rhs[["standard_error"]]
       lhs$current_layer$quantile <- rhs$quantile
       lhs$current_layer$jitter <- rhs$jitter
       lhs$current_layer$stack <- rhs$stack
@@ -1027,7 +1053,8 @@ resolve_query <- function(q, table) {
       if (is.null(lhs$spec$theme)) lhs$spec$theme <- list()
       keys <- c("preset", "grid", "ratio", "tick_angle", "font_size",
                 "background", "strip", "strip_text", "frame", "axis_label",
-                "legend", "sketch", "width", "height", "gap")
+                "legend", "sketch", "width", "height", "panel_width",
+                "panel_height", "gap")
       theme_free(lhs$spec$theme, rhs, keys, "plot")
       for (key in keys) {
         if (!is.null(rhs[[key]])) lhs$spec$theme[[key]] <- rhs[[key]]
@@ -1094,12 +1121,118 @@ resolve_query <- function(q, table) {
 #' @export
 `+.gog_atom` <- `+.gog_spec`
 
+# ---------------------------------------------------------------------------
+# Blocks: atoms joined with no table
+# ---------------------------------------------------------------------------
+
+# **A block is atoms joined with no table, a value that joins any plot later**
+# (ruled 2026-12-21). `house <- theme("bw") + palette("okabe")` is written once
+# and added to every figure of a report with `+ house`. A block means the same
+# wherever it is joined (Law 6), so it holds only what keeps its meaning in any
+# position: the words that describe the whole plot, and layers that start with
+# their own mark, whose channels and settings bind that mark wherever it lands.
+# A channel, a position or `style()` before the block's first mark is refused:
+# joined after a plot's marks it would bind the last of them, and before them,
+# every mark. A table and a facet stay out, since the first starts a plot and
+# the second splits one. Nothing reaches the engine: a block dissolves into the
+# sentence it joins.
+BLOCK_WHOLE_PLOT <- c("theme", "palette", "title", "subtitle", "caption",
+                      "x_label", "y_label", "z_label", "color_label", "size_label",
+                      "shape_label", "pattern_label", "opacity_label",
+                      "coord_space", "coord_polar", "coord_nest", "coord_globe",
+                      "coord_network", "coord_map", "order", "brush", "card")
+BLOCK_MARKS <- c("mark", "layer")
+FACET_TYPES <- c("facet", "facet_pair", "atom_then_facet", "facet_then_atom")
+
+block_atoms <- function(x) if (inherits(x, "gog_block")) x$atoms else list(x)
+
+block_join <- function(lhs, rhs) {
+  atoms <- c(block_atoms(lhs), block_atoms(rhs))
+  marked <- FALSE
+  for (i in seq_along(atoms)) {
+    a <- atoms[[i]]
+    if (a$type %in% FACET_TYPES) {
+      stop("gog: a facet splits a whole plot, so it cannot be part of a block. Join ",
+           "the block to the plot, then facet it: `data(df) + point + house | ",
+           "facet(g)`.", call. = FALSE)
+    }
+    if (a$type %in% BLOCK_MARKS) marked <- TRUE
+    else if (!marked && !(a$type %in% BLOCK_WHOLE_PLOT)) {
+      stop(block_unanchored(a, atoms[-seq_len(i)]), call. = FALSE)
+    }
+  }
+  structure(list(type = "block", atoms = atoms), class = c("gog_block", "gog_atom"))
+}
+
+# An atom of a block as it is written: a mark as a word, a channel with its
+# column, and every other atom as a call.
+block_shown <- function(a) {
+  name <- sub("^coord_", "", a$type)
+  if (a$type %in% BLOCK_MARKS) atom_shown(a)
+  else if (identical(a$type, "style")) "style(\u2026)"
+  else if (identical(a$type, "transform")) a$transform
+  else if (is.character(a$field) && length(a$field) == 1) paste0(name, "(", a$field, ")")
+  else paste0(name, "()")
+}
+
+# A channel or a setting with no mark before it in the block, as it is written.
+# The example starts with the block's own mark when one follows, so it reads as
+# the reader's block: `line + color(continent)`, not one about `point`.
+block_unanchored <- function(a, after = list()) {
+  written <- block_shown(a)
+  marks <- Filter(function(b) b$type %in% BLOCK_MARKS, after)
+  lead <- if (length(marks)) atom_shown(marks[[1]]) else "point"
+  example <- if (!identical(a$type, "transform")) paste0(lead, " + ", written)
+             else if (length(marks) && identical(marks[[1]]$type, "mark"))
+               paste0(lead, " * ", written)
+             else paste0("point * ", written)
+  paste0("gog: `", written, "` comes before any mark in this block, so the block ",
+         "cannot say which marks it belongs to: joined after a plot's marks it would ",
+         "bind the last of them, and before them, every mark. Start the block with ",
+         "its mark, as in `", example, "`, or write `", written, "` into the plot ",
+         "itself.")
+}
+
+block_with_data <- function() {
+  paste0("gog: `data()` starts a plot, so it cannot be part of a block. A block ",
+         "joins a plot after its table: `data(df) + point + x(a) + y(b) + house`.")
+}
+
+# Joined to a plot, a block is its atoms written there, in order. A palette or a
+# legend's name at the head of the block, before its first mark, is the plot's
+# wherever the block lands: written after a mark it would choose that layer's
+# colors, and alone, the block has no mark for it to follow.
+block_splice <- function(gog, block) {
+  head <- TRUE
+  for (a in block$atoms) {
+    if (a$type %in% BLOCK_MARKS) head <- FALSE
+    if (head && (identical(a$type, "palette") || a$type %in% names(LEGEND_LABELS))) {
+      held <- gog$current_layer
+      gog$current_layer <- NULL
+      gog <- gog + a
+      gog$current_layer <- held
+    } else {
+      gog <- gog + a
+    }
+  }
+  gog
+}
+
+#' @export
+print.gog_block <- function(x, ...) {
+  shown <- vapply(x$atoms, block_shown, character(1))
+  cat("A gog block of ", length(x$atoms), " atoms: ", paste(shown, collapse = ", "),
+      ".\nJoin it to a plot to draw it: `data(df) + point + x(a) + y(b) + block`.\n",
+      sep = "")
+  invisible(x)
+}
+
 # The theme properties that describe a *panel*, and so cannot be said about a
 # arrangement. The engine holds the same list in `check_page_theme`; this copy
 # is what puts the refusal on the line that wrote it.
 PANEL_THEME <- c("preset", "grid", "ratio", "tick_angle", "font_size",
                  "background", "strip", "strip_text", "frame", "axis_label",
-                 "legend", "sketch")
+                 "legend", "sketch", "panel_width", "panel_height")
 
 #' @export
 `+.gog_arrangement` <- function(lhs, rhs) {
@@ -1148,6 +1281,11 @@ PANEL_THEME <- c("preset", "grid", "ratio", "tick_angle", "font_size",
   # beats R's "non-numeric argument to binary operator". The atom is named as it
   # is written, and so is the example: every atom was shown as `title("...")`,
   # and a mark as `mark()`.
+  if (inherits(rhs, "gog_block")) {
+    stop("gog: a block holds atoms for one plot, and the left side is an arrangement ",
+         "of them. Join it to each plot it describes, before composing: ",
+         "`(plot + house) | (other_plot + house)`.", call. = FALSE)
+  }
   if (inherits(rhs, "gog_atom")) {
     stop("gog: `", atom_shown(rhs), "` belongs to a plot, and the left side is an ",
          "arrangement of them. Write it into the plot it describes, before composing: ",

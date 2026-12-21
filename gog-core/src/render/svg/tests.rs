@@ -3318,6 +3318,130 @@ fn a_spine_plot_names_its_columns_and_draws_no_numbers() {
 /// draws in the book's read-aloud words, a written axis name standing for its
 /// column. No `<title>` element, which a browser would show as a tooltip.
 #[test]
+fn a_rule_beside_a_category_marks_each_groups_value_across_its_slot() {
+    // `rule * mean + x(g) + y(v)` is a dash at each group's mean, as wide as a bar
+    // there; `rule * mean + y(v)` alone one line across the whole panel at the
+    // mean of every row; `dodge` sets a split's dashes side by side.
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(), DataFrame::new()
+            .with_str("g", ["a", "a", "b", "b"].iter().map(|s| s.to_string()).collect())
+            .with_str("k", ["p", "q", "p", "q"].iter().map(|s| s.to_string()).collect())
+            .with_float("v", vec![2.0, 4.0, 6.0, 10.0]),
+    )]);
+    // The rule's strokes, which alone end in round caps; the axes and ticks do not.
+    let lines = |svg: &str| -> Vec<[f64; 4]> {
+        svg.split("<line ").skip(1).filter(|l| l.split("/>").next().unwrap()
+            .contains("stroke-linecap=\"round\"")).map(|l| {
+            let at = |k: &str| l.split(&format!("{k}=\"")).nth(1).unwrap()
+                .split('"').next().unwrap().parse::<f64>().unwrap();
+            [at("x1"), at("y1"), at("x2"), at("y2")]
+        }).collect()
+    };
+    let draw = |spec: PlotSpec| {
+        let out = crate::legality::check(&spec, &data);
+        assert!(!out.iter().any(|d| d.is_fatal()), "{:?}", out.iter().map(|d| &d.message).collect::<Vec<_>>());
+        SvgRenderer::default().render(&spec, &data)
+    };
+    let dashes = lines(&draw(PlotSpec::new().data("t").x("g").y("v")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Mean))));
+    assert_eq!(dashes.len(), 2, "{dashes:?}");
+    for d in &dashes {
+        assert_eq!(d[1], d[3], "a dash is level");
+    }
+    // Each is narrower than half the panel and sits over its own slot; the higher
+    // mean (b's, 8) is drawn higher than a's (3), so smaller y on the page.
+    let (a, b) = (dashes[0], dashes[1]);
+    assert!(a[2] < b[0], "a's dash ends before b's begins: {a:?} {b:?}");
+    assert!(b[1] < a[1], "b's mean is above a's");
+
+    let whole = lines(&draw(PlotSpec::new().data("t").x("g")
+        .layer(Layer::new(Mark::Point).encode(Channel::Y, "v"))
+        .layer(Layer::new(Mark::Rule).transform(Transform::Mean).encode(Channel::Y, "v"))));
+    assert_eq!(whole.len(), 1, "one line at the mean of every row: {whole:?}");
+    assert!(whole[0][2] - whole[0][0] > 2.0 * (a[2] - a[0]), "it spans the whole panel");
+
+    let dodged = lines(&draw(PlotSpec::new().data("t").x("g").y("v")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Mean).transform(Transform::Dodge)
+            .encode(Channel::Color, "k"))));
+    assert_eq!(dodged.len(), 4, "{dodged:?}");
+    // Half the dash the same split draws undodged, legend and all.
+    let split = lines(&draw(PlotSpec::new().data("t").x("g").y("v")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Mean).encode(Channel::Color, "k"))));
+    let width = |d: &[f64; 4]| d[2] - d[0];
+    assert!((width(&dodged[0]) * 2.0 - width(&split[0])).abs() < 0.5,
+        "a dodged dash is half the slot: {dodged:?} against {split:?}");
+
+    // A tally on its side: the count is marked along `x`, across each `y` slot.
+    let sideways = lines(&draw(PlotSpec::new().data("t").y("g")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Count))));
+    assert_eq!(sideways.len(), 2);
+    assert!(sideways.iter().all(|d| d[0] == d[2]), "upright strokes: {sideways:?}");
+
+    // A slot is drawn on straight axes only, and `reach` has no edge inside one.
+    let mut edge = Layer::new(Mark::Rule).transform(Transform::Mean);
+    edge.style.reach = Some("edge".to_string());
+    for spec in [
+        PlotSpec::new().data("t").x("g").y("v").coord(CoordSpace::Polar(Default::default()))
+            .layer(Layer::new(Mark::Rule).transform(Transform::Mean)),
+        PlotSpec::new().data("t").x("g").y("v").layer(edge),
+    ] {
+        assert!(crate::legality::check(&spec, &data).iter().any(|d| d.is_fatal()));
+    }
+}
+
+#[test]
+fn a_plot_with_no_caption_says_what_its_interval_measures() {
+    // A whisker looks the same for a confidence interval, a spread and a standard
+    // error, so the words are said where the picture cannot show it: as the
+    // caption when none is written, and at the end of the accessible name always.
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(), DataFrame::new()
+            .with_str("g", vec!["a".to_string(); 4]).with_float("v", vec![2.0, 4.0, 4.0, 7.0]),
+    )]);
+    let plot = |layer: Layer| PlotSpec::new().data("t").x("g").y("v").layer(layer);
+    let caption_of = |svg: &str| svg.split(r#"text-anchor="start">"#).nth(1)
+        .map(|t| t.split('<').next().unwrap().to_string());
+    let said = |layer: Layer| caption_of(&SvgRenderer::default().render(&plot(layer), &data));
+    let interval = |t: Transform| Layer::new(Mark::Interval).transform(t);
+    assert_eq!(said(interval(Transform::Confidence)).as_deref(),
+        Some("95% confidence interval of the mean"));
+    assert_eq!(said(interval(Transform::Deviation)).as_deref(), Some("Mean ± 1 standard deviation"));
+    assert_eq!(said(interval(Transform::Deviation).spread(2.0)).as_deref(),
+        Some("Mean ± 2 standard deviations"));
+    assert_eq!(said(interval(Transform::StandardError).errors(1.5)).as_deref(),
+        Some("Mean ± 1.5 standard errors"));
+    assert_eq!(said(interval(Transform::Range).band(0.25, 0.75)).as_deref(),
+        Some("From the 25th to the 75th percentile"));
+    assert_eq!(said(interval(Transform::Range).band(0.0, 0.9)).as_deref(),
+        Some("From the minimum to the 90th percentile"));
+    assert_eq!(said(interval(Transform::Range).band(0.025, 0.975)).as_deref(),
+        Some("From the 2.5th to the 97.5th percentile"));
+    // The whole group, and two columns only their author can name: nothing said.
+    assert_eq!(said(interval(Transform::Range)), None);
+
+    // Two layers saying one thing say it once.
+    let two = plot(Layer::new(Mark::Ribbon).transform(Transform::StandardError))
+        .layer(interval(Transform::StandardError));
+    assert_eq!(caption_of(&SvgRenderer::default().render(&two, &data)).as_deref(),
+        Some("Mean ± 1 standard error"));
+    // A written caption replaces the words; an empty one leaves the foot empty
+    // and gives its band to the panel, while the name still ends with them.
+    let panel_height = |svg: &str| svg.split(r##"fill="#f5f5f8""##).next().unwrap()
+        .rsplit("height=\"").next().unwrap().split('"').next().unwrap().parse::<f64>().unwrap();
+    let written = SvgRenderer::default()
+        .render(&plot(interval(Transform::StandardError)).caption("Source: a lab"), &data);
+    assert_eq!(caption_of(&written).as_deref(), Some("Source: a lab"));
+    let off = SvgRenderer::default().render(&plot(interval(Transform::StandardError)).caption(""), &data);
+    assert_eq!(caption_of(&off), None);
+    assert!(panel_height(&off) > panel_height(&written) + 10.0,
+        "{} against {}", panel_height(&off), panel_height(&written));
+    assert!(off.lines().next().unwrap().contains(r#". Mean ± 1 standard error""#), "{}",
+        off.lines().next().unwrap());
+    let bare = SvgRenderer::default().render(&plot(Layer::new(Mark::Point)), &data);
+    assert!(!bare.contains(r#"text-anchor="start""#), "a plot with no interval has no caption");
+}
+
+#[test]
 fn every_plot_carries_an_accessible_name() {
     let root = |svg: &str| svg.lines().next().unwrap_or("").to_string();
     let data = tree_data();
@@ -17040,8 +17164,10 @@ fn a_fit_on_a_log_y_axis_is_fitted_to_the_logarithms() {
     let data: HashMap<String, DataFrame> = HashMap::from([(
         "t".to_string(), DataFrame::new().with_float("x", xs).with_float("y", ys),
     )]);
+    // With no caption, so the band's plot keeps the line's panel: a band is
+    // otherwise captioned with what it measures and the line is not.
     let drawn = |t: Transform| SvgRenderer::default().render(
-        &PlotSpec::new().data("t").x("x").y_scaled("y", ScaleType::Log)
+        &PlotSpec::new().data("t").x("x").y_scaled("y", ScaleType::Log).caption("")
             .layer(Layer::new(Mark::Line).transform(t)), &data);
     let line = first_polyline(&drawn(Transform::Straight));
     assert!(line.len() > 2);

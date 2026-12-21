@@ -55,28 +55,28 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 패널마다 `continent_means`의 행 가운데 그 대륙의 행 하나만 그려집니다. 선은 Africa에서는 54.8세에, Europe에서는 77.6세에 그려져 있습니다. rule의 값도 다른 열의 값처럼 축 위에 놓이며, 로그 척도(scale)에서도 마찬가지입니다. polar 공간(space)에서는 같은 rule이 고리(ring)가 되는데, 이는 [polar 공간의 고리와 바큇살](#in-polar-the-ring-and-the-spoke) 부분에서 보여 줍니다.
 
-rule에는 변환(transform)을 쓸 수 없으므로, 기준이 될 값을 rule로 계산할 수는 없습니다. rule에 변환을 쓰면 gog는 그 문장으로 그래프를 그리지 않고 거부(refusal)합니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다. 어떤 기준을 그리려는지에 따라 써야 할 마크가 달라집니다.
+rule로는 `mean`처럼 통계값(statistic)을 계산하는 변환(transform)이 구한 값에도 선을 그을 수 있습니다. 이런 rule은 [집단마다 통계값에 긋는 선](#a-line-at-each-groups-statistic) 부분에서 그려 봅니다. 어떤 기준을 그리려는지에 따라 써야 할 마크가 달라집니다.
 
 | 마크 | 그리는 기준 |
 |---|---|
 | `rule` | 여러분이 마련한 열의 값마다 하나씩 그은 선([임계값에 긋는 선](#a-line-at-a-threshold)) |
+| `rule * mean` | 모든 행의 평균에 그은 선, 또는 집단마다 그 평균에 그은 짧은 선([집단마다 통계값에 긋는 선](#a-line-at-each-groups-statistic)) |
 | `line * mean` | 집단마다 구한 평균을 이은 [profile plot](line.qmd#a-category-on-the-domain-the-profile). 이 장에서는 [polar 공간의 고리와 바큇살](#in-polar-the-ring-and-the-spoke)에서 radar chart로 그립니다 |
 | `ribbon * bounds` | 낮은 값 열과 높은 값 열 사이를 칠한 band([미리 계산해 둔 band](ribbon.qmd#a-pre-computed-band)) |
 | `zone * bounds` | 같은 두 열 사이에서 패널을 가로질러 칠한 직사각형(rectangle)([굵기가 데이터일 때](#thickness-as-data)) |
 | `line * straight` | 점들에 맞춘 최소제곱 직선, 곧 기울어진 기준선([`straight`: 최소제곱법으로 구한 직선](../summaries.qmd#straight-the-least-squares-line)) |
 
-데이터 전체의 평균에 선을 그으려면, 평균을 직접 계산해 열에 담고 그 열이 든 데이터로 `rule`을 그립니다. 2007년 데이터라면 이 열에는 평균 기대수명 67.0세 하나만 들어갑니다. 행이 하나뿐인 데이터는 문장 안에 바로 적을 수 있습니다.
+데이터 전체의 평균에 선을 그으려면 `rule`에 `mean`을 붙이고, 열은 rule의 레이어에 따로 적어 `rule * mean + y(life)`라고 씁니다. 그래프의 데이터에는 `gdp`와 `life`가 모두 들어 있으므로, 선이 어느 축의 값을 표시하는지는 `y(life)`로 정합니다. gog는 142개 행 전체의 평균인 67.0세를 계산하고, 그 값에 선을 하나 긋습니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(data.frame(life = 67.0), name = "life_mean") + rule +
-  style(color = "firebrick") +
+  rule * mean + y(life) + style(color = "firebrick") +
   x_label("GDP per person") + y_label("Life expectancy") +
   title("A line at the mean, 67.0 years") +
   theme(grid = "none")
 ```
 
-*"gapminder 2007에서: point, x는 gdp, y는 life; 그다음 life가 67인 행 하나에서: rule, firebrick 색으로 칠함."*
+*"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 mean으로 도출한 rule, y는 life, firebrick 색으로 칠함."*
 
 142개 나라 가운데 85개 나라는 이 선보다 위에, 57개 나라는 아래에 있습니다. 선 위에 나라가 더 많은 것은, 기대수명이 가장 짧은 나라들이 평균을 끌어내리기 때문입니다.
 
@@ -134,6 +134,41 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 이 데이터에는 그래프의 `x`인 `gdp`가 들어 있으므로, 선이 세로로 그려집니다.
 
+## 집단마다 통계값에 긋는 선 {#a-line-at-each-groups-statistic}
+
+꽃은 저마다 자기 종의 평균에서 얼마나 떨어져 있을까요? `x`에 범주형 열을, `y`에 연속형 열을 놓으면, `rule * mean`은 범주마다 평균을 계산하고, 그 평균에 짧은 선을 긋습니다. 이 선은 범주 하나가 축에서 차지하는 범위를 가로지르는데, 이 범위를 자리(slot)라고 합니다. 선은 그 자리에 그리는 막대(bar)의 폭만큼 이어집니다. 아래 그래프에서는 붓꽃 150송이를 점으로 그리고, 겹치는 점이 줄도록 `jitter`로 옆으로 퍼뜨렸습니다. 그 위에 종(species)마다 꽃잎 길이의 평균에 선을 그었습니다.
+
+```{r}
+data(iris_flowers) + x(species) + y(petal_length) +
+  point * jitter + style(opacity = 0.5) +
+  rule * mean + style(color = "firebrick", size = 3) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Each flower, and the mean of each species")
+```
+
+*"iris flowers에서: x는 species, y는 petal length, jitter로 도출한 point, opacity는 0.5, 그리고 또 mean으로 도출한 rule, firebrick 색으로 칠하고 size는 3."*
+
+세 종의 꽃잎 길이 평균은 1.46, 4.26, 5.55센티미터이고, 선은 저마다 그 종의 점들을 가로지릅니다. `median`, `sum`, `max`, `min`, `quantile`을 써도 같은 방식으로 선이 그려집니다. `count`도 같은 방식으로 그려지는데, 행을 셀 뿐 숫자는 읽지 않으므로 레이어에 범주형 열만 적어서 씁니다. 범주형 열을 `y`에 놓으면, 선은 세로로 그어져 `y` 축에 있는 자기 자리를 가로지릅니다.
+
+`color()`로 나누면 집단마다 선이 하나씩 그려지는데, 선은 저마다 자리 전체를 가로지르므로 다른 집단의 점 위로도 지나갑니다. `dodge`는 막대(bar)를 나란히 놓듯이 이 선도 나란히 놓습니다. `gm_eras` 데이터에는 142개 나라가 1957년과 2007년에 한 번씩, 모두 두 번 들어 있고, 어느 해의 행인지는 `era` 열에 적혀 있습니다.
+
+```{r}
+#| echo: false
+peek(gm_eras)
+```
+
+```{r}
+data(gm_eras) + x(continent) + y(life) + color(era) +
+  point * dodge + style(opacity = 0.5, size = 1.5) +
+  rule * mean * dodge + style(size = 3) +
+  x_label("Continent") + y_label("Life expectancy") +
+  title("Each continent's mean, in 1957 and in 2007")
+```
+
+*"gapminder eras에서: x는 continent, y는 life, color는 era별, dodge로 도출한 point, opacity는 0.5, size는 1.5, 그리고 또 mean과 dodge로 도출한 rule, size는 3."*
+
+해마다 선은 자리를 반으로 나눈 두 칸 가운데 그해 나라들의 점이 놓인 칸에 그려져, 그 점들을 가로지릅니다. Africa의 평균 기대수명은 1957년 41.3세에서 2007년 54.8세로 늘었고, Americas는 56.0세에서 73.6세로 늘었습니다.
+
 ## 짧은 선을 모은 rug {#a-rug-of-ticks}
 
 scatter plot에서는 나라마다 두 축 위의 위치를 한꺼번에 볼 수 있습니다. 이번에는 소득 축 하나만 보겠습니다. 나라들은 소득 축을 따라 어떻게 퍼져 있을까요? rug의 짧은 선도 위치를 하나만 읽습니다. 짧은 선은 값 하나를 표시하며, 패널 가장자리에서 안쪽으로 조금만 그어집니다. 임계값을 표시하는 선과 같은데, 길이만 짧습니다. 선을 짧게 그으려면 설정(setting) `style(reach = "edge")`를 씁니다.
@@ -186,7 +221,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 rule, x는 gdp, firebrick 색으로 칠하고 reach는 edge, 그리고 또 rule, y는 life, firebrick 색으로 칠하고 reach는 edge."*
 
-두 rug 레이어에는 저마다 축을 하나씩 적었고, 둘 다 scatter plot의 데이터를 씁니다. `rule` 레이어 하나에 두 축을 모두 적으면 gog는 문장을 거부합니다. rule은 행마다 선을 하나 긋고, 그 위치를 열 하나로 정하기 때문입니다. 이때 나오는 메시지에는 축마다 레이어를 하나씩 쓰라는 안내가 있습니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
+두 rug 레이어에는 저마다 축을 하나씩 적었고, 둘 다 scatter plot의 데이터를 씁니다. `rule` 레이어 하나에 두 축을 모두 적으면 gog는 문장을 거부(refusal)합니다. rule은 행마다 선을 하나 긋고, 그 위치를 열 하나로 정하기 때문입니다. 이때 나오는 메시지에는 축마다 레이어를 하나씩 쓰라는 안내가 있습니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 왼쪽 가장자리의 rug를 보면 분포가 아래쪽과 다릅니다. 짧은 선은 70세보다 높은 곳에서 빽빽하고, 60세와 70세 사이에서 가장 드물고, 60세 아래로 40세까지는 다시 조금 빽빽해집니다. 142개 나라 가운데 기대수명이 70세보다 높은 나라는 83개, 60세보다 낮은 나라는 43개이고, 그 사이에 있는 나라는 16개뿐입니다. 기대수명으로 보면 나라는 한 무리가 아니라 두 무리로 나뉘고, 두 무리 사이에는 나라가 드뭅니다. 이 모습은 아래쪽 rug로는 볼 수 없습니다. 아래쪽의 짧은 선은 소득에 따라 놓이기 때문입니다. scatter plot에서는 같은 나라가 두 축에 걸쳐 흩어져 있어서 잘 보이지 않습니다.
 
@@ -230,7 +265,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 rule, x는 gdp, reach는 edge; 그다음 gapminder Europe에서: rule, x는 gdp, firebrick 색으로 칠하고 reach는 far edge."*
 
-5,000달러 아래에서 아래쪽 rug는 나라 66개의 짧은 선이 붙어 한 덩어리를 이루지만, 위쪽 rug에는 짧은 선이 하나도 없습니다. 위쪽 rug에서 가장 왼쪽에 있는 짧은 선은 약 5,900달러에 있습니다. 20,000달러 위에서는 아래쪽 짧은 선 대부분과 같은 소득의 자리에 위쪽 짧은 선도 있습니다. 그곳에 있는 나라 33개 가운데 19개가 Europe의 나라이기 때문입니다.
+5,000달러 아래에서 아래쪽 rug는 나라 66개의 짧은 선이 붙어 한 덩어리를 이루지만, 위쪽 rug에는 짧은 선이 하나도 없습니다. 위쪽 rug에서 가장 왼쪽에 있는 짧은 선은 약 5,900달러에 있습니다. 20,000달러 위에서는 아래쪽 짧은 선 대부분과 같은 소득에 위쪽 짧은 선도 있습니다. 그곳에 있는 나라 33개 가운데 19개가 Europe의 나라이기 때문입니다.
 
 ## 선마다 색 칠하기 {#coloring-the-lines}
 
@@ -341,7 +376,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.55) +
 
 ## polar 공간의 고리와 바큇살 {#in-polar-the-ring-and-the-spoke}
 
-바람에는 불어오는 방위가 있으므로, 풍속을 원 위에 radar chart로 그릴 수 있습니다. 이 radar chart에 표시하는 목표 풍속도 여느 임계값과 같습니다. polar 공간에서는 두 축 가운데 하나를 원으로 구부려 그립니다. 그러면 rule의 선은 어떤 모양이 될까요? rule이 하는 일은 하나뿐입니다. 한 위치에 선을 긋고, 그 선을 다른 축 전체에 걸치게 합니다. polar 공간에서도 마찬가지입니다. polar 그래프의 두 축은 각도와 반지름입니다. 각도 전체에 걸치는 rule은 고리가 되고, 반지름 전체에 걸치는 rule은 바큇살(spoke)이 됩니다. 바큇살은 원의 중심에서 원의 바깥 둘레까지 곧게 그은 선입니다. 원 자체를 어떻게 만드는지는 [극좌표(polar)](../polar.qmd) 장에서 설명합니다.
+바람에는 불어오는 방위가 있으므로, 풍속을 원 위에 radar chart로 그릴 수 있습니다. 이 radar chart에 표시하는 목표 풍속도 여느 임계값과 같습니다. polar 공간에서는 두 축 가운데 하나를 원으로 구부려 그립니다. 그러면 rule의 선은 어떤 모양이 될까요? 임계값을 표시하는 rule은 한 위치에 선을 긋고, 그 선은 다른 축 전체에 걸칩니다. polar 공간에서도 마찬가지입니다. polar 그래프의 두 축은 각도와 반지름입니다. 각도 전체에 걸치는 rule은 고리가 되고, 반지름 전체에 걸치는 rule은 바큇살(spoke)이 됩니다. 바큇살은 원의 중심에서 원의 바깥 둘레까지 곧게 그은 선입니다. 원 자체를 어떻게 만드는지는 [극좌표(polar)](../polar.qmd) 장에서 설명합니다.
 
 `winds`는 이 책을 위해 만든 데이터로, [이 책의 데이터](../book-data.qmd) 장에서 소개했습니다. 행 하나에 바람 관측값이 하나씩 들어 있고, 관측값마다 `direction` 열에는 방위가, `speed` 열에는 시속 킬로미터(km/h)로 잰 풍속이 들어 있습니다. `speed_target` 데이터에는 목표 풍속 15km/h 하나가 들어 있습니다.
 
@@ -411,11 +446,11 @@ rug를 그리면 바람이 어느 방향에서 가장 자주 불어오는지 볼
 
 *"winds에서: point, x는 0부터 360까지의 bearing, y는 0부터의 speed, polar 공간에서, 그리고 또 rule, x는 bearing, firebrick 색으로 칠하고 reach는 edge; 그 옆에 reach는 far edge인 같은 그래프."*
 
-왼쪽 그래프에서는 짧은 선 264개가 모두 중심에서 시작하므로 서로 겹쳐서 빨간 점 하나처럼 보입니다. 오른쪽 그래프에서는 짧은 선이 저마다 자기 방향에 맞는 자리의 바깥 둘레에 그려집니다. 짧은 선은 225도에서 270도 사이, 곧 남서쪽에서 서쪽 사이인 원의 왼쪽 아래에서 가장 빽빽합니다. 원의 8분의 1인 이 구간에 관측 264개 가운데 60개가 있습니다. 그러므로 `polar()`에서 각도 축에 rug를 그릴 때는 `far_edge`를 씁니다.
+왼쪽 그래프에서는 짧은 선 264개가 모두 중심에서 시작하므로 서로 겹쳐서 빨간 점 하나처럼 보입니다. 오른쪽 그래프에서는 짧은 선이 저마다 자기 방향의 바깥 둘레에 그려집니다. 짧은 선은 225도에서 270도 사이, 곧 남서쪽에서 서쪽 사이인 원의 왼쪽 아래에서 가장 빽빽합니다. 원의 8분의 1인 이 구간에 관측 264개 가운데 60개가 있습니다. 그러므로 `polar()`에서 각도 축에 rug를 그릴 때는 `far_edge`를 씁니다.
 
 ## 함께 쓸 수 있는 변환 {#transforms-it-takes}
 
-변환은 행의 값으로 새 값을 계산하고, 마크는 행 대신 그 값을 그립니다. 아래 표에는 모든 변환을 종류별로 정리했습니다. rule과 함께 쓸 수 있는 변환은 하나도 없으므로, 모든 변환이 '거부하는 변환' 열에 있습니다.
+변환은 행의 값으로 새 값을 계산하고, 마크는 행 대신 그 값을 그립니다. 아래 표에는 모든 변환을 종류별로 정리했습니다.
 
 ```{r}
 #| echo: false
@@ -423,7 +458,7 @@ rug를 그리면 바람이 어느 방향에서 가장 자주 불어오는지 볼
 mark_transforms("rule")
 ```
 
-rule은 열 하나로 위치를 정하고, 선은 다른 축 방향으로 패널 전체에 걸칩니다. 변환을 쓰려면 위치가 하나 더 있어야 합니다. 그 위치로 행을 묶거나, 그 위치에 계산한 값을 놓기 때문입니다. 그런데 rule은 위치를 하나만 읽습니다. 행에서 계산한 값을 그리려면, 그 변환을 쓸 수 있는 마크로 문장을 씁니다. 예를 들어 `line * mean`으로는 집단마다 구한 평균을 선으로 이을 수 있습니다. 이미 있는 낮은 값 열과 높은 값 열 사이에 band를 그리려면 `ribbon * bounds`나 `zone * bounds`를 씁니다. 이런 그래프는 [선(line)](line.qmd), [범위를 칠한 band(ribbon)](ribbon.qmd), [칠한 직사각형(zone)](zone.qmd) 장에서 그려 봅니다. gog가 `rule * mean`을 거부하는 모습은 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
+rule은 값 하나를 표시하므로, 집단마다 값을 하나로 요약하는 변환인 `sum`, `mean`, `median`, `max`, `min`, `quantile`, `count`를 쓸 수 있습니다. 나머지 변환은 표시할 값을 하나만 계산하지 않습니다. `bin`은 구간마다 개수를 계산하고, `smooth`는 모든 `x`에서 값을 하나씩 계산하며, `confidence` 같은 짝 변환(pair transform)은 낮은 값과 높은 값을 계산합니다. 이런 변환은 그 변환을 쓸 수 있는 마크로 그립니다. `line * smooth`로는 곡선을, `interval * confidence`로는 낮은 값과 높은 값의 짝을 그립니다. 이미 있는 낮은 값 열과 높은 값 열 사이에 band를 그리려면 `ribbon * bounds`나 `zone * bounds`를 씁니다. 이런 그래프는 [선(line)](line.qmd), [범위를 잇는 선(interval)](interval.qmd), [범위를 칠한 band(ribbon)](ribbon.qmd), [칠한 직사각형(zone)](zone.qmd) 장에서 그려 봅니다. rule에 쓸 수 있는 겹침 조정(collision modifier)은 `dodge` 하나뿐이며, 이 변환은 집단으로 나눈 선을 자리마다 나란히 놓습니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
@@ -471,7 +506,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + rule
 
 이 거부 때문에, 이 장에서 rug를 그린 문장에는 모두 `rule + x(gdp)`나 `rule + y(life)`처럼 축을 적었습니다. 임계값을 따로 데이터에 담으면 위치를 적지 않아도 됩니다. 그 데이터에는 두 열 가운데 하나만 있으므로, gog가 그 열로 축을 정합니다.
 
-레이어 하나에 두 위치를 모두 적어도 gog는 문장을 거부합니다. rule은 행마다 선을 하나 긋고 그 위치를 열 하나로 정하므로, 두 열 가운데 하나만 그릴 수 있습니다.
+레이어 하나에서 두 위치에 모두 연속형 열을 적어도 gog는 문장을 거부합니다. rule은 행마다 선을 하나 긋고 그 위치를 열 하나로 정하므로, 두 열 가운데 하나만 그릴 수 있습니다.
 
 ```{r}
 #| error: true
@@ -481,15 +516,15 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 메시지에는 축마다 레이어를 하나씩 써서 두 레이어로 나누라는 안내가 나옵니다. 두 레이어에 저마다 `style(reach = "edge")`를 더하면, [다른 축의 rug](#the-other-axis) 부분에서 그린 두 rug가 됩니다.
 
-rule에는 변환도 쓸 수 없습니다. `mean`처럼 통계값(statistic)을 계산하는 변환은 다른 축의 값마다 한 축의 값을 하나로 요약하는데, rule은 위치를 하나만 읽습니다.
+`iris_flowers` 데이터는 [임계값에 긋는 선](#a-line-at-a-threshold) 부분에서 살펴보았습니다. 통계값은 연속형 열의 숫자로 계산합니다. 범주형 열만 쓴 rule 레이어에서는 선이 저마다 그 범주에 따라 놓이므로, `mean`으로 계산할 숫자가 없습니다. 그래서 gog는 이 문장을 거부합니다.
 
 ```{r}
 #| error: true
-data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(life_bands) + rule * mean
+data(iris_flowers) + point + x(species) + y(petal_length) +
+  rule * mean + x(species)
 ```
 
-메시지에는 값을 직접 계산하고, 그 결과를 선 하나에 한 행씩 담은 데이터로 rule을 그리라는 안내가 나옵니다. [임계값에 긋는 선](#a-line-at-a-threshold) 부분에서는 대륙마다 평균을 이렇게 계산해 그렸습니다.
+거부 메시지에는 레이어에 연속형 열까지 함께 적은 문장인 `rule * mean + x(species) + y(petal_length)`가 나옵니다. `+ x(species)`를 빼는 방법도 있습니다. 그러면 rule이 그래프의 두 위치를 모두 읽으므로, [집단마다 통계값에 긋는 선](#a-line-at-each-groups-statistic) 부분에서처럼 선이 그려집니다.
 
 rule에는 테두리도 없습니다. 테두리는 안을 칠한 도형의 윤곽선인데, rule은 선으로 그리므로 윤곽선을 그릴 안쪽이 없습니다.
 
@@ -517,7 +552,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 기준선을 그렸습니다. rule은 위치 하나를 읽고 그 자리에 패널을 가로지르는 선을 긋습니다. 위치는 언제나 열이므로 기준값 세 개는 행 세 개이며, 열을 `x`에 놓으면 세로선이, `y`에 놓으면 가로선이 됩니다. `style(reach = "edge")`는 선을 짧은 눈금으로 줄이고, 행마다 눈금을 하나씩 그으면 rug가 됩니다. `"far_edge"`를 쓰면 rug가 반대쪽 가장자리에 놓이므로, 한 축에 rug를 두 개 그릴 수 있습니다. rule은 `color`로 나눌 수 있고, 굵기나 불투명도를 열에서 가져올 수 있으며, `polar()`에서는 고리와 바큇살이 됩니다. rule에는 변환을 쓰지 않으므로, 평균에 선을 그으려면 그 평균을 담은 데이터를 따로 만듭니다.
+이 장에서는 기준선을 그렸습니다. 임계값을 표시하는 rule은 위치 하나를 읽고, 그 위치에 패널 전체를 가로지르는 선을 긋습니다. 위치는 열로 정하므로 임계값 세 개는 행 세 개이며, 열을 `x`에 놓으면 세로선이, `y`에 놓으면 가로선이 됩니다. `mean` 같은 통계값을 계산하는 변환을 쓰면, rule이 표시할 값을 gog가 계산합니다. 다른 축에 범주형 열이 있으면, 집단마다 그은 선은 그 집단의 자리에만 걸칩니다. `style(reach = "edge")`는 선을 짧은 눈금으로 줄이고, 행마다 눈금을 하나씩 그으면 rug가 됩니다. rule은 `color`로 나눌 수 있고, 굵기나 불투명도를 열에서 가져올 수 있으며, `polar()`에서는 고리와 바큇살이 됩니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

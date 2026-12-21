@@ -59,7 +59,8 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 *"Given the gapminder eras: bars derived by mean and dodge, x is continent, y is
 life, color by era."*
 
-Five marks take `dodge`. Three divide one mark's width among their groups. On a
+Six marks take `dodge`. Four of them, `bar`, `box`, `interval` and `rule`,
+divide one mark's width among their groups. On a
 `point`, `dodge` divides the slot among the groups instead, then moves each point
 within its group's part. A `text` moves to its own group's bar:
 
@@ -70,6 +71,7 @@ within its group's part. A `text` moves to its own group's bar:
 | `point * dodge` | one part of the slot per group, each point moved within its part until none touch; with one group in each slot, the [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot) |
 | `bar * dodge` | one bar per group, the plot above |
 | `text * dodge` | each group's label over its own bar: [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars) |
+| `rule * mean * dodge` | one short line per group at the group's mean, side by side: [A line at each group's statistic](marks/rule.qmd#a-line-at-each-groups-statistic) |
 
 The two eras are next to each other in every continent, left and right because
 the continents are on `x`. Together they take the width of one bar, with a small
@@ -99,12 +101,13 @@ table does not hold. An
 and the message names `stack`. A `line` takes neither `dodge` nor `stack`, and
 both messages suggest a stacked `area` instead.
 
-On a `bar`, `box`, `interval` or `text`, `dodge` also needs a split to separate: a
+On a `bar`, `box`, `interval`, `rule` or `text`, `dodge` also needs a split to separate: a
 channel that splits the rows into groups, such as `color` or `group`. Without one
 there is a single mark per slot and nothing to set beside anything, so
 `bar * dodge` on its own is refused. On `gm_eras` the message names
 `color(era)`, `pattern(era)` and `group(era)` ([A refinement far from what it
-refines](operators.qmd#a-refinement-far-from-what-it-refines)). `dodge` is never
+refines](operators.qmd#a-refinement-far-from-what-it-refines)). A `rule` takes
+no `group`, so on a rule the message names only `color(era)` and `pattern(era)`. `dodge` is never
 accepted as a word that quietly does nothing. A `point` needs no split,
 because points in one slot can already land on one another. With a split, each
 group takes its own part of the slot, as a dodged bar does, and its points are
@@ -236,7 +239,8 @@ To compare the shapes of the two eras, overlay them and make the fills partly
 transparent with `style(opacity = 0.5)`, or give each era its own panel with
 `| facet(era)`.
 
-A pair cannot be piled either. `range`, `confidence`, `deviation` and `bounds`
+A pair cannot be piled either. `range`, `confidence`, `deviation`,
+`standard_error` and `bounds`
 give each group two values at a position, a low and a high, so there is no one
 height for the next group to start from:
 

@@ -1163,7 +1163,7 @@ pub fn jobs(t: &Transform, ctx: JobContext) -> Jobs {
         // The pair transforms reduce a named column to two numbers rather than one.
         // Two numbers are still one answer per cell, so two of them still collide.
         Transform::Range | Transform::Confidence | Transform::Deviation
-            | Transform::Box => reduce,
+            | Transform::StandardError | Transform::Box => reduce,
         // The one entry that reads differently per mark: sides of a rectangle on a
         // mark that measures by color, the low/high pair on the measure axis
         // everywhere else. Either way it reads two columns and reduces neither, so a
@@ -1277,6 +1277,7 @@ fn apply_one(df: &DataFrame, t: &Transform, key_field: &str, out_field: &str, bi
         Transform::SmoothBand => smooth_band(df, key_field, out_field, conf_spec),
         Transform::StraightBand => straight_band(df, key_field, out_field, conf_spec),
         Transform::Deviation  => deviation(df, key_field, out_field, dev_spec),
+        Transform::StandardError => standard_error(df, key_field, out_field, dev_spec),
         Transform::Box        => box_summary(df, key_field, out_field, box_spec),
         Transform::Bounds     => bounds(df, key_field, out_field, bounds_spec),
         // `dodge` is a collision modifier, not a statistic: it repositions the
@@ -2395,6 +2396,11 @@ pub fn pairs2d(
             // so a cube's spread band and a panel's report one number (Law 2).
             Transform::Deviation => {
                 let (lo, hi, c) = sd_band_of(cell, dev.and_then(|s| s.multiplier).unwrap_or(1.0));
+                push(lo); ctr.push(c);
+                push(hi); ctr.push(c);
+            }
+            Transform::StandardError => {
+                let (lo, hi, c) = se_band_of(cell, dev.and_then(|s| s.multiplier).unwrap_or(1.0));
                 push(lo); ctr.push(c);
                 push(hi); ctr.push(c);
             }
@@ -4280,6 +4286,14 @@ fn range_pair(vals: &[f64], spec: Option<&RangeSpec>) -> (f64, f64) {
     (quantile_sorted(&s, lo_p), quantile_sorted(&s, hi_p))
 }
 
+/// The probability a `quantile` layer asks for. The one place `None` becomes a
+/// number, so the transform and `reduces_column` cannot disagree about what an
+/// unnamed probability means — and both are downstream of the refusal that stops
+/// an unnamed one from getting here at all.
+fn quantile_p(spec: Option<&QuantileSpec>) -> f64 {
+    spec.and_then(|s| s.p).unwrap_or(0.5)
+}
+
 /// One group's spread band, mean ± k·sd, as the same *(low, high, center)*
 /// triple [`ci_of`] returns — which is what lets `deviation` reuse every line
 /// below rather than growing a second copy of the grouping.
@@ -4289,20 +4303,26 @@ fn range_pair(vals: &[f64], spec: Option<&RangeSpec>) -> (f64, f64) {
 /// spread to draw and collapses to its own value, exactly as `confidence` does
 /// there, because the alternative is a band of width NaN that silently removes
 /// the group from the axis domain.
-/// The probability a `quantile` layer asks for. The one place `None` becomes a
-/// number, so the transform and `reduces_column` cannot disagree about what an
-/// unnamed probability means — and both are downstream of the refusal that stops
-/// an unnamed one from getting here at all.
-fn quantile_p(spec: Option<&QuantileSpec>) -> f64 {
-    spec.and_then(|s| s.p).unwrap_or(0.5)
-}
-
 fn sd_band_of(vals: &[f64], multiplier: f64) -> (f64, f64, f64) {
     let n = vals.len();
     let mean = vals.iter().sum::<f64>() / n as f64;
     if n < 2 { return (mean, mean, mean); }
     let var = vals.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0);
     let m = multiplier * var.sqrt();
+    (mean - m, mean + m, mean)
+}
+
+/// One group's standard-error band, mean ± k·s/√n: [`sd_band_of`]'s spread
+/// divided by √n, the standard error [`ci_of`] multiplies by Student's t. The
+/// same n−1 variance, so `standard_error` and `confidence` report one standard
+/// error from one formula, and a group of one collapses to its value as both
+/// neighbors do.
+fn se_band_of(vals: &[f64], multiplier: f64) -> (f64, f64, f64) {
+    let n = vals.len();
+    let mean = vals.iter().sum::<f64>() / n as f64;
+    if n < 2 { return (mean, mean, mean); }
+    let var = vals.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0);
+    let m = multiplier * (var / n as f64).sqrt();
     (mean - m, mean + m, mean)
 }
 
@@ -4313,6 +4333,13 @@ fn sd_band_of(vals: &[f64], multiplier: f64) -> (f64, f64, f64) {
 fn deviation(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DeviationSpec>) -> DataFrame {
     let k = spec.and_then(|s| s.multiplier).unwrap_or(1.0);
     centered_pairs(df, x_field, y_field, &move |vals: &[f64]| sd_band_of(vals, k))
+}
+
+/// `standard_error` — the standard error of the mean per group, `deviation`'s
+/// twin with the spread divided by √n.
+fn standard_error(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DeviationSpec>) -> DataFrame {
+    let k = spec.and_then(|s| s.multiplier).unwrap_or(1.0);
+    centered_pairs(df, x_field, y_field, &move |vals: &[f64]| se_band_of(vals, k))
 }
 
 fn confidence(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&ConfidenceSpec>) -> DataFrame {
@@ -4565,7 +4592,8 @@ impl AggFn {
 /// computing one from a group, so there is nothing for a cell to reduce.
 pub fn pairs_a_column(transforms: &[Transform]) -> bool {
     transforms.iter().any(|t| matches!(t, Transform::Range | Transform::Confidence
-                                          | Transform::Deviation | Transform::Box))
+                                          | Transform::Deviation | Transform::StandardError
+                                          | Transform::Box))
 }
 
 /// A statistic that reduces the data to **one value per x-group** (or per bin),
@@ -10658,6 +10686,45 @@ mod tests {
         // there for the same reason, so `deviation` matches it.
         let (lo, hi, c) = sd_band_of(&[7.0], 1.0);
         assert_eq!((lo, hi, c), (7.0, 7.0, 7.0));
+    }
+
+    #[test]
+    fn standard_error_is_the_spread_over_root_n_and_confidence_is_t_times_it() {
+        // 2,4,4,4,5,5,7,9: mean 5, sample sd √(32/7), n 8, so one standard error
+        // is sd/√8. `confidence` multiplies that same number by Student's t at 7
+        // degrees (2.3646 at 95%), so the two are one formula apart, not two.
+        let vals = vec![2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0];
+        let se = (32.0f64 / 7.0).sqrt() / 8.0f64.sqrt();
+        let (lo, hi, c) = se_band_of(&vals, 1.0);
+        assert!((c - 5.0).abs() < 1e-12);
+        assert!((hi - c - se).abs() < 1e-12 && (c - lo - se).abs() < 1e-12);
+        let (lo2, hi2, _) = se_band_of(&vals, 2.0);
+        assert!((hi2 - c - 2.0 * se).abs() < 1e-12 && (c - lo2 - 2.0 * se).abs() < 1e-12);
+        let (_, ci_hi, _) = ci_of(&vals, 0.95);
+        let t = (ci_hi - c) / se;
+        assert!((t - 2.3646).abs() < 1e-3, "confidence is t·se with t = {t}");
+        // A group of one collapses to its value, as its two neighbors do.
+        assert_eq!(se_band_of(&[7.0], 1.0), (7.0, 7.0, 7.0));
+    }
+
+    #[test]
+    fn a_cell_takes_the_same_standard_error_band_as_a_slot() {
+        // Law 2 for the third centered pair: the cube's whisker and the panel's
+        // report one band, from one function.
+        let vals: Vec<f64> = vec![2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0];
+        let df = DataFrame::new()
+            .with_str("a", vec!["p".to_string(); 8])
+            .with_str("b", vec!["q".to_string(); 8])
+            .with_float("v", vals.clone());
+        let spec = DeviationSpec { multiplier: Some(2.0) };
+        let out = pairs2d(&df, "a", "b", "v", &Transform::StandardError, None, None, None, Some(&spec));
+        let (lo, hi, _) = se_band_of(&vals, 2.0);
+        assert_eq!(out.float_col("v").unwrap(), &[lo, hi]);
+        let slot = DataFrame::new()
+            .with_str("a", vec!["p".to_string(); 8])
+            .with_float("v", vals.clone());
+        let one = standard_error(&slot, "a", "v", Some(&spec));
+        assert_eq!(one.float_col("v").unwrap(), &[lo, hi]);
     }
 
     #[test]

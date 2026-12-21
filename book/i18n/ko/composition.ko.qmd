@@ -376,6 +376,51 @@ data(gapminder_2007) + point + x(gdp) + y(life) + theme(width = 420, height = 32
 
 `theme(width =, height =)`를 [`theme(ratio = )`](style.qmd#theme-settings-that-belong-to-no-mark)와 헷갈리지 마십시오. 뒤의 설정은 그래프에 주어진 크기 안에서 패널의 모양을 정할 뿐, 그림의 크기는 바꾸지 않습니다. 그래프에 `ratio`를 적으면, 그 그래프의 패널은 배치 안에서 다른 패널과 맞춰지지 않고, 크기도 다른 패널과 같아지지 않습니다.
 
+## 크기를 정한 패널: `theme(panel_width =, panel_height =)` {#a-panel-of-a-stated-size}
+
+`theme(width = )`는 그림 전체의 크기를 정합니다. 패널은 그 가운데 축, 범례, 제목이 들어가고 남은 만큼을 차지합니다. 그래서 보고서에 넣을 그림 두 개를 같은 크기로 그려도, 한 그림에만 범례가 있으면 두 그림의 패널은 크기가 서로 다릅니다. `theme(panel_width = )`와 `theme(panel_height = )`를 쓰면 그림 대신 패널의 크기를 픽셀 단위로 정할 수 있습니다. 이때 그림은 패널 둘레에 놓이는 것이 모두 들어가도록 커지거나 작아집니다.
+
+아래 두 그래프에는 모두 패널 너비를 300픽셀, 패널 높이를 200픽셀로 정했습니다. 첫 그래프에는 범례가 없습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme(panel_width = 300, panel_height = 200)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, panel width는 300, panel height는 200."*
+
+두 번째 그래프에서는 점을 대륙(continent)마다 다른 색으로 칠했으므로, 오른쪽에 범례가 있습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + theme(panel_width = 300, panel_height = 200)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, panel width는 300, panel height는 200."*
+
+두 번째 그림은 범례가 들어간 만큼 가로로 더 길지만, 패널은 첫 그래프의 패널과 크기가 같습니다. 보고서에 두 그림을 나란히 놓으면 패널의 크기가 어긋나지 않습니다.
+
+패싯으로 나눈 그래프에 패널 크기를 정하면, 모든 패널이 그 크기로 그려집니다. 그래서 패널이 많을수록 그림도 커집니다. 아래 그래프에서는 다섯 대륙의 패널이 모두 가로세로 140픽셀인 정사각형입니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme(panel_width = 140, panel_height = 140) | facet(continent)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, panel width는 140, panel height는 140, continent별로 나눈 패널을 옆으로 나란히."*
+
+`ratio`를 함께 쓸 때는 패널 너비와 패널 높이 가운데 하나만 적으십시오. 나머지 하나는 그 비율에 따라 정해집니다. `theme(panel_width = 300, ratio = 1)`이라고 쓰면 너비가 300픽셀인 정사각형 패널이 그려집니다. 패널 너비, 패널 높이, 비율을 모두 적은 문장은 gog가 거부합니다. 배치 안에서도 패널은 그래프마다 정한 크기로 그려집니다.
+
+가로 방향에서도 세로 방향에서도, 그림의 크기와 패널의 크기 가운데 하나만 정할 수 있습니다. 가로로는 `width`와 `panel_width` 가운데 하나를, 세로로는 `height`와 `panel_height` 가운데 하나를 적습니다. 패널 너비를 300픽셀로 정하면 그림의 가로 크기도 저절로 정해집니다. 그래서 `panel_width`와 함께 `width`를 적은 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  theme(width = 500, panel_width = 300)
+```
+
+거부 메시지에는 둘 가운데 하나만 남기라는 안내가 나옵니다. 여러 그래프의 패널 크기를 맞춰야 할 때는 `panel_width`를 남기고, 그림 전체를 정해진 크기에 맞춰 넣어야 할 때는 `width`를 남기십시오.
+
 ## 배치 전체의 크기 {#how-big-is-the-arrangement-itself}
 
 크기를 정하지 않은 배치는, 크기를 정하지 않은 그래프와 마찬가지로 가로 800픽셀, 세로 600픽셀입니다. 배치 안의 그래프에 크기를 정하면 이 크기가 달라질 수 있습니다. 위아래로 놓은 그래프에 모두 높이를 정하면, 배치의 높이는 그 높이와 그래프 사이의 간격을 모두 더한 값이 됩니다. 옆으로 나란히 놓은 그래프에 모두 폭을 정하면, 배치의 폭도 그 폭과 간격을 모두 더한 값이 됩니다. marginal plot에서는 scatter plot에 크기를 정하지 않았으므로, 전체 크기가 그대로 가로 800픽셀, 세로 600픽셀입니다. 간격은 따로 정하지 않으면 20픽셀이며, 배치에 `theme(gap = )`을 쓰면 바꿀 수 있습니다. 이 방법은 이 부분의 끝에서 설명합니다.

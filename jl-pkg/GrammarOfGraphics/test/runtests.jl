@@ -410,7 +410,8 @@ end
 end
 
 @testset "a plot starts with its table" begin
-    @refuses point + x(:x) "no plot to join"
+    # Atoms with no table make a block, which draws nothing until it joins a plot.
+    @refuses render_svg(point + x(:x)) "this is a block"
     @refuses data(point) "not an atom"
     # A one-column named tuple without its comma reaches `data()` as a named
     # argument; the message gives the comma rather than Julia's `MethodError`.
@@ -2157,6 +2158,28 @@ end
     @test occursin("width=\"800\" height=\"600\"", render_svg(scatter() | scatter()))
 
     @refuses theme(width = 10) "at least 40"
+
+    # `theme(panel_width =, panel_height =)` is each panel's size, and the image
+    # is what it takes to hold them: a legend widens the image, never the panel,
+    # and composed, each plot keeps its panels' size.
+    panel_sizes(svg) = [(parse(Float64, match(r" width=\"([0-9.]+)\"", m.match)[1]),
+                         parse(Float64, match(r" height=\"([0-9.]+)\"", m.match)[1]))
+                        for m in eachmatch(r"<clipPath id=\"[^\"]*\"><rect [^>]*>", svg)]
+    image_width(svg) = parse(Float64, match(r" width=\"([0-9.]+)\"", svg)[1])
+    sized_scatter() = data(cars, name = "cars") + point + x(:speed) + y(:dist) +
+                      theme(panel_width = 300, panel_height = 200)
+    sized_keyed() = data(cars, name = "cars") + point + x(:speed) + y(:dist) + color(:dist) +
+                    theme(panel_width = 300, panel_height = 200)
+    plain_svg, keyed_svg = render_svg(sized_scatter()), render_svg(sized_keyed())
+    for svg in (plain_svg, keyed_svg, render_svg(sized_scatter() | sized_keyed()))
+        got = panel_sizes(svg)
+        @test !isempty(got) && all(abs(w - 300) < 0.5 && abs(h - 200) < 0.5 for (w, h) in got)
+    end
+    @test image_width(keyed_svg) > image_width(plain_svg) + 20
+    @refuses theme(panel_width = 10) "at least 20"
+    @refuses render_svg(sized_scatter() + theme(width = 500)) "cannot keep both"
+    @refuses (scatter() | scatter()) + theme(panel_width = 200) "describes a panel"
+
     @refuses (scatter() | scatter()) | facet(:speed) "faceted an arrangement"
     @refuses (scatter() | scatter()) + title("Cars") "belongs to a plot"
     # The size is the only theme property whose subject is the figure. Every
@@ -2544,14 +2567,14 @@ end
     note = Dict("x" => [2.0], "y" => [5.0])
     base() = data(df, name = "df") + x(:x) + y(:y) + line
 
-    @refuses base() + (data(note, name = "note") + point + area) "parentheses do not group marks"
+    @refuses base() + (data(note, name = "note") + point + area) "a `data()` do not group marks"
     @refuses base() + (data(note, name = "note") + point + area) "note"
     @refuses base() + (data(note, name = "note") + point + area) "`|` and `/`"
 
     # Not only marks: a position or a title inside the parentheses was dropped too.
     # With no mark inside, the refusal names none.
-    @refuses base() + (data(note, name = "note") + x(:x)) "parentheses do not group the parts of a plot"
-    @refuses base() + (data(note, name = "note") + title("hi")) "parentheses do not group the parts of a plot"
+    @refuses base() + (data(note, name = "note") + x(:x)) "a `data()` do not group the parts of a plot"
+    @refuses base() + (data(note, name = "note") + title("hi")) "a `data()` do not group the parts of a plot"
 
     # A bare `data()` carries nothing, so it still joins mid-sentence.
     seq = base() + data(note, name = "note") + point
@@ -3047,6 +3070,87 @@ end
 # ---------------------------------------------------------------------------
 # deviation and quantile — the family's two newest members
 # ---------------------------------------------------------------------------
+
+# standard_error is deviation divided by the square root of the group's size. On a
+# group of four, two standard errors are one standard deviation exactly, so the two
+# sentences draw the same picture: a measured value, not just a different one.
+@testset "standard_error is the spread over the square root of n" begin
+    four = (g = fill("a", 4), v = Float64[2, 4, 4, 7])
+    # The strokes and dots, since the accessible name names each transform.
+    drawn(svg) = [m.match for m in eachmatch(r"<(?:line|circle) [^>]*>", svg)]
+    se2 = render_svg(data(four) + interval * standard_error(2) + x(:g) + y(:v))
+    @test drawn(se2) == drawn(render_svg(data(four) + interval * deviation + x(:g) + y(:v)))
+    se1 = render_svg(data(four) + interval * standard_error + x(:g) + y(:v))
+    @test se1 != se2
+    @test se1 != render_svg(data(four) + interval * confidence + x(:g) + y(:v))
+    @test_throws GogError standard_error(0)
+
+    # A whisker looks the same for every statistic, so a plot with no caption
+    # says which one it draws, and its accessible name ends with the same words.
+    # A written caption replaces them; `caption(false)` leaves the picture
+    # without one but the name still says it.
+    said = "Mean ± 2 standard errors"
+    caption_of(svg) = [m.captures[1] for m in eachmatch(r"text-anchor=\"start\">([^<]*)<", svg)]
+    se = data(four) + interval * standard_error(2) + x(:g) + y(:v)
+    @test caption_of(render_svg(se)) == [said]
+    off = render_svg(se + caption(false))
+    @test isempty(caption_of(off))
+    @test occursin(". $said\"", off)
+    @test caption_of(render_svg(se + caption("Source: a lab"))) == ["Source: a lab"]
+    @test caption(false).fields[:value] == ""
+    @test_throws GogError caption(true)
+end
+
+@testset "a block joins any plot and means the same in each" begin
+    # Atoms joined with no table make a block. It draws exactly what the same
+    # atoms written out draw, a palette at its head is the plot's wherever it is
+    # joined, and a channel or `style()` before its first mark is refused.
+    flowers = (species = repeat(["setosa", "versicolor", "virginica"], inner = 3),
+               petal_length = [1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 6.0, 5.1, 5.9])
+    house = theme("bw") + palette("okabe") + caption("Mean and 95% confidence interval.")
+    base() = data(flowers, name = "flowers") + bar * mean + interval * confidence +
+             x(:species) + y(:petal_length) + color(:species)
+    @test render_svg(base() + house) ==
+          render_svg(base() + theme("bw") + palette("okabe") +
+                     caption("Mean and 95% confidence interval."))
+    @test render_svg(base() + (palette("okabe") + theme("bw"))) ==
+          render_svg(data(flowers, name = "flowers") + palette("okabe") + theme("bw") +
+                     bar * mean + interval * confidence + x(:species) + y(:petal_length) +
+                     color(:species))
+    dots() = data(flowers, name = "flowers") + point + x(:species) + y(:petal_length)
+    @test render_svg(dots() + (point * mean + color(:species) + style(size = 4))) ==
+          render_svg(dots() + point * mean + color(:species) + style(size = 4))
+    @test occursin("block of 3 atoms", sprint(show, house))
+    @refuses color(:species) + point "comes before any mark in this block"
+    @refuses theme("bw") + style(size = 3) "comes before any mark in this block"
+    @refuses theme("bw") + data(flowers) "cannot be part of a block"
+    @refuses render_svg(house) "this is a block"
+    @refuses (dots() | dots()) + house "Join it to each plot"
+end
+
+@testset "a rule marks each group's mean, or one mean across the panel" begin
+    # Beside a category, a short line at each group's mean across its slot; with
+    # one number alone, one line across the panel (2026-12-21). Placed by the
+    # category alone, the mean has no number and is refused toward one.
+    trial = (dose = ["low", "low", "low", "high", "high", "high"],
+             growth = [4.2, 5.0, 4.6, 7.1, 6.5, 6.9])
+    strokes(svg) = collect(eachmatch(r"<line [^>]*stroke-linecap=\"round\"[^>]*>", svg))
+    @test length(strokes(render_svg(data(trial) + x(:dose) + y(:growth) + point + rule * mean))) == 2
+    @test length(strokes(render_svg(data(trial) + x(:dose) + point + y(:growth) +
+                                    rule * mean + y(:growth)))) == 1
+    said = try
+        render_svg(data(trial) + y(:growth) + point + x(:dose) + rule * mean + x(:dose)); ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("no number to compute", said)
+    said = try
+        render_svg(data(trial) + x(:dose) + y(:growth) + rule * bin); ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("`mean`, `median`, `sum`", said)
+end
 
 @testset "deviation bands the spread, quantile needs its probability" begin
     frame = (g = fill("a", 8), v = Float64[2, 4, 4, 4, 5, 5, 7, 9])

@@ -15,6 +15,9 @@
 //   3. A statement is gog when it names a table, `data(` or `query(`, as in the
 //      book. A statement that assigns one (`p <- data(df) + point`) makes `p` a
 //      plot, and a later statement that joins `p` with `+ * | /` is gog too.
+//      So is a statement that assigns a block, gog's words joined with `+` or
+//      `*` and nothing else (`house <- theme("bw") + palette("okabe")`), or in
+//      JavaScript an array of them (`const house = [theme("bw"), palette("okabe")]`).
 //   4. Inside a gog statement, the kernel's words are colored with the book's
 //      boundary rules: `col.count`, `:count` and `counted` are not `count`, and
 //      a word followed by `=` or `:` is an argument name, not an atom.
@@ -524,6 +527,49 @@ function assignment(code, from, to, lang) {
   return null;
 }
 
+// A block: two or more of gog's words, each bare or called, joined with `+` or
+// `*` at the top level, or in JavaScript listed in an array. Its name is then a
+// plot's, so a later statement joining it is gog too.
+function topLevel(text, separators) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    else if (depth === 0 && separators.includes(ch)) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.map((part) => part.trim());
+}
+
+const OPERAND = /^([\p{L}_][\p{L}\p{M}\p{N}_]*)\s*(\(.*\))?$/su;
+
+function assignsABlock(code, from, to, lang, names) {
+  const a = assignment(code, from, to, lang);
+  if (!a) return false;
+  let value = code.slice(a.valueFrom, a.valueTo).trim().replace(/;$/, "").trim();
+  let operands;
+  if (lang === "js") {
+    if (!value.startsWith("[") || !value.endsWith("]")) return false;
+    operands = topLevel(value.slice(1, -1), ",").filter((part) => part !== "");
+  } else {
+    operands = topLevel(value, "+*");
+  }
+  if (operands.length < 2) return false;
+  return operands.every((operand) => {
+    const m = operand.match(OPERAND);
+    if (!m) return false;
+    const word = m[1];
+    const known = Object.prototype.hasOwnProperty.call(INK, word) || (lang === "js" && word === "layer");
+    return known && (!names || names.has(word));
+  });
+}
+
 const JOINS = /[+*|/]/;
 const JS_OPERATOR_CALL = /\b(?:plot|layer|across|down|beside|below)\s*\(/;
 
@@ -630,8 +676,9 @@ function readCode(text, lang, options = {}) {
   // Which statements are gog. A plot assigned by one statement makes later
   // joins with it gog, so this runs until no new plot name turns up; a name
   // used before it is assigned (as notebook cells often are) still counts.
-  const isGog = spans.map(([a, b]) => namesATable(code, a, b, prefixRe, lang, names) &&
-    !(lang === "r" && BASE_R_DATA.test(code.slice(a, b))));
+  const isGog = spans.map(([a, b]) => (namesATable(code, a, b, prefixRe, lang, names) &&
+    !(lang === "r" && BASE_R_DATA.test(code.slice(a, b)))) ||
+    assignsABlock(code, a, b, lang, names));
   let grew = true;
   while (grew) {
     grew = false;

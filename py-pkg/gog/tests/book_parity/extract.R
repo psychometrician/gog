@@ -208,6 +208,13 @@ logical_outcome <- function(expression, env, frames, spell) {
 for (chapter in chapters) {
   env <- new.env(parent = shared)
   chapter_id <- sub("\\.qmd$", "", sub("^\\./", "", chapter))
+  # The blocks this chapter has named so far: atoms joined with `+` and no table,
+  # kept in a variable (ruled 2026-12-21). A runner draws one sentence with no
+  # chapter around it, so a sentence that uses a block is recorded with the
+  # block written into it, in parentheses. A block means its atoms written in
+  # that place, so the recorded sentence draws what the book's draws, and each
+  # runner spells the group as its language does (an array in JavaScript).
+  blocks <- list()
 
   for (chunk in chunks_of(chapter)) {
     if (chunk$skip || !length(chunk$code)) next
@@ -249,9 +256,21 @@ for (chapter in chapters) {
       chunk$error <- unit$error
       stats["expressions"] <- stats["expressions"] + 1
 
+      if (length(blocks) && any(all.names(expression) %in% names(blocks))) {
+        expression <- do.call(substitute, list(expression, lapply(blocks, function(b)
+          call("(", b))))
+        source_text <- paste(deparse(expression, width.cutoff = 500L), collapse = "\n")
+      }
+
       value <- tryCatch(withCallingHandlers(eval(expression, env),
                                             message = function(m) invokeRestart("muffleMessage")),
                         error = function(e) structure(conditionMessage(e), class = "gog_refusal"))
+
+      if (inherits(value, "gog_block") && is.call(expression) &&
+          deparse(expression[[1]]) %in% c("<-", "=") && is.name(expression[[2]])) {
+        blocks[[as.character(expression[[2]])]] <- expression[[3]]
+        next
+      }
 
       # An assignment returns its value invisibly, so `p <- data(…) + …` is
       # picked up here exactly like the bare form.

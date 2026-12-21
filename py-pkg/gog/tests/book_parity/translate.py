@@ -507,10 +507,19 @@ def translate(source: str) -> Tuple[Optional[str], List[str], Optional[str]]:
         imports = "import pandas as pd\n\n" if "pd.Categorical(" in columns else ""
         return f"{imports}{table_def.group(1)} = {columns}", fired, None
 
-    assignment = re.match(r"^\s*(?:[^\W\d]|\.)[\w.]*\s*<-\s*(.*)$", body, re.S)
+    assignment = re.match(r"^\s*((?:[^\W\d]|\.)[\w.]*)\s*<-\s*(.*)$", body, re.S)
+    kept = None
     if assignment:
-        body = assignment.group(1)
-        fired.append("assignment dropped")
+        body = assignment.group(2)
+        # A block, atoms joined with `+` and no table (ruled 2026-12-21), keeps
+        # its name, as a table does: the sentence below uses it. It names no
+        # table and arranges no plots, so it holds neither `data(`, `query(`
+        # nor a `|` or `/`.
+        if not re.search(r"\b(?:data|query)\s*\(|[|/]", body):
+            kept = assignment.group(1)
+            fired.append("block named")
+        else:
+            fired.append("assignment dropped")
 
     body = _inline_frames(body, fired)
     body = _columns(body, fired)
@@ -523,4 +532,6 @@ def translate(source: str) -> Tuple[Optional[str], List[str], Optional[str]]:
         body = "(" + body + ")"
         fired.append("parentheses for continuation")
 
+    if kept is not None:
+        body = f"{kept} = {body}"
     return body, fired, None

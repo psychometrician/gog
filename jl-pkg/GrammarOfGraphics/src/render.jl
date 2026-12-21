@@ -597,6 +597,10 @@ end
 # plot is the likely one, reached by `facet(:g) | facet(:g)`, and it failed with a
 # raw `MethodError`. The direction is the sentence that facets a plot.
 function not_a_plot(atom::Atom)
+    if atom.kind === :block
+        return "gog: this is a block, atoms to join to a plot, with no table to draw. " *
+               "Join it to a plot: `data(df) + point + x(:a) + y(:b) + block`."
+    end
     if atom.kind in (:facet, :facet_pair, :atom_then_facet)
         return "gog: this is `facet()` with no plot to split. A facet splits a plot by " *
                "a column, so build the plot first and facet it: " *

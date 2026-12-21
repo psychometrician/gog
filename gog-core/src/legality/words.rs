@@ -60,6 +60,7 @@ pub(crate) fn transform_name(t: &Transform) -> &'static str {
         Transform::Range => "range",
         Transform::Confidence => "confidence",
         Transform::Deviation => "deviation",
+        Transform::StandardError => "standard_error",
         Transform::Box => "box",
         Transform::Bounds => "bounds",
         Transform::Dodge => "dodge",
@@ -91,6 +92,7 @@ pub(super) fn written_pair(layer: &Layer, t: &Transform) -> String {
         Transform::SmoothBand => layer.smooth_band.as_ref().and_then(|c| c.level).map(|l| l.to_string()),
         Transform::StraightBand => layer.straight_band.as_ref().and_then(|c| c.level).map(|l| l.to_string()),
         Transform::Deviation => layer.deviation.as_ref().and_then(|d| d.multiplier).map(|m| m.to_string()),
+        Transform::StandardError => layer.standard_error.as_ref().and_then(|d| d.multiplier).map(|m| m.to_string()),
         Transform::Bounds => layer.bounds.as_ref().and_then(|b| b.lower.as_deref().zip(b.upper.as_deref()))
             .map(|(lo, hi)| format!("{lo}, {hi}")),
         _ => None,
@@ -236,7 +238,8 @@ pub(super) fn cell_refusal_reasons(refused: &[&Transform]) -> String {
             Transform::Straight | Transform::StraightBand => (8,
                 "fits a line along a domain, which a cell has none of",
                 "fit a line along a domain, which a cell has none of"),
-            Transform::Range | Transform::Confidence | Transform::Deviation => (1,
+            Transform::Range | Transform::Confidence | Transform::Deviation
+            | Transform::StandardError => (1,
                 "gives a low and a high, where a cell holds one value",
                 "give a low and a high, where a cell holds one value"),
             Transform::Count | Transform::Proportion => (3,

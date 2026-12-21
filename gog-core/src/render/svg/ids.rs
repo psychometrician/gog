@@ -2,6 +2,7 @@
 //! on one page apart.
 
 use super::*;
+use crate::ir::ConfidenceSpec;
 
 /// A plot's **accessible name**, the words a screen reader says for the image: its
 /// `title()`, or with none, what it draws and what its positions read, in the book's
@@ -110,11 +111,115 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
         }
     }
     let text = parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => String::from("A plot"),
+    let name = capitalized(&text).unwrap_or_else(|| String::from("A plot"));
+    // What an interval measures, said after the rest (ruled 2026-12-21). A whisker
+    // or a band looks the same whether it is a confidence interval, a standard
+    // deviation or a standard error, so a listener is told which, as the caption
+    // tells a reader. It is said even under `caption(FALSE)`, which takes the
+    // words off the picture only.
+    match interval_statement(spec) {
+        Some(said) => format!("{name}. {said}"),
+        None => name,
     }
+}
+
+fn capitalized(text: &str) -> Option<String> {
+    let mut chars = text.chars();
+    chars.next().map(|first| first.to_uppercase().chain(chars).collect())
+}
+
+/// **What each interval in the plot measures, in words** (ruled 2026-12-21):
+/// "95% confidence interval of the mean", "Mean ± 1 standard error". A whisker
+/// or a band draws the same shape for a confidence interval, a spread and a
+/// standard error, and Law 5 asks that what the picture cannot show be said. So
+/// a plot with no `caption()` carries these words as its caption, and its
+/// accessible name ends with them.
+///
+/// Only the transforms whose shape is ambiguous say anything: `confidence`,
+/// `deviation`, `standard_error`, `smooth_band`, `straight_band`, and `range`
+/// between two percentiles. A bare `range` runs from the least to the greatest
+/// value, which is what a whisker is read as with no caption, and `bounds`
+/// reads two columns whose meaning only their author knows. `None` when no layer
+/// says anything. Each statement is said once, in the order the layers are
+/// written, joined by semicolons.
+pub(crate) fn interval_statement(spec: &PlotSpec) -> Option<String> {
+    let mut said: Vec<String> = Vec::new();
+    for layer in &spec.layers {
+        for t in &layer.transforms {
+            let level = |c: Option<&ConfidenceSpec>| percent(c.and_then(|c| c.level).unwrap_or(0.95));
+            let many = |k: f64, one: &str| {
+                format!("mean ± {} {one}{}", plain(k), if k == 1.0 { "" } else { "s" })
+            };
+            let statement = match t {
+                Transform::Confidence => Some(format!(
+                    "{} confidence interval of the mean", level(layer.confidence.as_ref()))),
+                Transform::SmoothBand => Some(format!(
+                    "{} confidence band of the smooth curve", level(layer.smooth_band.as_ref()))),
+                Transform::StraightBand => Some(format!(
+                    "{} confidence band of the least-squares line", level(layer.straight_band.as_ref()))),
+                Transform::Deviation => Some(many(
+                    layer.deviation.as_ref().and_then(|d| d.multiplier).unwrap_or(1.0),
+                    "standard deviation")),
+                Transform::StandardError => Some(many(
+                    layer.standard_error.as_ref().and_then(|d| d.multiplier).unwrap_or(1.0),
+                    "standard error")),
+                Transform::Range => {
+                    let r = layer.range.as_ref();
+                    let low = r.and_then(|r| r.low).unwrap_or(0.0);
+                    let high = r.and_then(|r| r.high).unwrap_or(1.0);
+                    let (lo, hi) = (ordinal(low * 100.0), ordinal(high * 100.0));
+                    match (low > 0.0, high < 1.0) {
+                        (true, true) => Some(format!("from the {lo} to the {hi} percentile")),
+                        (true, false) => Some(format!("from the {lo} percentile to the maximum")),
+                        (false, true) => Some(format!("from the minimum to the {hi} percentile")),
+                        (false, false) => None,
+                    }
+                }
+                _ => None,
+            };
+            if let Some(s) = statement {
+                if !said.contains(&s) {
+                    said.push(s);
+                }
+            }
+        }
+    }
+    capitalized(&said.join("; "))
+}
+
+/// The caption the picture carries: the one written, nothing for an empty one
+/// (`caption(FALSE)` arrives as `""`), and with none written the words of
+/// [`interval_statement`].
+pub(crate) fn caption_drawn(spec: &PlotSpec) -> Option<String> {
+    match &spec.caption {
+        Some(c) if c.trim().is_empty() => None,
+        Some(c) => Some(c.clone()),
+        None => interval_statement(spec),
+    }
+}
+
+/// A number as a reader writes it: `0.95` as `95%`, `2` as `2`, `1.5` as `1.5`.
+fn plain(v: f64) -> String {
+    let s = format!("{v:.4}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    s.to_string()
+}
+
+fn percent(level: f64) -> String {
+    format!("{}%", plain(level * 100.0))
+}
+
+/// `25` as `25th`, `1` as `1st`, `2.5` as `2.5th`.
+fn ordinal(v: f64) -> String {
+    let n = plain(v);
+    let suffix = match n.parse::<u64>() {
+        Ok(k) if (11..=13).contains(&(k % 100)) => "th",
+        Ok(k) if k % 10 == 1 => "st",
+        Ok(k) if k % 10 == 2 => "nd",
+        Ok(k) if k % 10 == 3 => "rd",
+        _ => "th",
+    };
+    format!("{n}{suffix}")
 }
 
 /// Give every id this render minted a prefix of its own.

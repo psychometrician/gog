@@ -74,6 +74,7 @@ export {
   density,
   contour,
   deviation,
+  standard_error,
   sum,
   mean,
   median,

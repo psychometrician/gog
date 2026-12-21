@@ -392,7 +392,9 @@ sub-expression: each panel bins and counts its own rows the same way the single
 plot did. That
 is the whole law, and it is what lets you read a long sentence one piece at a
 time. A sub-expression can also be kept in a variable, and the variable then
-stands for `bar * bin` wherever you write it.
+stands for `bar * bin` wherever you write it. Several atoms joined with `+` and
+no table make a block, which you can keep in a variable in the same way and add
+to any plot ([One style for every figure](style.qmd#one-style-for-every-figure)).
 
 ## Law 7: Minimum Syllable {#law-7-minimum-syllable}
 

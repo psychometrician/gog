@@ -929,6 +929,12 @@ opposite, the height divided by the width, so `aspect.ratio = 0.5` draws the
 same shape as `ratio = 2`. The section
 [Translations](phrasebook.qmd#translations) of the ggplot2 phrasebook gives the rule for converting.
 
+`ratio` sets the panel's shape, and the image's size decides how big the panel
+is. To give the panel a size in pixels, write `theme(panel_width = )` or
+`theme(panel_height = )`, and the image grows or shrinks around it ([A panel of
+a stated size](composition.qmd#a-panel-of-a-stated-size)). With `ratio`, write
+only one of the two.
+
 `tick_angle` turns the x tick labels to the angle you give, in degrees. You do
 not need it to keep names apart. When category names do not fit side by side,
 gog turns them 90 degrees by itself, to read upward.
@@ -1459,6 +1465,111 @@ x is continent, y is life, with gap 0 between the two plots."*
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, beside boxes,
 x is continent, y is life, with gap 60 between the two plots."*
 
+## One style for every figure {#one-style-for-every-figure}
+
+A report often has many figures that share the same settings, such as a theme,
+a palette and a caption. You could write those atoms again in every sentence,
+but then a change to the style has to be made in every figure. Instead, join
+the atoms with `+`, with no table among them, and keep them in a variable.
+Atoms joined with no table are a **block**:
+
+```{r}
+house <- theme("bw") + palette("okabe") + caption("Data: Gapminder, 2007.")
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + house
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, with the house block."*
+
+A block draws what its atoms draw when they are written one by one in the same
+place.
+So `+ house` draws the same plot as `+ theme("bw") + palette("okabe") +
+caption("Data: Gapminder, 2007.")`. Add the same block to a second figure, and
+it gets the same white panel, the same colors and the same caption:
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(life) +
+  color(continent, legend = FALSE) + house
+```
+
+*"Given gapminder 2007: bars derived by mean, x is continent, y is life, color
+by continent, without a legend, with the house block."*
+
+To change the style of every figure, you change the block once. In JavaScript,
+a block is an array of atoms, such as `[theme("bw"), palette("okabe")]`, and
+`plot()` takes it like any other atom.
+
+There is one difference from writing the atoms one by one. A `palette()` or a
+legend's name, such as `color_label()`, written before the block's first mark
+belongs to the whole plot, wherever the block is added. Written directly after
+a layer that has its own `color()`, a `palette()` chooses that layer's colors
+only. In a block it colors every layer, which is what a style for every figure
+needs. A legend's name in a block names the plot's legend of that kind. When a
+plot draws two color legends, gog cannot tell which one `color_label()` names,
+so it refuses and asks you to write the name after the mark whose legend it
+names.
+
+A block can also hold layers. A layer in a block starts with its mark, and the
+channels and settings written after that mark belong to that layer, wherever
+the block is added. The block below draws the mean of each category as a bar,
+with the 95% confidence interval of that mean on top:
+
+```{r}
+means <- bar * mean + style(opacity = 0.5) + interval * confidence
+data(gapminder_2007) + point * jitter + x(continent) + y(life) +
+  style(opacity = 0.4) + means
+```
+
+*"Given gapminder 2007: points derived by jitter, x is continent, y is life,
+with opacity 0.4, and also bars derived by mean with opacity 0.5, and also
+intervals derived by confidence."*
+
+Each bar is a continent's mean life expectancy, half transparent so the points
+show through, with the 95% confidence interval of that mean on it. Added to the
+`gm_eras` table, the same block draws the means for each of its two years, 1957
+and 2007, one panel per year:
+
+```{r}
+data(gm_eras) + x(continent) + y(life) + means | facet(era)
+```
+
+*"Given the gapminder eras: x is continent, y is life, bars derived by mean with
+opacity 0.5, and also intervals derived by confidence, split into panel columns
+by era."*
+
+This sentence writes no mark of its own: the bars and the intervals all come
+from the block.
+
+Before its first mark, a block holds only words about the whole plot:
+`theme()`, `palette()`, `title()`, `subtitle()`, `caption()`, the names of axes
+and legends such as `x_label()`, a space such as `polar()`, `order()`,
+`brush()` and `card()`. A block cannot hold a channel or a `style()` before its
+first mark. `color(continent)` written after a plot's marks colors only the
+last of them, and written before them it colors every mark. So a block that
+starts with it means different things in different plots, and gog refuses it.
+Atoms written in parentheses inside a sentence, with no table among them, are a
+block too, so the same rule applies there:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  (color(continent) + line)
+```
+
+The message offers two fixes: start the block with its mark, as in
+`line + color(continent)`, or write `color(continent)` into the plot itself. A
+block also holds no table and no facet. `data()` starts a plot and a facet
+splits a whole plot, so both belong to the sentence, not to a block:
+
+```{r}
+#| error: true
+theme("bw") + data(gapminder_2007)
+```
+
+The message shows where the block goes instead: it joins a plot after its
+table, as in `data(df) + point + x(a) + y(b) + house`.
+
 ## In short {#in-short}
 
 This chapter separated two ways of deciding how a mark looks. Mapping lets a
@@ -1468,7 +1579,8 @@ whole layer in `style()`, and draws no legend. `color`, `size`, `shape`,
 `palette()` chooses the colors a mapping uses. `theme()` holds the settings that
 belong to no mark: the axes, legends, gridlines and frame, the fonts, the strip,
 the background and the plot's size, with presets to start from.
-`theme(sketch = TRUE)` bends the marks as well.
+`theme(sketch = TRUE)` bends the marks as well. A block keeps atoms in a
+variable, so every figure in a report can share one style.
 
 ## What comes next {#what-comes-next}
 

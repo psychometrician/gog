@@ -894,6 +894,12 @@ export function render_svg(plot) {
 
 // `render_svg`, with the salt and the pointer a page block passes (`html_block`).
 function drawSvg(plot, salt, pointer = false) {
+  if (Array.isArray(plot)) {
+    throw new GogError(
+      "gog: this is a block, atoms to give to a plot, with no table to draw. Give it " +
+        "to a plot: `plot(data(df), point, x(col.a), y(col.b), block)`."
+    );
+  }
   if (!plot || typeof plot !== "object" || !plot.spec || !plot.frames) {
     // The same sentence the other three bindings give, whichever function was
     // handed the value: `save_svg()` and `save_gif()` arrive here too.

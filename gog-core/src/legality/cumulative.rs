@@ -209,7 +209,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     if crate::transform::density_over_bins(ts) { return }
     let Some(t) = ts.iter().find(|t| matches!(t,
         Transform::Density | Transform::Smooth | Transform::SmoothBand | Transform::Straight
-            | Transform::StraightBand | Transform::Range | Transform::Confidence | Transform::Deviation | Transform::Bounds
+            | Transform::StraightBand | Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError | Transform::Bounds
             | Transform::Partition))
     else { return };
     // A pair on a mark that does not draw one is refused by its own check.

@@ -47,7 +47,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 *"gapminder eras에서: mean과 dodge로 도출한 bar, x는 continent, y는 life, color는 era별."*
 
-`dodge`를 쓸 수 있는 마크는 다섯 가지입니다. 그 가운데 세 마크에서는 마크 하나의 폭을 집단 수만큼 나눕니다. `point`에서는 `dodge`가 폭 대신 자리를 집단 수만큼 나누고, 점마다 자기 집단의 칸 안에서 옮깁니다. `text`는 자기 집단의 막대로 옮겨 갑니다.
+`dodge`를 쓸 수 있는 마크는 여섯 가지입니다. 그 가운데 `bar`, `box`, `interval`, `rule`의 네 마크에서는 마크 하나의 폭을 집단 수만큼 나눕니다. `point`에서는 `dodge`가 폭 대신 자리를 집단 수만큼 나누고, 점마다 자기 집단의 칸 안에서 옮깁니다. `text`는 자기 집단의 막대로 옮겨 갑니다.
 
 | `dodge`로 도출한 마크 | 모양 |
 |---|---|
@@ -56,6 +56,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 | `point * dodge` | 집단마다 자리를 나눈 칸 하나, 점끼리 닿지 않을 때까지 점을 칸 안에서 옮김. 자리마다 집단이 하나이면 [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot) |
 | `bar * dodge` | 집단마다 막대 하나, 위의 그래프 |
 | `text * dodge` | 집단마다 자기 막대 위에 적은 레이블: [나란히 놓은 막대 위의 레이블](marks/text.qmd#labels-on-dodged-bars) |
+| `rule * mean * dodge` | 집단마다 그 집단의 평균에 긋는 짧은 선 하나, 나란히: [집단마다 통계값에 긋는 선](marks/rule.qmd#a-line-at-each-groups-statistic) |
 
 대륙마다 두 시대(era)의 막대가 나란히 그려지며, 대륙이 `x`에 있으므로 왼쪽과 오른쪽으로 놓입니다. 두 막대를 합친 폭은 막대 하나의 폭과 같고, 두 막대 사이에는 작은 틈이 있습니다. 이 틈의 폭은 `style(gap = )`로 정합니다([style과 theme](style.qmd#style-and-theme)). 이제 막대끼리 겹치지 않으므로, 반투명하게 칠하지 않습니다.
 
@@ -71,7 +72,7 @@ data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
 
 점은 범주 축 방향으로만, 자기 집단의 칸 안에서 다른 점과 닿지 않을 만큼만 움직이며, 측정값 축 방향으로는 움직이지 않습니다. 측정값 축에서는 점의 위치가 곧 그 점의 값이므로, 그 방향으로 옮기면 데이터에 없는 값을 그리게 됩니다. `area`는 나란히 놓지 않고 쌓으므로, 영역(area)에 `dodge`를 쓰면 gog는 그 문장을 거부하며, 거부 메시지에는 `stack`이 나옵니다. `line`에는 `dodge`도 `stack`도 쓸 수 없으며, 두 경우 모두 거부 메시지에는 그 대신 `area`를 쌓아 그리라는 안내가 나옵니다.
 
-`bar`, `box`, `interval`, `text`에 `dodge`를 쓰려면 떼어 놓을 집단도 있어야 합니다. `color`나 `group`처럼 행을 집단으로 나누는 채널이 있어야 한다는 뜻입니다. 그런 채널이 없으면 자리마다 마크가 하나뿐이라 나란히 놓을 것이 없습니다. 그러니 `bar * dodge`만 쓰면 gog는 그 문장을 거부합니다. `gm_eras`에서는 메시지에 `color(era)`, `pattern(era)`, `group(era)`가 나옵니다([마크와 멀리 떨어진 다듬는 단어](operators.qmd#a-refinement-far-from-what-it-refines)). `dodge`를 아무 일도 하지 않는 단어로 받아들여 그래프를 그리는 일은 없습니다. `point`는 집단이 없어도 됩니다. 한 자리 안에서도 점끼리 겹칠 수 있기 때문입니다. 집단이 있으면 나란히 놓은 막대처럼 집단마다 자리를 나눈 칸 하나를 쓰고, 점은 그 칸 안에서 서로 떨어지도록 옮겨집니다.
+`bar`, `box`, `interval`, `rule`, `text`에 `dodge`를 쓰려면 떼어 놓을 집단도 있어야 합니다. `color`나 `group`처럼 행을 집단으로 나누는 채널이 있어야 한다는 뜻입니다. 그런 채널이 없으면 자리마다 마크가 하나뿐이라 나란히 놓을 것이 없습니다. 그러니 `bar * dodge`만 쓰면 gog는 그 문장을 거부합니다. `gm_eras`에서는 메시지에 `color(era)`, `pattern(era)`, `group(era)`가 나옵니다([마크와 멀리 떨어진 다듬는 단어](operators.qmd#a-refinement-far-from-what-it-refines)). `rule`에는 `group`을 쓸 수 없으므로, rule을 그리는 문장에서는 메시지에 `color(era)`와 `pattern(era)`만 나옵니다. `dodge`를 아무 일도 하지 않는 단어로 받아들여 그래프를 그리는 일은 없습니다. `point`는 집단이 없어도 됩니다. 한 자리 안에서도 점끼리 겹칠 수 있기 때문입니다. 집단이 있으면 나란히 놓은 막대처럼 집단마다 자리를 나눈 칸 하나를 쓰고, 점은 그 칸 안에서 서로 떨어지도록 옮겨집니다.
 
 ```{r}
 #| message: true
@@ -153,7 +154,7 @@ data(gm_eras) + area * density * stack + x(life) + color(era)
 
 두 시대의 곡선 모양을 비교하려면, 두 곡선을 겹쳐 그리면서 `style(opacity = 0.5)`로 칠한 부분을 반투명하게 하십시오. 또는 `| facet(era)`로 시대마다 패널을 따로 그리십시오.
 
-짝 변환도 쌓을 수 없습니다. `range`, `confidence`, `deviation`, `bounds`는 한 위치에서 집단마다 낮은 값과 높은 값, 두 값을 줍니다. 그래서 다음 집단이 어느 높이에서 시작할지 하나로 정해지지 않습니다.
+짝 변환도 쌓을 수 없습니다. `range`, `confidence`, `deviation`, `standard_error`, `bounds`는 한 위치에서 집단마다 낮은 값과 높은 값, 두 값을 줍니다. 그래서 다음 집단이 어느 높이에서 시작할지 하나로 정해지지 않습니다.
 
 ```{r}
 #| error: true

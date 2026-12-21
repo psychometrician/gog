@@ -241,7 +241,7 @@ pub enum TransformLegality {
 /// `bounds` reshapes a pre-computed one. (`Transform::Box` also emits a pair,
 /// but is injected by the `box` mark, never composed, so it is not one of these.)
 pub(super) fn is_pair_transform(t: &Transform) -> bool {
-    matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation
+    matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
                 | Transform::Bounds | Transform::SmoothBand | Transform::StraightBand)
 }
 
@@ -447,8 +447,22 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
     // put it. A line at the mean is therefore the mean *computed in the host* and
     // handed over as a column — which is what "the position is a column" already
     // meant (§18), and it buys several rules from one table.
+    //
+    // **Reversed 2026-12-21 for the statistics that give one value per group.**
+    // A rule beside a category spans the category's slot (`rule_slot`), so a
+    // value per group has a place: `rule * mean + x(species) + y(petal_length)`
+    // is a dash at each species' mean, and `rule * mean + y(life)` one line
+    // across the plot at the mean, which needed the mean computed first. A
+    // tally gives one value per group too. `dodge` sets the dashes of a split
+    // side by side in the slot, as it sets bars. What stays closed gives a rule
+    // nothing to mark: a cut or a curve (`bin`, `density`, `smooth`), a pair, a
+    // running sum, a share.
     if *mark == Mark::Rule {
-        return None;
+        return match transform {
+            t if crate::transform::is_reduction(t) => Combines,
+            Transform::Count | Transform::Dodge => Combines,
+            _ => None,
+        };
     }
 
     // A zone takes five transforms, and they answer **two** questions rather than one
@@ -695,17 +709,18 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
 
 /// Every transform a user composes with `*`, in the grid's teaching order —
 /// the thirteen value statistics (`contour` beside `density`, the other field),
-/// `cumulative` (which runs a total over one of them), the six pair transforms, the
+/// `cumulative` (which runs a total over one of them), the seven pair transforms, the
 /// four whole-picture transforms (`partition`, `flow`, `layout`, `cluster`), the
-/// four collision modifiers, then the one placement, `floor`: twenty-nine.
+/// four collision modifiers, then the one placement, `floor`: thirty.
 /// `Transform::Box` is excluded: the `box` mark injects it, it is never typed, so
 /// it is not a column of the Mark × Transform grid.
-pub const USER_TRANSFORMS: [Transform; 29] = [
+pub const USER_TRANSFORMS: [Transform; 30] = [
     Transform::Bin, Transform::Smooth, Transform::Straight, Transform::Count, Transform::Density,
     Transform::Contour,
     Transform::Proportion, Transform::Sum, Transform::Mean, Transform::Median, Transform::Max,
     Transform::Min, Transform::Quantile, Transform::Cumulative,
-    Transform::Range, Transform::Confidence, Transform::Deviation, Transform::SmoothBand,
+    Transform::Range, Transform::Confidence, Transform::Deviation, Transform::StandardError,
+    Transform::SmoothBand,
     Transform::StraightBand, Transform::Bounds,
     Transform::Partition, Transform::Flow, Transform::Layout, Transform::Cluster,
     Transform::Dodge, Transform::Stack, Transform::Jitter, Transform::Repel,

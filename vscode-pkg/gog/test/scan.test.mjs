@@ -75,6 +75,24 @@ test("R: a plot assigned once is gog wherever it is joined", () => {
   ].join("\n"));
 });
 
+test("a block, gog's words joined with no table, is gog, and so is its name", () => {
+  expectPainted("r", [
+    'house <- [theme:re]("bw") + [palette:re]("okabe")',
+    "means <- [bar:ma] * [mean:tr] + [style:re](opacity = 0.5)",
+    "[data:ta](gm) + [point:ma] + [x:ch](gdp) + [y:ch](life) + house",
+    "total <- count + 1",
+    'one <- theme("bw")',
+  ].join("\n"));
+  expectPainted("python", 'house = [theme:re]("bw") + [palette:re]("okabe")');
+  expectPainted("julia", 'house = [theme:re]("bw") + [palette:re]("okabe")');
+  expectPainted("javascript", [
+    'import { theme, palette, layer, bar, mean, style } from "grammar-of-graphics";',
+    'const house = [[theme:re]("bw"), [palette:re]("okabe")];',
+    "const means = [[layer:op]([bar:ma], [mean:tr]), [style:re]({ opacity: 0.5 })];",
+    'const names = ["bw", "okabe"];',
+  ].join("\n"));
+});
+
 test("R: a variable named like a word is the author's name, not an atom", () => {
   expectPainted("r", "x <- [data:ta](df) + [point:ma] + [x:ch](a) + [y:ch](b)\nline = [data:ta](df) + [line:ma]");
 });

@@ -57,6 +57,7 @@ import {
   median,
   quantile,
   deviation,
+  standard_error,
   beside,
   below,
   down,
@@ -2494,6 +2495,34 @@ test("a plot cannot be an argument to another plot", () => {
   );
 });
 
+// `theme({ panel_width, panel_height })` is each panel's size, and the image is
+// what it takes to hold them: a legend widens the image, never the panel, and
+// composed, each plot keeps its panels' size.
+test("theme({ panel_width, panel_height }) sizes each panel, and the image fits round it", () => {
+  const panelSizes = (svg) =>
+    [...svg.matchAll(/<clipPath id="[^"]*"><rect [^>]*>/g)].map(([r]) => [
+      Number(r.match(/ width="([0-9.]+)"/)[1]),
+      Number(r.match(/ height="([0-9.]+)"/)[1]),
+    ]);
+  const imageWidth = (svg) => Number(svg.match(/ width="([0-9.]+)"/)[1]);
+  const sized = (...more) =>
+    plot(data(cars, { name: "cars" }), point, x(col.speed), y(col.dist), ...more,
+      theme({ panel_width: 300, panel_height: 200 }));
+  const plain = render_svg(sized());
+  const keyed = render_svg(sized(color(col.dist)));
+  for (const svg of [plain, keyed, render_svg(beside(sized(), sized(color(col.dist))))]) {
+    const got = panelSizes(svg);
+    assert.ok(got.length && got.every(([w, h]) => Math.abs(w - 300) < 0.5 && Math.abs(h - 200) < 0.5),
+      `300 by 200 panels, got ${JSON.stringify(got)}`);
+  }
+  assert.ok(imageWidth(keyed) > imageWidth(plain) + 20,
+    "a legend widens the image around a stated panel, not the panel");
+  refuses(() => theme({ panel_width: 10 }), /at least 20/);
+  refuses(() => render_svg(plot(data(cars, { name: "cars" }), point, x(col.speed), y(col.dist),
+    theme({ panel_width: 300, width: 500 }))), /cannot keep both/);
+  refuses(() => beside(sized(), sized(), theme({ panel_width: 200 })), /describes a panel/);
+});
+
 test("theme({ width, height }) is the image alone and the cell composed", () => {
   const alone = render_svg(plot(data(cars, { name: "cars" }), point, x(col.speed), y(col.dist),
                                 theme({ width: 400, height: 300 })));
@@ -3296,6 +3325,90 @@ test("range() takes a quantile band, bare stays the extremes", () => {
 // ---------------------------------------------------------------------------
 // deviation and quantile — the family's two newest members
 // ---------------------------------------------------------------------------
+
+// standard_error is deviation divided by the square root of the group's size. On a
+// group of four, two standard errors are one standard deviation exactly, so the two
+// sentences draw the same picture: a measured value, not just a different one.
+test("standard_error is the spread over the square root of n", () => {
+  const four = { g: Array(4).fill("a"), v: [2, 4, 4, 7] };
+  const say = (transform) =>
+    plot(data(four), layer(interval, transform), x(col.g), y(col.v));
+  // The strokes and dots, since the accessible name names each transform.
+  const drawn = (svg) => svg.match(/<(?:line|circle) [^>]*>/g);
+  const se2 = render_svg(say(standard_error(2)));
+  assert.deepEqual(drawn(se2), drawn(render_svg(say(deviation))));
+  const se1 = render_svg(say(standard_error));
+  assert.notEqual(se1, se2);
+  assert.notEqual(se1, render_svg(say(confidence)));
+  assert.throws(() => standard_error(0), GogError);
+
+  // A whisker looks the same for every statistic, so a plot with no caption says
+  // which one it draws, and its accessible name ends with the same words. A
+  // written caption replaces them; `caption(false)` leaves the picture without
+  // one but the name still says it.
+  const said = "Mean ± 2 standard errors";
+  const captionOf = (svg) =>
+    [...svg.matchAll(/text-anchor="start">([^<]*)</g)].map((m) => m[1]);
+  const se = (...more) =>
+    plot(data(four), layer(interval, standard_error(2)), x(col.g), y(col.v), ...more);
+  assert.deepEqual(captionOf(render_svg(se())), [said]);
+  const off = render_svg(se(caption(false)));
+  assert.deepEqual(captionOf(off), []);
+  assert.ok(off.includes(`. ${said}"`));
+  assert.deepEqual(captionOf(render_svg(se(caption("Source: a lab")))), ["Source: a lab"]);
+  assert.equal(caption(false).fields.value, "");
+  assert.throws(() => caption(true), /or `false` for no caption/);
+});
+
+// An array of atoms is a block. It draws exactly what the same atoms written out
+// draw, a palette at its head is the plot's wherever it is given, and a channel
+// or `style()` before its first mark is refused.
+test("a block joins any plot and means the same in each", () => {
+  const flowers = {
+    species: ["setosa", "setosa", "setosa", "versicolor", "versicolor", "versicolor",
+      "virginica", "virginica", "virginica"],
+    petal_length: [1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 6.0, 5.1, 5.9],
+  };
+  const house = [theme("bw"), palette("okabe"), caption("Mean and 95% confidence interval.")];
+  const base = [data(flowers, { name: "flowers" }), layer(bar, mean), layer(interval, confidence),
+    x(col.species), y(col.petal_length), color(col.species)];
+  assert.equal(render_svg(plot(...base, house)),
+    render_svg(plot(...base, theme("bw"), palette("okabe"),
+      caption("Mean and 95% confidence interval."))));
+  assert.equal(render_svg(plot(...base, [palette("okabe"), theme("bw")])),
+    render_svg(plot(base[0], palette("okabe"), theme("bw"), ...base.slice(1))));
+  const dots = [data(flowers, { name: "flowers" }), point, x(col.species), y(col.petal_length)];
+  assert.equal(
+    render_svg(plot(...dots, [layer(point, mean), color(col.species), style({ size: 4 })])),
+    render_svg(plot(...dots, layer(point, mean), color(col.species), style({ size: 4 }))));
+  assert.equal(render_svg(plot(...dots, [[theme("bw")], palette("okabe")], color(col.species))),
+    render_svg(plot(...dots, color(col.species), theme("bw"), palette("okabe"))),
+    "a block inside a block is the same as its atoms");
+  refuses(() => plot(...dots, [color(col.species), point]), /comes before any mark in this block/);
+  refuses(() => plot(...dots, [theme("bw"), style({ size: 3 })]), /comes before any mark/);
+  refuses(() => plot(...dots, [theme("bw"), data(flowers)]), /cannot be part of a block/);
+  refuses(() => render_svg(house), /this is a block/);
+  refuses(() => beside(plot(...dots), plot(...dots), house), /Give it to each plot/);
+});
+
+test("a rule marks each group's mean, or one mean across the panel", () => {
+  // Beside a category, a short line at each group's mean across its slot; with
+  // one number alone, one line across the panel (2026-12-21). Placed by the
+  // category alone, the mean has no number and is refused toward one.
+  const trial = {
+    dose: ["low", "low", "low", "high", "high", "high"],
+    growth: [4.2, 5.0, 4.6, 7.1, 6.5, 6.9],
+  };
+  const strokes = (svg) => svg.match(/<line [^>]*stroke-linecap="round"[^>]*>/g) ?? [];
+  assert.equal(strokes(render_svg(plot(data(trial), x(col.dose), y(col.growth), point,
+    layer(rule, mean)))).length, 2);
+  assert.equal(strokes(render_svg(plot(data(trial), x(col.dose), point, y(col.growth),
+    layer(rule, mean), y(col.growth)))).length, 1);
+  assert.throws(() => render_svg(plot(data(trial), y(col.growth), point, x(col.dose),
+    layer(rule, mean), x(col.dose))), /no number to compute/);
+  assert.throws(() => render_svg(plot(data(trial), x(col.dose), y(col.growth),
+    layer(rule, bin))), /`mean`, `median`, `sum`/);
+});
 
 test("deviation bands the spread, quantile needs its probability", () => {
   const table = { g: Array(8).fill("a"), v: [2, 4, 4, 4, 5, 5, 7, 9] };

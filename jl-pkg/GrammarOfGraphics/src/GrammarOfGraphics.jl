@@ -74,7 +74,7 @@ export point, line, path, rule, zone, area, bar, step, interval, box, ribbon, te
 export bin, smooth, smooth_band, straight, straight_band, count, density, contour, sum, mean,
        median,
        max, min, proportion,
-       cumulative, range, confidence, deviation, quantile, bounds, partition, flow, layout,
+       cumulative, range, confidence, deviation, standard_error, quantile, bounds, partition, flow, layout,
        cluster, dodge, stack, jitter, repel, floor
 # positions and spaces
 export x, y, z, space, polar, nest, globe, map, network

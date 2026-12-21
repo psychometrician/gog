@@ -6,6 +6,60 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ## 0.6.8 (unreleased)
 
+### Added
+
+- **`standard_error`, the mean and its standard error.** `interval *
+  standard_error` draws each group's mean with one standard error on each
+  side, and `standard_error(2)` draws two standard errors on each side. It draws on every mark
+  `deviation` draws on, as a whisker, a band or two lines, and in the cube.
+- **A plot says what its interval measures.** A plot with no `caption()` that
+  draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+  `straight_band`, or `range` between two percentiles now has a caption that
+  names the statistic, such as "95% confidence interval of the mean" or
+  "Mean ± 1 standard error". A caption you write replaces it, and
+  `caption(FALSE)` leaves the plot with no caption. For a plot with no title,
+  the name a screen reader reads ends with the statistic's name, even with
+  `caption(FALSE)`. A plot with one of these transforms and no `caption()`
+  written therefore draws a panel 18 pixels shorter at the default size. An
+  empty caption, `caption("")`, now leaves the plot with no caption too, where
+  it used to keep the room for one.
+- **A rule marks a statistic.** `rule` takes `mean`, `median`, `sum`, `max`,
+  `min`, `quantile` and `count`. Beside a category, `rule * mean + x(species) +
+  y(petal_length)` draws a short line at each species' mean, across its slot,
+  and `rule * mean * dodge` sets the lines of a `color()` split side by side.
+  With one number alone, `rule * mean + y(life)` draws one line across the
+  panel at the mean of all the rows. `rule * mean + x(species)`, placed by the
+  category with no number, is refused, and the message gives the sentence that
+  names the number. When a rule is given any other transform, the refusal now
+  names the statistics a rule takes, and offers the same chain on a `line` when
+  that draws.
+- **A rule beside a category spans that category's slot.** `rule + x(species)
+  + y(petal_length)` draws a short line across the slot for each row, where it
+  was refused for naming two positions. In `polar()`, on a `globe()` or a
+  `map()`, and with `style(reach = )`, such a rule is refused.
+- **A panel of a stated size.** `theme(panel_width = 300, panel_height = 200)`
+  makes each panel 300 by 200 pixels, and the image grows or shrinks to hold
+  the axes, the legend and the title around it. Two plots with different
+  legends draw panels of one size, each panel of a faceted plot takes the
+  size, and a plot in an arrangement keeps it. With `ratio`, give one of the two
+  sizes, and the ratio gives the other; `ratio` with both is refused, as are
+  `width` with `panel_width` and `height` with `panel_height`. A `map()` takes
+  only one of the two panel sizes, and an arrangement's own `theme()` takes
+  neither.
+- **A block: atoms kept in a variable.** Atoms joined with `+` and no table
+  make a block, as in `house <- theme("bw") + palette("okabe")`, and `+ house`
+  draws what those atoms draw written directly in that place. The one difference: a
+  `palette()` or a legend's name before the block's first mark belongs to the
+  whole plot, wherever the block is added. In JavaScript a block is an array
+  given to `plot()`. A block holds the words about the whole plot, and layers
+  that start with their own mark, such as `bar * mean + style(opacity = 0.5)`.
+  A channel or `style()` before a block's first mark is refused, and so is a
+  block holding `data()` or a facet. So a sentence such as
+  `data(df) + (point + x(a)) + y(b)` now draws the plot it draws without the
+  parentheses, where it used to be refused. Parentheses that hold a `data()`
+  are still refused, and the message now says that without one they make a
+  block.
+
 ### Fixed
 
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto

@@ -255,8 +255,11 @@ export const path = bareAtom("mark", { mark: "path" });
  * its values usually come from a small table of their own, written with a
  * second `data()`. With `style({ reach: "edge" })` each rule is a short tick at
  * the start of the axis instead: a rug. `style({ reach: "far_edge" })` puts the
- * rug at the end of the axis, along the top or up the right. A rule takes no
- * transform.
+ * rug at the end of the axis, along the top or up the right. Joined to a
+ * statistic that gives one value (`mean`, `median`, `sum`, `max`, `min`,
+ * `quantile` or `count`), it marks that value for each group: beside a
+ * category, as a short line across the category's slot, and with one number
+ * alone, as one line across the panel.
  *
  * Write `rule` bare, without parentheses. Calling it, as `rule()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -273,6 +276,14 @@ export const path = bareAtom("mark", { mark: "path" });
  * // The points, and a line across the panel at 20 miles per gallon.
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   data(threshold), rule);
+ *
+ * // The points of each dose, and a short line at each dose's mean.
+ * const trial = {
+ *   dose: ["low", "low", "low", "high", "high", "high"],
+ *   growth: [4.2, 5.0, 4.6, 7.1, 6.5, 6.9],
+ * };
+ * const s = plot(data(trial), x(col.dose), y(col.growth), point,
+ *   layer(rule, mean));
  */
 export const rule = bareAtom("mark", { mark: "rule" });
 /**
@@ -980,6 +991,66 @@ export const deviation = callableAtom(
     }
     return new Atom("transform", {
       transform: "deviation",
+      multiplier: multiplier ?? null,
+    });
+  }
+);
+
+// `standard_error` — the standard error of the mean per group, `deviation`'s twin
+// with the spread divided by the square root of the group's size.
+/**
+ * A transform: the mean of each group, plus and minus a number of standard
+ * errors of the mean.
+ *
+ * A transform replaces the rows with a summary of them, and the mark then draws
+ * that summary. Join it to a mark with `layer()`: `layer(bar, count)` draws
+ * bars whose heights are counts. A transform computes the same numbers on every
+ * mark that accepts it. Change the mark, and the same numbers draw as a line,
+ * an area or a step.
+ *
+ * The standard error is the group's standard deviation divided by the square
+ * root of its number of rows, so it says how well the mean is known.
+ * `confidence` multiplies the same standard error by Student's t, so a 95%
+ * confidence interval is about twice as long. A standard error a model
+ * computed is drawn from two columns with `bounds()`. Write it bare for one
+ * standard error, or call it to choose.
+ *
+ * @param {number} [multiplier] How many standard errors reach each side of the
+ *   mean, one positive number: `standard_error(2)`. 1 unless given.
+ * @returns {Atom} The transform, with its multiplier.
+ *
+ * @example
+ * const flowers = {
+ *   species: ["setosa", "setosa", "setosa", "setosa", "versicolor",
+ *             "versicolor", "versicolor", "versicolor", "virginica",
+ *             "virginica", "virginica", "virginica"],
+ *   petal_length: [1.4, 1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 4, 6, 5.1, 5.9, 5.6],
+ * };
+ *
+ * // The mean of each species, plus and minus one standard error.
+ * const p = plot(data(flowers), layer(interval, standard_error), x(col.species),
+ *   y(col.petal_length));
+ *
+ * // Two standard errors.
+ * const q = plot(data(flowers), layer(interval, standard_error(2)),
+ *   x(col.species), y(col.petal_length));
+ */
+export const standard_error = callableAtom(
+  new Atom("transform", { transform: "standard_error" }),
+  (...raw) => {
+    const { multiplier } = readArgs(raw, "standard_error", ["multiplier"]);
+    if (
+      multiplier !== undefined &&
+      (typeof multiplier !== "number" || !Number.isFinite(multiplier) || multiplier <= 0)
+    ) {
+      throw new GogError(
+        "gog: `standard_error({ multiplier: … })` needs one positive number — it " +
+          "counts standard errors out from the mean. `standard_error` is one, " +
+          "`standard_error(2)` is two."
+      );
+    }
+    return new Atom("transform", {
+      transform: "standard_error",
       multiplier: multiplier ?? null,
     });
   }
@@ -4887,6 +4958,14 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  *   whatever room the plot was given.
  * @param {number} [options.height] How many pixels high the plot is, at least
  *   40; 600 unless given. Composed, it is the height of the plot's cell.
+ * @param {number} [options.panel_width] How many pixels wide each panel is, at
+ *   least 20. The image grows or shrinks around the panels to fit, so two plots
+ *   with different legends or tick labels draw panels of one size, and each
+ *   panel of a faceted plot is this size. Refused beside `width`, since a plot
+ *   states the panel's size or the image's along each side. With `ratio`, one
+ *   panel size gives the other.
+ * @param {number} [options.panel_height] How many pixels high each panel is, at
+ *   least 20. Refused beside `height`, as `panel_width` is beside `width`.
  * @param {number} [options.gap] How many pixels apart an arrangement's plots
  *   are, 0 or more; 20 unless given. An arrangement's own setting: write it
  *   among the plots of `beside()` or `below()`. A single plot refuses it.
@@ -4906,6 +4985,10 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  * const q = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme({ width: 400, height: 300 }));
  *
+ * // A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+ * const t = plot(data(cars), point, x(col.wt), y(col.mpg),
+ *   theme({ panel_width: 300, panel_height: 200 }));
+ *
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme("bw", { frame: "axes" }));
@@ -4917,7 +5000,7 @@ export function theme(...raw) {
   const {
     preset, grid, ratio, tick_angle, font_size, background, strip, strip_text,
     axis_label, legend, sketch,
-    frame, width, height, gap,
+    frame, width, height, panel_width, panel_height, gap,
   } = readArgs(raw, "theme", [
     "preset",
     "grid",
@@ -4933,6 +5016,8 @@ export function theme(...raw) {
     "sketch",
     "width",
     "height",
+    "panel_width",
+    "panel_height",
     "gap",
   ]);
 
@@ -4941,7 +5026,8 @@ export function theme(...raw) {
       background === undefined && strip === undefined &&
       strip_text === undefined && frame === undefined && axis_label === undefined &&
       legend === undefined && sketch === undefined && width === undefined &&
-      height === undefined && gap === undefined) {
+      height === undefined && panel_width === undefined && panel_height === undefined &&
+      gap === undefined) {
     throw new GogError(
       "gog: `theme()` sets nothing. Name a preset or a property, e.g. " +
         '`theme("minimal")` or `theme({ grid: "none", ratio: 1 })`.'
@@ -5050,6 +5136,15 @@ export function theme(...raw) {
       );
     }
   }
+  for (const [name, value] of [["panel_width", panel_width], ["panel_height", panel_height]]) {
+    if (value !== undefined &&
+        (typeof value !== "number" || !Number.isFinite(value) || value < 20)) {
+      throw new GogError(
+        `gog: \`theme({ ${name}: … })\` is how many pixels each panel takes, so it ` +
+          "needs one number of at least 20."
+      );
+    }
+  }
   // How far apart an arrangement's plots are: the arrangement's own setting, as
   // its size is.
   if (gap !== undefined && (typeof gap !== "number" || !Number.isFinite(gap) || gap < 0)) {
@@ -5074,6 +5169,8 @@ export function theme(...raw) {
     sketch: sketch ?? null,
     width: width ?? null,
     height: height ?? null,
+    panel_width: panel_width ?? null,
+    panel_height: panel_height ?? null,
     gap: gap ?? null,
   });
 }
@@ -5142,7 +5239,15 @@ export function subtitle(value) {
  * It is lined up with the left side of the panel: the source of the numbers, as
  * a printed figure carries one.
  *
- * @param {string} value The caption.
+ * A whisker or a band looks the same whether it shows a confidence interval, a
+ * standard deviation or a standard error. So when a plot has no caption and
+ * draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+ * `straight_band`, or `range` between two percentiles, gog writes a caption
+ * that says what the interval measures, such as "95% confidence interval of
+ * the mean". A caption you write replaces it, and `caption(false)` leaves the
+ * plot with no caption.
+ *
+ * @param {string | false} value The caption, or `false` for no caption.
  * @returns {Atom} The text, to write into `plot()`.
  *
  * @example
@@ -5154,10 +5259,25 @@ export function subtitle(value) {
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   title("Heavier cars go fewer miles on a gallon"),
  *   caption("Source: Motor Trend, 1974"));
+ *
+ * // No caption, where gog would write one naming the standard error.
+ * const flowers = {
+ *   species: ["setosa", "setosa", "setosa", "virginica", "virginica", "virginica"],
+ *   petal_length: [1.4, 1.3, 1.5, 6.0, 5.1, 5.9],
+ * };
+ * const q = plot(data(flowers), layer(interval, standard_error),
+ *   x(col.species), y(col.petal_length), caption(false));
  */
 export function caption(value) {
   refuseExtraArguments(arguments, 1, "caption", 'caption("…")');
-  return new Atom("caption", { value: textValue(value, "caption") });
+  // `false` is sent as an empty caption, which draws none (ruled 2026-12-21).
+  if (value === false) return new Atom("caption", { value: "" });
+  if (typeof value !== "string") {
+    throw new GogError(
+      'gog: `caption()` needs a string, e.g. `caption("Source: Gapminder")`, or `false` for no caption.'
+    );
+  }
+  return new Atom("caption", { value });
 }
 
 // Override the x-axis label.

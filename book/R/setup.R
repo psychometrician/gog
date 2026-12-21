@@ -414,8 +414,8 @@ mark_options <- function(mark) {
   summary    = c("sum", "mean", "median", "max", "min", "quantile"),
   fitted     = c("smooth", "straight"),
   running    = "cumulative",
-  pair       = c("range", "confidence", "deviation", "smooth_band",
-                 "straight_band", "bounds"),
+  pair       = c("range", "confidence", "deviation", "standard_error",
+                 "smooth_band", "straight_band", "bounds"),
   collision  = c("dodge", "stack", "jitter", "repel"),
   floor      = "floor",
   layout     = c("partition", "flow", "layout", "cluster")
@@ -450,6 +450,7 @@ mark_options <- function(mark) {
   cumulative = "cumulative-the-running-total",
   range = "range-a-lowhigh-pair", confidence = "confidence-the-interval-of-the-mean",
   deviation = "deviation-the-spread-of-the-data",
+  standard_error = "standard_error-the-standard-error-of-the-mean",
   smooth_band = "smooth_band-the-band-around-the-curve",
   straight_band = "straight_band-the-band-around-the-line",
   bounds = "bounds-a-pre-computed-lowhigh-pair",

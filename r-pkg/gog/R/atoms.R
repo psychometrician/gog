@@ -161,7 +161,11 @@ text_value <- function(value, atom) {
 #'   \item{`ribbon`}{A band between two values across a span.}
 #'   \item{`text`}{Draws the string given by `label` at each position.}
 #'   \item{`rule`}{A reference line across the panel -- the threshold everything
-#'     else is compared against.}
+#'     else is compared against. Joined to a statistic that gives one value
+#'     (`mean`, `median`, `sum`, `max`, `min`, `quantile` or `count`), it marks
+#'     that value for each group: beside a category, as a short line across the
+#'     category's slot, and with one number alone, as one line across the
+#'     panel.}
 #'   \item{`zone`}{Shades a rectangular region of the panel. Its sides come
 #'     from `bounds`, from a cut such as `zone * bin`, or from the axes: a
 #'     category, a date, or a number whose values are evenly spaced, as a
@@ -194,6 +198,11 @@ text_value <- function(value, atom) {
 #' heights <- expand.grid(east = c(10, 20, 30), north = c(10, 20))
 #' heights$height <- c(5, 7, 6, 8, 9, 7)
 #' r <- data(heights) + zone + x(east) + y(north) + color(height)
+#'
+#' # The points of each dose, and a short line at each dose's mean.
+#' trial <- data.frame(dose = rep(c("low", "high"), each = 3),
+#'                     growth = c(4.2, 5.0, 4.6, 7.1, 6.5, 6.9))
+#' s <- data(trial) + x(dose) + y(growth) + point + rule * mean
 #'
 #' @return A `gog_atom`: a mark. Add it to a plot with `+`, or join a transform to it with `*`.
 #' @name marks
@@ -243,8 +252,12 @@ path  <- structure(list(type = "mark", mark = "path"),  class = "gog_atom")
 # grammar keeps -- and it pays: one table of thresholds draws every line at once.
 # Which axis it lands on is read off which of the plot's two position columns the
 # rule's own table holds, so a table with both (the plot's own data) is refused
-# with direction rather than guessed at.  It takes no transform, having no
-# measure to compute.
+# with direction rather than guessed at.
+#
+# It takes the statistics that give one value per group (ruled 2026-12-21):
+# `rule * mean + x(dose) + y(growth)` is a short line at each dose's mean, as
+# wide as a bar there, and `rule * mean + y(life)` alone is one line across the
+# panel at the mean of every row.  `dodge` sets a split's lines side by side.
 #' @rdname marks
 #' @export
 rule  <- structure(list(type = "mark", mark = "rule"),  class = "gog_atom")
@@ -1170,6 +1183,44 @@ deviation <- function(multiplier = NULL) {
   }
   structure(
     list(type = "transform", transform = "deviation", multiplier = multiplier),
+    class = "gog_atom"
+  )
+}
+
+# `standard_error` is `deviation`'s twin with the spread divided by the square
+# root of the group's size: how well the mean is known, without the t multiplier
+# `confidence` puts on the same standard error.
+#' Standard-error band per group: the mean, plus and minus a number of standard
+#' errors of the mean (`multiplier`).
+#'
+#' The standard error is the group's standard deviation divided by the square
+#' root of its number of rows. `confidence` multiplies the same standard error by
+#' Student's t, so a 95% confidence interval is about twice as long. A standard
+#' error a model computed (a coefficient's, an adjusted mean's) is drawn from two
+#' columns with `bounds`.
+#'
+#' @param multiplier How many standard errors reach each side of the mean;
+#'   default 1.  Positional: `standard_error(2)`.
+#' @return A `gog_atom` joined to a mark with `*`.
+#' @examples
+#' # The mean of each species, plus and minus one standard error.
+#' p <- data(iris) + interval * standard_error + x(Species) + y(Petal.Length)
+#'
+#' # Two standard errors.
+#' q <- data(iris) + interval * standard_error(2) + x(Species) + y(Petal.Length)
+#' @export
+standard_error <- function(multiplier = NULL) {
+  if (!is.null(multiplier)) {
+    if (!is.numeric(multiplier) || length(multiplier) != 1L || is.na(multiplier) ||
+        multiplier <= 0) {
+      stop("gog: `standard_error(multiplier = )` needs one positive number \u2014 it ",
+           "counts standard errors out from the mean. `standard_error` is one, ",
+           "`standard_error(2)` is two.", call. = FALSE)
+    }
+    multiplier <- as.numeric(multiplier)
+  }
+  structure(
+    list(type = "transform", transform = "standard_error", multiplier = multiplier),
     class = "gog_atom"
   )
 }
@@ -4103,6 +4154,13 @@ palette <- function(pal) {
 #'   that is left. So a small histogram beside a larger plot can be made narrow
 #'   by giving it a width. Not to be confused with `ratio`, which shapes the *panel* inside
 #'   whatever room the plot was given and never resizes the image.
+#' @param panel_width,panel_height How many pixels each panel takes, at least
+#'   20. The image grows or shrinks around the panels to fit, so two plots with
+#'   different legends or tick labels draw panels of one size, and each panel
+#'   of a faceted plot is this size. A plot states the panel's size or the
+#'   image's along each side, so `width` with `panel_width` is refused, and so
+#'   is `height` with `panel_height`. With `ratio`, one of the two gives the
+#'   other.
 #' @param gap The space between an arrangement's plots, in pixels, 0 or more;
 #'   20 when unset. An arrangement's own setting, like its size: write it on the
 #'   arrangement, `(a | b) + theme(gap = 8)`. A single plot refuses it, and the
@@ -4115,6 +4173,10 @@ palette <- function(pal) {
 #' # A smaller picture.
 #' q <- data(mtcars) + point + x(wt) + y(mpg) + theme(width = 400, height = 300)
 #'
+#' # A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+#' s <- data(mtcars) + point + x(wt) + y(mpg) +
+#'   theme(panel_width = 300, panel_height = 200)
+#'
 #' # Drawn as if by hand.
 #' r <- data(mtcars) + point + x(wt) + y(mpg) + theme("sketch")
 #' @export
@@ -4122,7 +4184,7 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
                   font_size = NULL, background = NULL, strip = NULL,
                   strip_text = NULL, frame = NULL, axis_label = NULL,
                   legend = NULL, sketch = NULL, width = NULL, height = NULL,
-                  gap = NULL) {
+                  panel_width = NULL, panel_height = NULL, gap = NULL) {
   if (!is.null(preset) && !(is.character(preset) && length(preset) == 1)) {
     stop("gog: `theme()` takes a preset name first \u2014 `theme(\"minimal\")` \u2014 and ",
          "everything else by name: `theme(grid = \"none\")`.", call. = FALSE)
@@ -4131,7 +4193,7 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
       is.null(font_size) && is.null(background) && is.null(strip) &&
       is.null(strip_text) && is.null(frame) && is.null(axis_label) &&
       is.null(legend) && is.null(sketch) && is.null(width) && is.null(height) &&
-      is.null(gap)) {
+      is.null(panel_width) && is.null(panel_height) && is.null(gap)) {
     stop("gog: `theme()` sets nothing. Name a preset or a property, e.g. ",
          "`theme(\"minimal\")` or `theme(grid = \"none\", ratio = 1)`.", call. = FALSE)
   }
@@ -4216,6 +4278,13 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
            call. = FALSE)
     }
   }
+  for (side in c("panel_width", "panel_height")) {
+    v <- get(side)
+    if (!is.null(v) && !(is.numeric(v) && length(v) == 1 && is.finite(v) && v >= 20)) {
+      stop("gog: `theme(", side, " = )` is how many pixels each panel takes, so it ",
+           "needs one number of at least 20.", call. = FALSE)
+    }
+  }
   if (!is.null(gap) && !(is.numeric(gap) && length(gap) == 1 && is.finite(gap) && gap >= 0)) {
     stop("gog: `theme(gap = )` is how many pixels apart an arrangement's plots are drawn, so it ",
          "needs one number of 0 or more, e.g. `theme(gap = 8)`.", call. = FALSE)
@@ -4225,7 +4294,8 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
                  background = background, strip = strip,
                  strip_text = strip_text, frame = frame,
                  axis_label = axis_label, legend = legend, sketch = sketch,
-                 width = width, height = height, gap = gap),
+                 width = width, height = height, panel_width = panel_width,
+                 panel_height = panel_height, gap = gap),
             class = "gog_atom")
 }
 
@@ -4275,16 +4345,35 @@ subtitle <- function(text) {
 #'
 #' A small line at the bottom of the picture, lined up with the left side of
 #' the panel: the source of the numbers, as a printed figure carries one.
-#' @param text  The caption, as a character string.
+#'
+#' A whisker or a band looks the same whether it shows a confidence interval, a
+#' standard deviation or a standard error. So when a plot has no caption and
+#' draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+#' `straight_band`, or `range` between two percentiles, gog writes a caption
+#' that says what the interval measures, such as "95% confidence interval of
+#' the mean". A caption you write replaces it, and `caption(FALSE)` leaves the
+#' plot with no caption.
+#' @param text  The caption, as a character string, or `FALSE` for no caption.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg) +
 #'   title("Heavier cars go fewer miles on a gallon") +
 #'   caption("Source: Motor Trend, 1974")
+#'
+#' # No caption, where gog would write one naming the standard error.
+#' p <- data(iris) + interval * standard_error + x(Species) + y(Petal.Length) +
+#'   caption(FALSE)
 #' @export
 caption <- function(text) {
-  structure(list(type = "caption", value = text_value(text, "caption")),
-            class = "gog_atom")
+  # `FALSE` is sent as an empty caption, which draws none (ruled 2026-12-21).
+  if (isFALSE(text)) {
+    return(structure(list(type = "caption", value = ""), class = "gog_atom"))
+  }
+  if (!is.character(text) || length(text) != 1L || is.na(text)) {
+    stop("gog: `caption()` needs a string, e.g. `caption(\"Source: Gapminder\")`, ",
+         "or `FALSE` for no caption.", call. = FALSE)
+  }
+  structure(list(type = "caption", value = text), class = "gog_atom")
 }
 
 #' Set the name written on the x axis.

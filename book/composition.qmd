@@ -641,6 +641,70 @@ second one shapes the *panel* inside the room the plot was given, and it never
 resizes the image. When a plot states a `ratio`, the arrangement does not align its
 panel with the other panels, and it does not make the panels the same size.
 
+## A panel of a stated size: `theme(panel_width =, panel_height =)` {#a-panel-of-a-stated-size}
+
+`theme(width = )` sizes the whole image. The panel takes what is left after the
+axes, the legend and the title have their room. So two figures in one report,
+drawn at one size, have panels of two sizes when only one of them has a legend.
+`theme(panel_width = )` and `theme(panel_height = )` size the panel instead, in
+pixels, and the image grows or shrinks to hold everything around it.
+
+The two plots below each ask for a panel 300 pixels wide and 200 pixels tall.
+The first has no legend:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme(panel_width = 300, panel_height = 200)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, with panel
+width 300 and panel height 200."*
+
+The second colors the points by continent, so it has a legend on the right:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + theme(panel_width = 300, panel_height = 200)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, with panel width 300 and panel height 200."*
+
+The second image is wider, because it holds the legend, and its panel is the
+same size as the first plot's panel. Set the two images side by side in a
+report, and their panels match.
+
+On a faceted plot, every panel takes the stated size, so the image grows with
+the number of panels. Here each of the five continents gets a square panel,
+140 pixels on each side:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme(panel_width = 140, panel_height = 140) | facet(continent)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, with panel
+width 140 and panel height 140, split into panel columns by continent."*
+
+With `ratio`, give only one of the two sizes, and the ratio gives the other:
+`theme(panel_width = 300, ratio = 1)` draws a square panel 300 pixels wide. gog
+refuses all three together. In an arrangement, each plot keeps the panel size it
+states.
+
+For each direction, a plot states the image's size or the panel's size, not
+both: `width` or `panel_width`, and `height` or `panel_height`. A panel 300
+pixels wide already decides how wide the image is, so gog refuses a `width`
+beside `panel_width`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  theme(width = 500, panel_width = 300)
+```
+
+The message asks you to keep one of the two. Keep `panel_width` when the panels
+of several plots must match, and `width` when the image must fit a fixed space.
+
 ## How big is the arrangement itself? {#how-big-is-the-arrangement-itself}
 
 An arrangement that states no size is 800 by 600 pixels, the same as a plot that states

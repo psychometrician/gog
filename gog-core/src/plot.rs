@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use crate::data::DataFrame;
 use crate::ir::{Figure, PlotSpec};
 use crate::legality::{self, Diagnostic, DiagnosticKind};
-use crate::render::page;
+use crate::render::{page, Drawn};
 use crate::render::svg::{SvgRenderer, CANVAS};
 
 /// A drawn plot, and everything the engine wants to say about it.
@@ -181,16 +181,13 @@ fn render_figure_output(
         // able to say so (§12). They join the check's own list; none is fatal.
         Figure::Plot(spec) => {
             let theme = spec.theme.resolved();
+            let (width, height, ..) = canvas_for(spec, data);
             let drawn = SvgRenderer {
                 pointer: output.pointer,
-                ..SvgRenderer::for_theme(
-                    &theme,
-                    theme.width.unwrap_or(CANVAS.0),
-                    theme.height.unwrap_or(CANVAS.1),
-                )
+                ..SvgRenderer::for_theme(&theme, width, height)
             }
             .draw(spec, data);
-            diagnostics.extend(drawn.remarks);
+            diagnostics.extend(crate::render::panel_directions(drawn.remarks, &theme));
             drawn.svg
         }
         // The same two lines as the plot arm, and that is the point: a figure
@@ -202,12 +199,16 @@ fn render_figure_output(
         // included, when they all ask along a direction (`Figure::ask`): an ask is
         // pixels, so a page of plots that each state a height is exactly as tall
         // as they are, and only a page with an unstated cell takes the canvas.
-        Figure::Page(spec) => {
+        // A plot that sizes its panels asks for the room that gives them that size
+        // (`panels_sized`), measured as the plot alone, before the page divides.
+        Figure::Page(_) => {
+            let sized = panels_sized(figure, data);
+            let Figure::Page(spec) = &sized else { unreachable!() };
             let (svg, remarks) = page::render_for(
                 spec,
                 data,
-                figure.ask(true).unwrap_or(CANVAS.0),
-                figure.ask(false).unwrap_or(CANVAS.1),
+                sized.ask(true).unwrap_or(CANVAS.0),
+                sized.ask(false).unwrap_or(CANVAS.1),
                 output.pointer,
             );
             diagnostics.extend(remarks);
@@ -221,6 +222,187 @@ fn render_figure_output(
     }
 
     Ok(Drawing { svg, diagnostics })
+}
+
+/// **The canvas a plot is drawn on** (ruled 2026-12-21): its stated `width` and
+/// `height`, else the default canvas; and with `theme(panel_width =,
+/// panel_height =)`, the canvas that makes each panel that size. The last two say
+/// whether each side was sized by its panels.
+///
+/// What surrounds a panel (tick labels, a legend, a title, the strips of a facet)
+/// is known only once the plot is laid out, so the plot is drawn at the canvas,
+/// its first panel measured, and the canvas widened by the difference once for
+/// each column of panels (and heightened once for each row). A legend that wraps
+/// differently at the new size moves the panel again, so it is measured again,
+/// until no panel is more than half a pixel off.
+///
+/// A panel whose shape is fixed, by `ratio` or by a map's projection, takes its
+/// other side from that shape when only one is stated. It is sized by the room
+/// it is given rather than by itself: such a panel is shortened on one side to
+/// keep its shape, so a canvas too wide for it leaves its width at the target
+/// and the slack beside it, which measuring the panel alone never removes.
+pub(crate) fn canvas_for(
+    spec: &PlotSpec,
+    data: &HashMap<String, DataFrame>,
+) -> (f64, f64, bool, bool) {
+    let theme = spec.theme.resolved();
+    let mut width = theme.width.unwrap_or(CANVAS.0);
+    let mut height = theme.height.unwrap_or(CANVAS.1);
+    if theme.panel_width.is_none() && theme.panel_height.is_none() {
+        return (width, height, false, false);
+    }
+    let draw = |w: f64, h: f64| SvgRenderer::for_theme(&theme, w, h).draw(spec, data);
+    let mut drawn = draw(width, height);
+    let (wanted_w, wanted_h) = panel_target(spec, &drawn);
+    for _ in 0..PANEL_PASSES {
+        let (dw, dh) = panel_shortfall((wanted_w, wanted_h), &drawn);
+        if dw.abs() < 0.5 && dh.abs() < 0.5 {
+            break;
+        }
+        width = (width + dw).max(40.0);
+        height = (height + dh).max(40.0);
+        drawn = draw(width, height);
+    }
+    (hundredths(width), hundredths(height), wanted_w.is_some(), wanted_h.is_some())
+}
+
+/// How many times a plot that sizes its panels is drawn again to settle them.
+/// The first correction is usually the last; a legend that wraps at the new
+/// size takes a second, and the rest is a bound.
+const PANEL_PASSES: usize = 6;
+
+/// Whole hundredths, so the image's size reads as the number it is.
+fn hundredths(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0
+}
+
+/// The panel width and height a plot states, each side it leaves out taken from
+/// the panel's fixed shape (`ratio`, or a map's projection as `drawn` measured
+/// it) when the other side is stated.
+fn panel_target(spec: &PlotSpec, drawn: &Drawn) -> (Option<f64>, Option<f64>) {
+    let theme = spec.theme.resolved();
+    let shaped = theme.ratio.or_else(|| {
+        matches!(spec.coord, crate::ir::CoordSpace::Map(_)).then(|| {
+            let (w, h) = drawn.panel_size;
+            if h > 0.0 { w / h } else { 1.0 }
+        })
+    });
+    let wanted_w = theme.panel_width
+        .or_else(|| shaped.zip(theme.panel_height).map(|(r, h)| h * r));
+    let wanted_h = theme.panel_height
+        .or_else(|| shaped.zip(theme.panel_width).map(|(r, w)| w / r));
+    (wanted_w, wanted_h)
+}
+
+/// How much wider and taller the image has to be for its panels to reach the
+/// target: each panel's shortfall once for every column (and row) of panels.
+fn panel_shortfall(wanted: (Option<f64>, Option<f64>), drawn: &Drawn) -> (f64, f64) {
+    panel_shortfall_of(wanted, drawn.panel_room, drawn.panel_grid)
+}
+
+fn panel_shortfall_of(
+    wanted: (Option<f64>, Option<f64>),
+    (pw, ph): (f64, f64),
+    (cols, rows): (usize, usize),
+) -> (f64, f64) {
+    (wanted.0.map_or(0.0, |t| (t - pw) * cols as f64),
+     wanted.1.map_or(0.0, |t| (t - ph) * rows as f64))
+}
+
+/// A page whose plots size their panels, each plot's ask stated in pixels: the
+/// `width` or `height` that gives its panels their size where the page draws
+/// them. The page then divides the room as it does for any plot that states its
+/// size.
+///
+/// The first ask is the plot's size drawn alone (`canvas_for`). On a page a plot
+/// can give up an axis the plot beside it draws, which widens its panel by the
+/// margin it no longer keeps, so the page is measured as it is drawn
+/// (`page::panel_rooms`) and each ask corrected by its panels' difference until
+/// none is more than half a pixel off.
+fn panels_sized(figure: &Figure, data: &HashMap<String, DataFrame>) -> Figure {
+    let mut sized = panels_sized_alone(figure, data);
+    let targets: Vec<(Option<f64>, Option<f64>)> = figure.plots().into_iter()
+        .map(|spec| {
+            let theme = spec.theme.resolved();
+            if theme.panel_width.is_none() && theme.panel_height.is_none() {
+                return (None, None);
+            }
+            let (w, h, ..) = canvas_for(spec, data);
+            panel_target(spec, &SvgRenderer::for_theme(&theme, w, h).draw(spec, data))
+        })
+        .collect();
+    if targets.iter().all(|t| t.0.is_none() && t.1.is_none()) {
+        return sized;
+    }
+    for _ in 0..PANEL_PASSES {
+        let Figure::Page(spec) = &sized else { return sized };
+        let rooms = page::panel_rooms(
+            spec, data,
+            sized.ask(true).unwrap_or(CANVAS.0),
+            sized.ask(false).unwrap_or(CANVAS.1),
+        );
+        let moves: Vec<(f64, f64)> = targets.iter().zip(&rooms)
+            .map(|(&t, &(room, grid))| panel_shortfall_of(t, room, grid))
+            .collect();
+        if moves.iter().all(|(dw, dh)| dw.abs() < 0.5 && dh.abs() < 0.5) {
+            break;
+        }
+        let mut at = 0;
+        resize_plots(&mut sized, &moves, &mut at);
+    }
+    sized
+}
+
+/// Widen and heighten each plot's stated size by its move, in reading order.
+fn resize_plots(figure: &mut Figure, moves: &[(f64, f64)], at: &mut usize) {
+    match figure {
+        Figure::Plot(spec) => {
+            let (dw, dh) = moves.get(*at).copied().unwrap_or((0.0, 0.0));
+            *at += 1;
+            if let Some(w) = spec.theme.width.as_mut().filter(|_| dw != 0.0) {
+                *w = hundredths((*w + dw).max(40.0));
+            }
+            if let Some(h) = spec.theme.height.as_mut().filter(|_| dh != 0.0) {
+                *h = hundredths((*h + dh).max(40.0));
+            }
+        }
+        Figure::Page(page) => {
+            for cell in &mut page.cells {
+                resize_plots(cell, moves, at);
+            }
+        }
+    }
+}
+
+/// Each plot that sizes its panels, given the `width` or `height` that does it
+/// when the plot is drawn alone: [`panels_sized`]'s first guess.
+fn panels_sized_alone(figure: &Figure, data: &HashMap<String, DataFrame>) -> Figure {
+    match figure {
+        Figure::Plot(spec) => {
+            let theme = spec.theme.resolved();
+            if theme.panel_width.is_none() && theme.panel_height.is_none() {
+                return figure.clone();
+            }
+            let (w, h, by_w, by_h) = canvas_for(spec, data);
+            let mut sized = (**spec).clone();
+            if by_w {
+                sized.theme.width = Some(w);
+            }
+            if by_h {
+                sized.theme.height = Some(h);
+            }
+            // The panel sizes stay: the page reads `width` and `height` for the
+            // cell, and the plot's notes are told to size the panels
+            // (`render::panel_directions`). The legality check has already read
+            // the sentence as written.
+            Figure::Plot(Box::new(sized))
+        }
+        Figure::Page(page) => {
+            let mut sized = page.clone();
+            sized.cells = page.cells.iter().map(|c| panels_sized_alone(c, data)).collect();
+            Figure::Page(sized)
+        }
+    }
 }
 
 /// One still SVG per moment of a played plot, in order — what a caller needs to
@@ -302,19 +484,16 @@ pub fn render_frames_with(
     }
 
     let theme = spec.theme.resolved();
+    let (width, height, ..) = canvas_for(spec, data);
     let mut frames = Vec::with_capacity(levels.len());
     for moment in 0..levels.len() {
-        let mut renderer = SvgRenderer::for_theme(
-            &theme,
-            theme.width.unwrap_or(CANVAS.0),
-            theme.height.unwrap_or(CANVAS.1),
-        );
+        let mut renderer = SvgRenderer::for_theme(&theme, width, height);
         renderer.still = Some(moment);
         // The remarks are the same sentence every moment — one render's worth is
         // what a reader needs, and twelve copies of it is noise.
         let drawn = renderer.draw(spec, data);
         if moment == 0 {
-            diagnostics.extend(drawn.remarks);
+            diagnostics.extend(crate::render::panel_directions(drawn.remarks, &theme));
         }
         frames.push(drawn.svg);
     }
@@ -447,6 +626,110 @@ mod tests {
         }
         assert_eq!(salted(&svg, "  "), svg, "a salt with nothing an id can carry salts nothing");
         assert!(!svg.contains("gog-a1"), "an unsalted drawing carries no salt");
+    }
+
+    /// **`theme(panel_width =, panel_height =)` is each panel's size, and the
+    /// image is what it takes to hold them** (ruled 2026-12-21). Two plots that
+    /// differ only in a legend draw panels of one size in images of two widths;
+    /// a facet gives every panel the size; `ratio` turns one stated side into
+    /// both; composed, a plot's cell is the room its panels need. Every way of
+    /// stating the size twice is refused, and so is the size on an arrangement.
+    #[test]
+    fn a_stated_panel_size_is_each_panels_and_the_image_fits_round_it() {
+        use crate::ir::{Arrange, CoordSpace, Figure, MapView, PageSpec};
+        let panels = |svg: &str| -> Vec<(f64, f64)> {
+            svg.split("<clipPath id=\"").skip(1)
+                .filter_map(|c| c.split("/>").next())
+                .filter(|c| c.contains("<rect"))
+                .map(|c| {
+                    let num = |key: &str| c.split(key).nth(1)
+                        .and_then(|v| v.split('"').next())
+                        .and_then(|v| v.parse::<f64>().ok()).unwrap_or(f64::NAN);
+                    (num(" width=\""), num(" height=\""))
+                })
+                .collect()
+        };
+        let image = |svg: &str| -> f64 {
+            svg.split(" width=\"").nth(1).and_then(|v| v.split('"').next())
+                .and_then(|v| v.parse().ok()).unwrap_or(f64::NAN)
+        };
+        let sized = |mut spec: PlotSpec, w: Option<f64>, h: Option<f64>| {
+            spec.theme.panel_width = w;
+            spec.theme.panel_height = h;
+            spec
+        };
+        let near = |got: (f64, f64), want: (f64, f64)| {
+            (got.0 - want.0).abs() < 0.5 && (got.1 - want.1).abs() < 0.5
+        };
+        let draws = |spec: &PlotSpec| render_with(spec, &data(), Strictness::Strict)
+            .expect("a stated panel size draws").svg;
+
+        let plain = sized(base().layer(Layer::new(Mark::Point)), Some(300.0), Some(200.0));
+        let keyed = sized(base().layer(Layer::new(Mark::Point)
+            .encode(Channel::Color, "continent")), Some(300.0), Some(200.0));
+        let (a, b) = (draws(&plain), draws(&keyed));
+        for svg in [&a, &b] {
+            let got = panels(svg);
+            assert!(!got.is_empty() && got.iter().all(|&p| near(p, (300.0, 200.0))),
+                    "each panel is 300 by 200, got {got:?}");
+        }
+        assert!(image(&b) > image(&a) + 20.0,
+                "the legend widens the image, not the panel: {} against {}",
+                image(&b), image(&a));
+
+        let faceted = sized(base().layer(Layer::new(Mark::Point)).facet_col("continent"),
+                            Some(150.0), Some(150.0));
+        let got = panels(&draws(&faceted));
+        assert!(got.len() == 3 && got.iter().all(|&p| near(p, (150.0, 150.0))),
+                "each of the three facet panels is 150 square, got {got:?}");
+
+        let mut shaped = sized(base().layer(Layer::new(Mark::Point)), Some(300.0), None);
+        shaped.theme.ratio = Some(0.5);
+        let got = panels(&draws(&shaped));
+        assert!(!got.is_empty() && got.iter().all(|&p| near(p, (300.0, 600.0))),
+                "ratio 0.5 makes a 300-wide panel 600 tall, got {got:?}");
+
+        let page = Figure::Page(PageSpec {
+            arrange: Arrange::Beside,
+            cells: vec![Figure::Plot(Box::new(plain.clone())),
+                        Figure::Plot(Box::new(keyed.clone()))],
+            theme: Default::default(),
+        });
+        let svg = render_figure_with(&page, &data(), Strictness::Strict)
+            .expect("a page of sized plots draws").svg;
+        let got = panels(&svg);
+        assert!(got.len() == 2 && got.iter().all(|&p| near(p, (300.0, 200.0))),
+                "composed, each plot keeps its panel size, got {got:?}");
+
+        let refused = |spec: &PlotSpec, words: &str| {
+            let found = render_with(spec, &data(), Strictness::Strict)
+                .err().expect("refused");
+            assert!(found.iter().any(|d| d.is_fatal() && d.message.contains(words)),
+                    "expected a refusal saying {words:?}, got {found:?}");
+        };
+        let mut twice = plain.clone();
+        twice.theme.width = Some(500.0);
+        refused(&twice, "cannot keep both");
+        let mut three = plain.clone();
+        three.theme.ratio = Some(1.0);
+        refused(&three, "Keep two of the three");
+        refused(&sized(base().layer(Layer::new(Mark::Point)), Some(10.0), None),
+                "at least 20");
+        let mut map = plain.clone();
+        map.coord = CoordSpace::Map(MapView::default());
+        refused(&map, "the projection gives the other");
+
+        let mut on_page = PageSpec {
+            arrange: Arrange::Beside,
+            cells: vec![Figure::Plot(Box::new(base().layer(Layer::new(Mark::Point)))),
+                        Figure::Plot(Box::new(base().layer(Layer::new(Mark::Point))))],
+            theme: Default::default(),
+        };
+        on_page.theme.panel_width = Some(200.0);
+        let found = render_figure_with(&Figure::Page(on_page), &data(), Strictness::Strict)
+            .err().expect("an arrangement refuses a panel size");
+        assert!(found.iter().any(|d| d.is_fatal() && d.message.contains("panel_width")),
+                "the refusal names the setting, got {found:?}");
     }
 
     /// A legal plot draws, and says nothing.

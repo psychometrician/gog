@@ -148,6 +148,52 @@ pub(super) fn check_theme(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
         }
     }
 
+    // **A panel's size, and the two things it cannot be stated beside** (ruled
+    // 2026-12-21). The image is what is left once the panels are sized, so a plot
+    // states the panel's size or the image's along each side, never both; and
+    // `ratio` with both panel sizes says the shape three times.
+    for (name, value) in [("panel_width", spec.theme.panel_width),
+                          ("panel_height", spec.theme.panel_height)] {
+        if let Some(v) = value {
+            if !(v.is_finite() && v >= MIN_PANEL_SIZE) {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `theme({name} = {v})` is not a size. It is how many pixels each \
+                         panel takes, so it must be at least {MIN_PANEL_SIZE}."
+                    ),
+                });
+            }
+        }
+    }
+    for (panel, image, stated) in [
+        ("panel_width", "width", spec.theme.panel_width.is_some() && spec.theme.width.is_some()),
+        ("panel_height", "height", spec.theme.panel_height.is_some() && spec.theme.height.is_some()),
+    ] {
+        if stated {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `theme({image} = )` sizes the whole image and `theme({panel} = )` each \
+                     panel inside it, and one plot cannot keep both: the image is what is left \
+                     around the panels. Keep `{panel}` when the panels of plots set side by \
+                     side must match, or `{image}` when the image must fit a space."
+                ),
+            });
+        }
+    }
+    if spec.theme.ratio.is_some() && spec.theme.panel_width.is_some()
+        && spec.theme.panel_height.is_some()
+    {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: "gog: `theme(ratio = )` is the panel's width divided by its height, and \
+                      `panel_width` and `panel_height` already give both. Keep two of the \
+                      three: with `ratio`, one panel size gives the other."
+                .to_string(),
+        });
+    }
+
     if let Some(angle) = spec.theme.tick_angle {
         if !angle.is_finite() || angle.abs() > 90.0 {
             out.push(Diagnostic {
@@ -209,6 +255,10 @@ pub(super) fn check_theme(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
 /// panel once the margins have taken theirs, so the answer is a refusal with the
 /// number in it rather than an empty rectangle.
 pub(super) const MIN_PLOT_SIZE: f64 = 40.0;
+
+/// The smallest panel `theme(panel_width =, panel_height =)` takes, in pixels:
+/// below it a panel holds no tick and no mark a reader can make out.
+pub(super) const MIN_PANEL_SIZE: f64 = 20.0;
 
 /// The smallest type size that is still type, in pixels. Its job is less to rule
 /// out tiny text than to catch `theme(font_size = 1.5)` — the reading in which

@@ -329,6 +329,10 @@ exact_column <- function(v) {
 # plot is the likely one, reached by `facet(g) | facet(g)`; the direction is the
 # sentence that facets a plot.
 not_a_plot <- function(x) {
+  if (inherits(x, "gog_block")) {
+    return(paste0("gog: this is a block, atoms to join to a plot, with no table to ",
+                  "draw. Join it to a plot: `data(df) + point + x(a) + y(b) + block`."))
+  }
   if (inherits(x, "gog_atom") &&
       isTRUE(x$type %in% c("facet", "facet_pair", "atom_then_facet", "facet_then_atom"))) {
     return(paste0("gog: this is `facet()` with no plot to split. A facet splits a ",

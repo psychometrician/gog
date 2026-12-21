@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use crate::data::DataFrame;
 use crate::ir::{Channel, Layer};
-use crate::legality::rule_axis;
+use crate::legality::{rule_axis, rule_slot};
 use crate::render::palette::PALETTE_GOG;
 use crate::render::pattern::{pattern_dasharray, PatternMap};
 use crate::render::polar::Polar;
@@ -112,7 +112,9 @@ impl SvgRenderer {
         // reaches a mark it has been resolved onto the shared axis, so a layer
         // that named its own column is already reading under this one (spec §8,
         // and `resolve_positions` in `render::svg`).
-        let Some(field) = spec.axis_def(&axis).map(|c| c.field.as_str()) else { return };
+        // A tally with that axis left unwritten writes its count under the empty
+        // name, as every mark's measure column is named after its axis.
+        let field = spec.axis_def(&axis).map_or("", |c| c.field.as_str());
         let cats = if on_x { cat_x } else { cat_y };
         let Some(vals) = super::positions(df, field, cats) else { return };
 
@@ -134,6 +136,33 @@ impl SvgRenderer {
         let color_field = layer.encodings.get(&Channel::Color).map(|c| c.field.as_str());
         let color_vals = color_field.and_then(|f| df.str_col(f));
         let cat_order = color_field.map(|f| crate::data::categories_across(&[df], f));
+
+        // **Beside a category the rule spans the category's slot** (ruled
+        // 2026-12-21), as wide as a bar standing there and narrowed by `dodge`
+        // as a bar is: `rule * mean + x(species) + y(petal_length)` is a dash at
+        // each species' mean. Flat only; `check_rule` refuses the slot elsewhere.
+        let slots = rule_slot(spec, df, layer)
+            .filter(|_| polar.is_none() && globe.is_none() && map.is_none())
+            .and_then(|ch| {
+                let field = spec.axis_def(&ch)?.field.as_str();
+                let across_x = ch == Channel::X;
+                let at = super::positions(df, field, if across_x { cat_x } else { cat_y })?;
+                let (px, scale) = if across_x { (l.w(), xs) } else { (l.h(), ys) };
+                let thick = super::bar_thickness_svg(&at, at.len(), px, scale, false);
+                Some((at, thick, super::Dodge::resolve(layer, df, field)))
+            });
+        // The pixel extent of the dash on `row`, across the slot it stands in.
+        let across = |row: usize| -> Option<(f64, f64)> {
+            let (at, thick, dodge) = slots.as_ref()?;
+            let p = *at.get(row)?;
+            if !p.is_finite() {
+                return None;
+            }
+            let c = if on_x { l.map_y(p, ys.0, ys.1) } else { l.map_x(p, xs.0, xs.1) }
+                + dodge.as_ref().map_or(0.0, |d| d.offset_at(row, *thick));
+            let half = thick * dodge.as_ref().map_or(1.0, |d| d.width_frac()) / 2.0;
+            Some((c - half, c + half))
+        };
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
 
@@ -277,6 +306,20 @@ impl SvgRenderer {
                 // Flat: a straight line across the panel, or a tick standing on
                 // the start of the axis it crosses — the bottom for a rule on x,
                 // the left for one on y — or on its end, the top or the right.
+                None if slots.is_some() => {
+                    let Some((a, b)) = across(row) else { continue };
+                    if on_x {
+                        let px = l.map_x(v, xs.0, xs.1);
+                        writeln!(svg,
+                            r##"    <line x1="{px:.2}" y1="{a:.2}" x2="{px:.2}" y2="{b:.2}" {stroke_attrs}/>"##
+                        ).unwrap();
+                    } else {
+                        let py = l.map_y(v, ys.0, ys.1);
+                        writeln!(svg,
+                            r##"    <line x1="{a:.2}" y1="{py:.2}" x2="{b:.2}" y2="{py:.2}" {stroke_attrs}/>"##
+                        ).unwrap();
+                    }
+                }
                 None => {
                     if on_x {
                         let px = l.map_x(v, xs.0, xs.1);

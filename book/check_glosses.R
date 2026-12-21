@@ -64,7 +64,7 @@ check_glosses <- function(book_dir = "book") {
   channels <- c("x", "y", "z", "color", "size", "shape", "opacity", "pattern",
                 "label", "group", "order", "play", "brush", "palette")
   transforms <- c("bin", "count", "proportion", "density", "contour", "smooth", "mean",
-                  "median", "sum", "max", "min", "range", "deviation", "quantile",
+                  "median", "sum", "max", "min", "range", "deviation", "standard_error", "quantile",
                   "confidence", "stack", "dodge", "jitter", "repel", "bounds",
                   "layout", "flow", "cluster", "partition", "straight",
                   "smooth_band", "straight_band", "cumulative", "floor")

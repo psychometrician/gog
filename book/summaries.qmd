@@ -852,10 +852,45 @@ Beside `smooth_band` and `straight_band`, the layer that draws the middle is
 `line * smooth` or `line * straight`, as in
 [`smooth_band`](#smooth_band-the-band-around-the-curve).
 
+## `standard_error`: the standard error of the mean {#standard_error-the-standard-error-of-the-mean}
+
+`confidence` is built from the standard error: the standard deviation of a
+group divided by the square root of its number of rows. `standard_error` uses
+that number as it is, without multiplying it by a *t* value. Like
+`confidence`, it computes a low, a high and a center, so it draws a pointrange
+too:
+
+```{r}
+data(iris_flowers) + interval * standard_error + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Mean petal length, with one standard error")
+```
+
+*"Given the iris flowers: intervals derived by standard_error, x is species, y
+is petal length."*
+
+The number of standard errors is a parameter: `standard_error` alone reaches
+one on each side of the mean, and `standard_error(2)` reaches two. A group of
+one has no spread, so its interval collapses to a point, as it does for
+`confidence`.
+
+With fifty flowers in each species and a 95% level, *t* is 2.01, so the
+confidence interval's whisker is about twice as long as the standard error's. Both shrink as rows are added,
+since both say how precisely the mean is known. The Interval chapter draws a
+standard error beside a standard deviation and a confidence interval in its
+section [The standard error of the
+mean](marks/interval.qmd#the-standard-error-of-the-mean).
+
+`standard_error` computes the standard error of each group's mean from the rows
+of that group. A model also computes standard errors, for example one for each
+regression coefficient. These depend on the model, not on one group's rows.
+Compute their two ends before the plot and draw them with
+[`bounds`](#bounds-a-pre-computed-lowhigh-pair).
+
 ## `deviation`: the spread of the data {#deviation-the-spread-of-the-data}
 
-`confidence` says how precisely a mean is known. `deviation` says how far the
-values behind it spread. That is a different question, drawn as the same
+`confidence` and `standard_error` say how precisely a mean is known.
+`deviation` says how far the values behind it spread. That is a different question, drawn as the same
 picture: `deviation` emits the same low, high and center, so it also draws a
 pointrange:
 
@@ -938,7 +973,8 @@ It differs from every transform above in two ways that both follow from
 has to be told which columns hold the bounds. And it needs no `y()`, because the
 two columns already hold the low and the high. The mark takes its low and high
 from them, and the y axis fits them. gog computes only a few intervals itself:
-`range`, `confidence`, `deviation`, and the bands around `smooth` and `straight`.
+`range`, `confidence`, `deviation`, `standard_error`, and the bands around
+`smooth` and `straight`.
 Any other interval, such as a model's prediction interval or a bootstrap
 interval, you compute yourself, and `bounds` draws it.
 

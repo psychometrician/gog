@@ -415,7 +415,7 @@ and only one kind needs your attention.
 | Kind | What it means | Under `+` | Under `*` |
 |---|---|---|---|
 | **Free** | Either way draws exactly the same picture. | In a plot with one mark: the mark, its positions and its other channels, in any order. In any plot: a position, when the sentence names one column for its axis. A title and an axis label go anywhere. Only `style()` must follow its mark. | The transforms after one mark, in any order. The book writes them in the order they run, as a style; the engine finds that order itself. |
-| **Refused** | The engine stops and names what to write instead. | Atoms with no table named before them: `point + x(gdp)`. A `style()` written before any mark. A later `data()` with no mark after it. A mark, `data()`, `style()` or a channel written after a facet. | A transform on the left: `bin * bar`. |
+| **Refused** | The engine stops and names what to write instead. | Atoms written before the table, as in `point + x(gdp) + data(gapminder_2007)`, or with no table at all: `point + x(gdp)`. A `style()` written before any mark. A later `data()` with no mark after it. A mark, `data()`, `style()` or a channel written after a facet. | A transform on the left: `bin * bar`. |
 | **Meaningful** | No error, and a different picture. | A channel before the marks, or after one of them, once a plot has two; for a position, only when two layers name different columns for its axis. A `palette()` or a legend name after one mark or another, once two layers map one channel to two columns. Two marks swapped: the second draws on top. | Nothing. No order under `*` changes the picture. |
 
 Start with the cell where `*` meets **Meaningful**. `*` fixes one thing only:
@@ -692,11 +692,13 @@ and [JavaScript](bindings/javascript.qmd).
 
 ### What parentheses may group {#what-parentheses-may-group}
 
-The table above shows what parentheses group: whole plots and whole arrangements. You
-might also try them around several marks, to give a second table to all of
-them. That does not work, because parentheses do not group *marks*. A second
-`data()` applies only to the mark written directly after it ([Data](data.qmd)),
-so gog refuses the sentence below:
+The table above shows what parentheses group: whole plots and whole
+arrangements. They can also group atoms with no table among them, which makes a
+**block** ([One style for every figure](style.qmd#one-style-for-every-figure)).
+You might also put a second `data()` and several marks inside parentheses, so
+that every mark reads the second table. That does not work. A second `data()` applies only to the
+mark written directly after it ([Data](data.qmd)), so gog refuses the sentence
+below:
 
 ```{r}
 #| echo: false
@@ -714,8 +716,8 @@ data(actuals) + x(year) + y(sales) +
 The message gives the fix: write `data()` again before each mark that reads
 the second table, as in `+ data(forecast) + point + data(forecast) + area`.
 
-The same refusal covers a position or a title inside the parentheses, for the
-same reason. In JavaScript, where the operators are words, the same mistake is
+Parentheses that hold a `data()` are refused the same way when they also hold
+a position or a title. In JavaScript, where the operators are words, the same mistake is
 a `plot()` written inside another `plot()`, and it is refused there too.
 The section [A second table](bindings/javascript.qmd#a-second-table) shows the
 sentence that draws and the one gog refuses.
@@ -766,18 +768,37 @@ something you chose: which marks a channel reaches, and which mark is drawn on
 top ([Which orders matter](#which-orders-matter)).
 
 Grouping, the second law, says that `a + (b + c)` should draw what
-`(a + b) + c` draws. In gog, regrouping never draws a different plot. To group
-`b + c` first, `b + c` would have to mean something without `a`, and it cannot:
-`+` joins an atom to a plot, and a plot starts with `data()`. So the regrouped
-sentence is refused, as ggplot2 refuses two layers added together. Here
-`point + x(gdp)` is grouped before the table joins it:
+`(a + b) + c` draws. In gog, a regrouped sentence draws the same plot or is
+refused. Grouped first, `b + c` has no table, so it is a block. A block draws
+what its atoms draw when written directly in the same place, apart from a `palette()` or
+a legend's name before its first mark, which belongs to the whole plot ([One
+style for every figure](style.qmd#one-style-for-every-figure)). Here
+`point + x(gdp)` is grouped before the table joins it, and the sentence draws
+the same plot as the one without parentheses:
 
 ```{r}
-#| error: true
 data(gapminder_2007) + (point + x(gdp)) + y(life)
 ```
 
-The message gives the sentence without the parentheses, starting with `data()`.
+*"Given gapminder 2007: points, x is gdp, y is life."*
+
+gog refuses a group whose meaning depends on where it is written. A channel
+written after a mark belongs to that mark alone, and one written before every
+mark belongs to the whole plot. In `(color(continent) + line)` the channel comes
+before the group's only mark, so where the group is written decides which marks
+it colors. gog refuses it:
+
+```{r}
+#| error: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) + point +
+  (color(continent) + line)
+```
+
+Without the parentheses, the same atoms draw: the color belongs to `point`, the
+mark written before it. So a regrouped sentence draws the plot that the
+sentence draws without parentheses, or it is refused. The palette rule above is
+the one difference, and it makes a group of words about the whole plot mean the
+same thing in every plot.
 
 That leaves the third point, what a pipe would take away. A pipe passes a plot
 from one function to the next, so every atom would have to be a function: `bar`
@@ -788,11 +809,11 @@ compound mark before anything is drawn.
 
 This is the decision the book opens with: a plot is a specification, not drawing
 code. Hangeul shows the same idea. ㄱ is a letter, not an instruction: it fills
-one slot of a syllable block, and the block is built from its letters, not
+one slot of a syllable block, and the syllable is built from its letters, not
 performed one step after another. gog's atoms fill slots in the same way. The
 mark is the initial consonant, `x`, `y` and `z` are the vowel, and a channel
 with a legend is the final consonant ([The grammar](grammar.qmd#channels-a-column-made-visible)).
-A layer is built from them as a block is built from its letters. A grammar
+A layer is built from them as a syllable block is built from its letters. A grammar
 built on the pipe can layer, because layering is a series of additions, but it
 cannot combine a mark with a transform first.
 

@@ -72,7 +72,7 @@ impl SvgRenderer {
         // splits them into a low locus and a high locus rather than connecting them
         // in one zigzag.
         let is_pair = layer.transforms.iter().any(|t| matches!(
-            t, Transform::Range | Transform::Confidence | Transform::Deviation
+            t, Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
                | Transform::SmoothBand | Transform::StraightBand
                | Transform::Bounds));
 

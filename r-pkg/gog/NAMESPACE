@@ -79,6 +79,7 @@ export(smooth)
 export(smooth_band)
 export(space)
 export(stack)
+export(standard_error)
 export(step)
 export(straight)
 export(straight_band)
@@ -116,6 +117,7 @@ S3method("|", gog_arrangement)
 S3method("/", gog_arrangement)
 S3method(print, gog_spec)
 S3method(print, gog_arrangement)
+S3method(print, gog_block)
 # knitr is in Suggests, so its generic may not exist at load time. The
 # unqualified form `S3method(knit_print, gog_spec)` made loading the namespace
 # fail outright with "object 'knit_print' not found" — the package could not be

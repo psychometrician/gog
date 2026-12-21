@@ -573,6 +573,21 @@ pub enum Transform {
     /// Its sample standard deviation is the n−1 one, so a group of one has no
     /// spread to draw and collapses to a point, as `confidence` does.
     Deviation,
+    /// Per-group **standard-error band**, mean ± k·s/√n, emitted as a *(low,
+    /// high)* pair plus a `center` (the mean): [`Transform::Deviation`]'s shape and
+    /// its multiplier (1 by default, on the layer as a [`DeviationSpec`] of its
+    /// own, `Layer::standard_error`). Reading: needs `y()`.
+    ///
+    /// **Built 2026-12-21, reversing the ruling that a standard error has no
+    /// transform** (spec, the interval entry). That ruling sent it to `bounds` as a
+    /// number a model computes; for an experiment's replicates it is computed from
+    /// the rows at plot time, the most common error bar in experimental biology and
+    /// ggplot2's own default summary. Against `confidence`: the same standard error,
+    /// without Student's t, so it is narrower and makes no claim about coverage.
+    /// Against `deviation`: the spread of the mean, not of the data. Named with its
+    /// underscore on the wire (Law 3), as `smooth_band` is.
+    #[serde(rename = "standard_error")]
+    StandardError,
     /// The five-number summary per group — minimum, lower quartile, median, upper
     /// quartile, maximum — read by the [`Mark::Box`] mark. Like `range` it emits
     /// the two *extents* (min, max) as a low/high pair of rows in the y column, so
@@ -2384,6 +2399,10 @@ pub struct Layer {
     /// `None` means one standard deviation. Absent from the wire when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deviation: Option<DeviationSpec>,
+    /// Parameters for the `standard_error` transform, `deviation`'s shape:
+    /// `None` means one standard error. Absent from the wire when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standard_error: Option<DeviationSpec>,
     /// Parameters for the `quantile` transform. Unlike the others this is not a
     /// default but a requirement: absent, the layer named no probability and is
     /// refused. Absent from the wire when unset.
@@ -2469,6 +2488,14 @@ impl Layer {
         self.confidence.as_ref().or(self.smooth_band.as_ref()).or(self.straight_band.as_ref())
     }
 
+    /// The multiplier the layer's spread band reads: `deviation`'s or
+    /// `standard_error`'s, whichever it carries. A layer never carries both, since
+    /// each pairs the measure and two pairs are refused, so the one the transform
+    /// stage reads is never ambiguous ([`Self::level_spec`]'s rule).
+    pub fn spread_spec(&self) -> Option<&DeviationSpec> {
+        self.deviation.as_ref().or(self.standard_error.as_ref())
+    }
+
     /// The places the layer's fit is computed at: `smooth`'s or `straight`'s,
     /// whichever it carries. A layer never carries both, since each measures and
     /// the pair is refused, so the one the transform stage reads is never ambiguous.
@@ -2497,6 +2524,7 @@ impl Layer {
             smooth: None,
             straight: None,
             deviation: None,
+            standard_error: None,
             quantile: None,
             r#box: None,
             jitter: None,
@@ -2706,6 +2734,13 @@ impl Layer {
     /// Set the multiplier on a `deviation` transform (`interval * deviation(2)`).
     pub fn spread(mut self, multiplier: f64) -> Self {
         self.deviation.get_or_insert_with(DeviationSpec::default).multiplier = Some(multiplier);
+        self
+    }
+
+    /// Set the multiplier on a `standard_error` transform
+    /// (`interval * standard_error(2)`).
+    pub fn errors(mut self, multiplier: f64) -> Self {
+        self.standard_error.get_or_insert_with(DeviationSpec::default).multiplier = Some(multiplier);
         self
     }
 
@@ -3157,6 +3192,18 @@ pub struct ThemeSpec {
     pub width: Option<f64>,
     #[serde(default)]
     pub height: Option<f64>,
+    /// The size of each **panel**, in pixels, where `width` and `height` are the
+    /// image's (ruled 2026-12-21). The image grows or shrinks around the panels
+    /// until each is this size, so two plots with different legends, titles or
+    /// tick labels draw panels of one size, and a faceted plot's panels are each
+    /// this size however many there are. Stated with `width` (or `height`) it is
+    /// refused, since one plot cannot keep both; with `ratio`, one gives the other.
+    /// Measured by drawing (`plot::canvas_for`), since what surrounds a panel is
+    /// known only once it is laid out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_height: Option<f64>,
     /// The space between a page's plots, in px (ruled 2026-10-09). A page's own
     /// property, like its size: its subject is the figure, not a panel, so a single
     /// plot refuses it. Unset, it is the gap of the page this one is nested in, else

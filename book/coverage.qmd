@@ -259,15 +259,16 @@ tools for them.
 | `stat_function()`, `geom_function()` | evaluate the function onto a grid, then `line` |
 | `stat_unique()` | de-duplicate the table |
 | `cut_interval()`, `cut_number()`, `cut_width()` | cut the column, or use `bin` |
-| `mean_cl_boot()` | bootstrap a lower and an upper bound, then `ribbon * bounds(lower, upper)`. Two helpers documented beside it are gog atoms instead: `mean_sdl()` is `deviation(2)`, two standard deviations each side of the mean, and `median_hilow()` is `range(0.025, 0.975)` with `point * median` |
+| `mean_cl_boot()` | bootstrap a lower and an upper bound, then `ribbon * bounds(lower, upper)`. Three helpers documented beside it are gog atoms instead: `mean_cl_normal()` is `confidence`, `mean_sdl()` is `deviation(2)`, two standard deviations each side of the mean, and `median_hilow()` is `range(0.025, 0.975)` with `point * median`. `mean_se()`, the summary `stat_summary()` draws when it is given no function, is a gog atom too: `standard_error` |
 | `fortify()`, `autoplot()`, `map_data()` | get the model or the map boundaries in the host language, then give gog a table |
 | a correlation matrix | compute the correlations in the host language, for example with R's `cor()`, reshape the result so that each row holds one pair of variables, then `zone + x(var1) + y(var2) + color(r)` |
 
 The table makes the split between gog and the host language look simpler than it
 is. gog *does* compute. `bin` cuts, `density` estimates, `smooth` fits a local
 regression, and `straight` fits a least-squares line. `confidence` builds an
-interval, `deviation` measures spread, `quantile` finds the value below which a
-chosen share of each group falls, and `cumulative` adds up a running total, so
+interval, `deviation` measures spread, `standard_error` measures the error of a
+mean, and `quantile` finds the value below which a chosen share of each group
+falls. `cumulative` adds up a running total, so
 `step * count * cumulative(share = TRUE)` draws the curve `stat_ecdf()` draws.
 The question is whether the picture exists without the computation. A histogram
 has no bars until the rows are cut into bins, so `bin` belongs to the plot. A
@@ -297,7 +298,7 @@ They are an argument, not a decision.
 |---|---|
 | `scale_*_continuous(labels = )` | tick *text* of your own. The places of the ticks can be written with `ticks` ([Scales](scales.qmd#ticks-ticks-where-you-choose)), but new text for a tick or a category cannot. You can choose how the numbers are written: `percent`, `short` and `decimals` cover `scales::percent`, the K, M, B and T labels and a fixed number of places ([Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
 | `coord_transform()`, `coord_trans()` | a change of the coordinates after the statistics are computed, which bends a straight line into a curve. gog's `log` and `power` scales apply before a transform on the grouping axis and after it on the measured axis ([The order of a scale and a transform](scales.qmd#the-order-of-a-scale-and-a-transform)). No decision has been made about changing the coordinates after the statistics. |
-| `labs(alt = )`, `get_alt_text()` | alt text that you write yourself. Every plot already carries a name for a screen reader: its title, or, with no title, a sentence saying what it draws, such as "Points, x is gdp, y is life". A separate text of your own cannot be written. |
+| `labs(alt = )`, `get_alt_text()` | alt text that you write yourself. Every plot already carries a name for a screen reader: its title, or, with no title, a sentence saying what it draws, such as "Points, x is gdp, y is life". When a whisker or a band shows a statistic such as a confidence interval, the name ends with what it measures, such as "95% confidence interval of the mean" ([The caption names the statistic](marks/interval.qmd#the-caption-names-the-statistic)). A separate text of your own cannot be written. |
 | `after_scale()`, `stage()` | one channel's value computed from another's after the scale has turned it into a color, such as a border drawn darker than the bar's own color |
 | `geom_label()` | text in a box, rather than bare `text` |
 | `geom_curve()` | a curved connector between two points; `path` joins them straight |

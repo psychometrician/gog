@@ -1881,6 +1881,17 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
                 .to_string(),
         });
     }
+    // The same fact for the panel's two sizes (ruled 2026-12-21): one of them
+    // sizes the map, and the projection gives the other.
+    if spec.theme.panel_width.is_some() && spec.theme.panel_height.is_some() {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: "gog: a `map()` panel is shaped by the projection, so it takes one of \
+                      `theme(panel_width = )` and `theme(panel_height = )`, and the projection \
+                      gives the other. Keep one."
+                .to_string(),
+        });
+    }
 
     // **A hexagon cut in degrees is no hexagon on the earth** (ruled 2026-12-04).
     // A rectangle cut in degrees is still a cell of the earth, bounded by two

@@ -29,15 +29,15 @@ whisker measures. Three different quantities are drawn as the same picture:
 the mean plus and minus one standard deviation, the mean plus and minus one
 standard error, and a confidence interval (CI) for the mean. On the iris data in
 this chapter, the standard deviation whisker is about three and a half times as
-long as the 95% confidence interval. Nothing in the drawing says which one it
-is, and a reader without a caption cannot know.
+long as the 95% confidence interval. The whisker's shape alone does not say
+which of the three it shows.
 
 gog makes the sentence name the statistic instead. `interval * deviation` spans
 one standard deviation on each side of the mean. `interval * confidence(0.95)`
-spans a 95% confidence interval, and the level is written in the sentence. A
-standard error has no transform of its own: compute its two ends yourself, and
-`interval * bounds(lower, upper)` reads them from two columns. `interval * range`, drawn first
-below, spans the lowest value to the highest. The mark is the same whisker in
+spans a 95% confidence interval, and the level is written in the sentence.
+`interval * standard_error` spans one standard error on each side of the mean.
+`interval * range`, drawn
+first below, spans the lowest value to the highest. The mark is the same whisker in
 all of them; what differs is the transform, and the transform is written down. That is the
 law [Explicit Over Implicit](../design-laws.qmd#law-5-explicit-over-implicit),
 applied to one mark. The name *error bar* never says which statistic was drawn.
@@ -83,11 +83,11 @@ and high values, and only the shape changes:
 | `step * range` | the same two boundaries, as staircases |
 | `interval * range` | one whisker per group |
 
-`range` is one of the six pair transforms you met in the section [Two boundaries from a
+`range` is one of the seven pair transforms you met in the section [Two boundaries from a
 pair](line.qmd#two-boundaries-from-a-pair). A pair transform supplies a
 low value and a high value where most transforms supply a single number. The other
-five are `confidence`, `deviation`, `smooth_band`, `straight_band` and `bounds`,
-and every mark in that table takes all six. `smooth_band` and `straight_band`
+six are `confidence`, `deviation`, `standard_error`, `smooth_band`, `straight_band`
+and `bounds`, and every mark in that table takes all seven. `smooth_band` and `straight_band`
 fit a curve of `y` against `x`, so they need a continuous column on both axes.
 With a category on `x`, as in every interval in this chapter, they are refused.
 
@@ -232,15 +232,6 @@ mean. `deviation(2)` reaches two, so that whisker is four standard deviations
 long. Like `confidence`, it computes a mean as its center, so it draws a
 pointrange rather than a bare error bar, a whisker with no dot.
 
-The standard error is the standard deviation divided by the square root of the
-group size. `confidence` already computes it and draws the interval built from
-it, which is what a reader of the plot needs, so gog has no transform that draws
-the standard error alone. gog computes only a few intervals itself, and draws
-any other interval from two columns you computed before the plot. To draw one
-standard error on each side of the mean, compute the mean minus the standard
-error and the mean plus it, put them in two columns, and draw them with
-`bounds`.
-
 `deviation` and `confidence` look alike and answer different questions. The two
 plots below both name `petal_length` on `y`, so they share that scale, drawn
 once down the left. The [Composition](../composition.qmd) chapter explains when
@@ -275,6 +266,97 @@ and its 95% confidence interval reaches 0.13 cm on either side"* describes the
 right one.
 Reporting one and meaning the other is the mistake the name *error bar* allows,
 and the reason gog requires the statistic in the sentence.
+
+## The standard error of the mean {#the-standard-error-of-the-mean}
+
+The standard error, the second quantity named at the opening of this chapter,
+is the standard deviation divided by the square root of the group size. Like the confidence interval, it says how
+precisely the mean is known. `standard_error` draws it:
+
+```{r}
+data(iris_flowers) + interval * standard_error + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Mean petal length, with one standard error")
+```
+
+*"Given the iris flowers: intervals derived by standard_error, x is species, y
+is petal length."*
+
+`standard_error` with no argument reaches one standard error on each side of
+the mean, and `standard_error(2)` reaches two. Like `deviation` and
+`confidence`, it computes the mean as its center, so the whisker has a dot.
+
+The standard error and the confidence interval are built from the same number.
+`confidence` multiplies the standard error by a value from the *t* distribution.
+For a 95% interval and fifty flowers, that value is 2.01. So the 95% confidence
+interval's whisker is about twice as long as the standard error's. The standard
+deviation's whisker is about seven times as long as the standard error's,
+because the square root of fifty is about seven. Here are the three statistics
+on the same flowers:
+
+```{r}
+(data(iris_flowers) + interval * deviation + x(species) + y(petal_length) +
+   y_label("Petal length (cm)") + title("One standard deviation")) |
+  (data(iris_flowers) + interval * standard_error + x(species) + y(petal_length) +
+     title("One standard error")) |
+  (data(iris_flowers) + interval * confidence + x(species) + y(petal_length) +
+     title("95% confidence interval"))
+```
+
+*"Given the iris flowers: intervals derived by deviation, x is species, y is
+petal length, beside intervals derived by standard_error, x is species, y is
+petal length, beside intervals derived by confidence, x is species, y is petal
+length."*
+
+One standard error draws the shortest whisker of the three. From its shape
+alone, a reader could take it for a confidence interval. So gog names the
+statistic in a caption under each plot: *Mean ± 1 standard error* under the
+middle one. The next section explains the caption, and how to replace or remove
+it.
+
+A model can also compute a standard error, for example one for each regression
+coefficient. It does not come from the rows of a group, so `standard_error`
+cannot compute it. Compute its two ends yourself, put them in two columns, and
+draw them with [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair).
+
+## The caption names the statistic {#the-caption-names-the-statistic}
+
+A plot with a whisker from a statistic such as `confidence`, `deviation` or
+`standard_error` has a caption even when you write no `caption()`. gog writes
+what the whisker measures at the bottom of the picture. So someone who sees only
+the picture, without your sentence, can tell the three statistics apart. Here a 90% confidence interval is drawn, and
+the caption says *90% confidence interval of the mean*:
+
+```{r}
+data(iris_flowers) + interval * confidence(0.9) + x(species) + y(petal_length) +
+  y_label("Petal length (cm)")
+```
+
+*"Given the iris flowers: intervals derived by confidence at 90%, x is species,
+y is petal length."*
+
+A caption you write replaces gog's, so name the statistic in it yourself, for
+example *"Mean and 90% confidence interval, 50 flowers per
+species"*. `caption(FALSE)` leaves the plot with no caption, for a figure whose
+statistic is named in the text around it:
+
+```{r}
+data(iris_flowers) + interval * confidence(0.9) + x(species) + y(petal_length) +
+  y_label("Petal length (cm)") + caption(FALSE)
+```
+
+*"Given the iris flowers: intervals derived by confidence at 90%, x is species,
+y is petal length, without a caption."*
+
+A screen reader also hears the statistic. For a plot with no title, the
+description gog writes for screen readers ends with the caption's words, and
+`caption(FALSE)` leaves them there.
+
+gog writes a caption for every transform whose whisker could mean more than one
+thing: `confidence`, `deviation`, `standard_error`, `range` with two
+percentiles, and the bands `smooth_band` and `straight_band`. A bare `range`
+gets none, because it draws the plain lowest-to-highest whisker. Neither does
+`bounds`, because gog cannot know what your two columns hold.
 
 ## Why `interval` needs a transform {#why-interval-needs-a-transform}
 
@@ -490,7 +572,7 @@ y is petal length, color by species, with caps off."*
 `caps` belongs to the two marks that draw whiskers, `interval` and
 [`box`](box.qmd). On any other mark, `style(caps = )` is refused, and the
 message says what to use instead. A bar's `border_size` is
-refused on a `line` the same way. `caps` combines with all six pair
+refused on a `line` the same way. `caps` combines with all seven pair
 transforms. So the error bar, the linerange and the pointrange are all the same
 mark. A whisker with caps and no dot is a bare error bar. One with no caps is a
 linerange, and one with a dot at its center is a pointrange. Whether there is a
@@ -508,10 +590,11 @@ change?](../cookbook/comparing.qmd#how-did-each-country-change).
 ## Hiding the center dot {#hiding-the-center-dot}
 
 Whether a center exists is decided by the statistic, not by a setting.
-`confidence` and `deviation` compute a mean as their center, and `smooth_band`
-and `straight_band` compute the fitted value. `range` and `bounds` compute none.
-So `confidence`, `deviation`, `smooth_band` and `straight_band` draw a
-pointrange, and `range` and `bounds` draw a bare error bar. A second
+`confidence`, `deviation` and `standard_error` compute a mean as their center,
+and `smooth_band` and `straight_band` compute the fitted value. `range` and
+`bounds` compute none. So `confidence`, `deviation`, `standard_error`,
+`smooth_band` and `straight_band` draw a pointrange, and `range` and `bounds`
+draw a bare error bar. A second
 layer can add a center where the statistic has none. `point * mean` over
 `interval * range` draws a pointrange from two layers, as the section [Three layers
 instead of one mark](#three-layers-instead-of-one-mark) shows with the
@@ -571,7 +654,7 @@ data(iris_flowers) + interval * range + x(species) + y(petal_length) +
   style(center = TRUE)
 ```
 
-The message names the two statistics that compute a mean as the center,
+The message names two of the statistics that compute a mean as the center,
 `confidence` and `deviation`. It also names `point * mean`, a second layer that
 draws the mean as a dot on each whisker once the setting is removed.
 
@@ -579,7 +662,7 @@ The same second layer also sets the size of the dot. The interval's own dot has
 one fixed size, and `style(size = )` on an interval sets only the width of the
 whisker. So hide the interval's dot with `style(center = FALSE)`, and draw the
 mean with `point * mean`, whose `size` is the dot's radius in pixels. This works
-for `confidence` and `deviation`, whose center is the mean. A point is drawn a
+for `confidence`, `deviation` and `standard_error`, whose center is the mean. A point is drawn a
 little translucent, so `opacity = 1` makes it as solid as the whisker. The left
 plot keeps the interval's own dot, and the right plot draws the mean with
 `point * mean` at size 5:
@@ -805,7 +888,7 @@ mark_transforms("interval")
 
 The plots below show every transform an interval takes. Within a figure the
 plots differ mainly in their transform, and the paragraph before each figure
-names any other change. The six pair transforms are marked ●: an interval cannot
+names any other change. The seven pair transforms are marked ●: an interval cannot
 draw without one of them, as the section [Why `interval` needs a
 transform](#why-interval-needs-a-transform) explains. Apart from `dodge`, which
 only sets whiskers side by side, the pair transforms are the only transforms an
@@ -813,11 +896,12 @@ interval takes. No other mark is limited to them: a [`ribbon`](ribbon.qmd) also
 needs a low and a high at each place, but it takes `density` and `flow` as well.
 
 **Pairs.** The pair transforms give `y` a low and a high at each value of `x`,
-and the interval spans them. `range`, `confidence` and `deviation` reduce the
-rows at each value of `x`, so they need a number on `y`. `range` gives the
-smallest and the largest value. `confidence` gives the 95% confidence interval
-of the mean, and `deviation` reaches one standard deviation from the mean on
-each side. Both also compute the mean, which the interval marks with a dot.
+and the interval spans them. `range`, `confidence`, `deviation` and
+`standard_error` reduce the rows at each value of `x`, so they need a number on
+`y`. `range` gives the smallest and the largest value. `confidence` gives the
+95% confidence interval of the mean. `deviation` reaches one standard deviation
+from the mean on each side, and `standard_error` one standard error. These three
+also compute the mean, which the interval marks with a dot.
 `smooth_band` and `straight_band` need a number on each axis. They fit a line
 to the rows, each placed at its `x` and its `y`, and give a low and a high
 around it at evenly spaced places along `x`, 100 unless you set `places`. The
@@ -830,7 +914,7 @@ every year, so each year has 142 rows to reduce:
 peek(gm_all)
 ```
 
-The sixth plot reads the `score_band` table, with `score` on `x`. The table
+The last plot reads the `score_band` table, with `score` on `x`. The table
 holds a low and a high for each raw score on a test, computed before the plot:
 
 ```{r}
@@ -838,7 +922,9 @@ holds a low and a high for each raw score on a test, computed before the plot:
 peek(score_band)
 ```
 
-The fourth and fifth plots set `places = 12`, one whisker every five years. At
+The first two rows hold the four transforms that reduce the rows at each year,
+and the third row the other three. The two fitted bands, in the third row, set
+`places = 12`, one whisker every five years. At
 the default of 100 places, whiskers this short would merge into one thick
 stroke and stop looking like intervals:
 
@@ -846,28 +932,32 @@ stroke and stop looking like intervals:
 ((data(gm_all) + interval * range + x(year) + y(life) +
     title("interval * range")) |
   (data(gm_all) + interval * confidence + x(year) + y(life) +
-     title("interval * confidence")) |
-  (data(gm_all) + interval * deviation + x(year) + y(life) +
-     title("interval * deviation"))) /
+     title("interval * confidence"))) /
+  ((data(gm_all) + interval * deviation + x(year) + y(life) +
+      title("interval * deviation")) |
+     (data(gm_all) + interval * standard_error + x(year) + y(life) +
+        title("interval * standard_error"))) /
   ((data(gm_all) + interval * smooth_band(places = 12) + x(year) + y(life) +
       title("interval * smooth_band")) |
      (data(gm_all) + interval * straight_band(places = 12) + x(year) + y(life) +
         title("interval * straight_band")) |
      (data(score_band) + interval * bounds(lower, upper) + x(score) +
-        title("interval * bounds")))
+        title("interval * bounds"))) +
+  theme(height = 1000)
 ```
 
 *"Given all the gapminder years: intervals derived by range, x is year, y is
-life, beside intervals derived by confidence, x is year, y is life, beside
-intervals derived by deviation, x is year, y is life; above intervals derived
-by smooth_band at 12 places, x is year, y is life, beside intervals derived by
+life, beside intervals derived by confidence, x is year, y is life; above
+intervals derived by deviation, x is year, y is life, beside intervals derived
+by standard_error, x is year, y is life; above intervals derived by smooth_band at 12 places, x is year, y is life, beside intervals derived by
 straight_band at 12 places, x is year, y is life, beside intervals from the score band, from
 lower to upper, x is score."*
 
-The five plots that read `life` share one scale, so their whiskers can be
+The six plots that read `life` share one scale, so their whiskers can be
 compared from plot to plot. In every year the deviation whisker is about six
-times as long as the confidence whisker. The ratio depends only on the number of
-rows, and every year has the same 142. In the two fitted bands, the 100 whiskers
+times as long as the confidence whisker, and the standard error whisker is
+about half as long as the confidence whisker. Both ratios depend only on the
+number of rows, and every year has the same 142. In the two fitted bands, the 100 whiskers
 are drawn so close together that each band looks like one thick stroke. The dots
 along its middle are the fitted values. [`ribbon`](ribbon.qmd) fills the same
 pair as one band.
@@ -984,21 +1074,21 @@ rather than drawing an empty panel:
 data(iris_flowers) + interval + x(species) + y(petal_length)
 ```
 
-The message names two of the six pair transforms, `range` and `bounds`, and
+The message names two of the seven pair transforms, `range` and `bounds`, and
 writes out a sentence for each.
 
-Two categorical axes are the third refusal. With `range`, `confidence` or
-`deviation`, the low and the high are computed from the column on the
-continuous axis. With two categorical axes there is no such column:
+Two categorical axes are the third refusal. With `range`, `confidence`,
+`deviation` or `standard_error`, the low and the high are computed from the
+column on the continuous axis. With two categorical axes there is no such column:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + interval * range + x(continent) + y(continent)
 ```
 
-A column mapped to `size` or `opacity` is the fourth refusal, with every pair
-transform except `bounds`. The other five replace your rows with the values
-they compute, and the new rows have no `population`:
+A column mapped to `size` or `opacity` is the fourth refusal. Every pair
+transform except `bounds` refuses it, because those six replace your rows with
+the values they compute, and the new rows have no `population`:
 
 ```{r}
 #| error: true
@@ -1016,12 +1106,13 @@ rows](#width-and-opacity-from-your-own-rows).
 
 This chapter drew whiskers: a span from a low value to a high one for each
 group, with a cap across each end. The mark computes nothing. Its transform
-decides the two numbers: the whole range or two quantiles with `range`, the
-mean's confidence interval with `confidence`, the spread with `deviation`, or
-your own columns with `bounds`. When the statistic has a center, a dot marks it.
+decides the two numbers, such as the whole range or two quantiles with `range`, the
+mean's confidence interval with `confidence`, the spread with `deviation`, the
+mean's standard error with `standard_error`, or your own columns with `bounds`.
+When the statistic has a center, a dot marks it. When the whisker could mean
+more than one statistic, a caption under the plot names the one it shows.
 Whiskers can lie on their side, split by `color`, drop their caps or their dot,
-take a dashed pattern, be drawn over a bar as its error bar, and be drawn along
-both axes at once.
+and be drawn over a bar as its error bar.
 
 ## What comes next {#what-comes-next}
 

@@ -7,7 +7,7 @@
 caption(text)
 }
 \arguments{
-\item{text}{The caption, as a character string.}
+\item{text}{The caption, as a character string, or \code{FALSE} for no caption.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -16,8 +16,21 @@ A \code{gog_atom} added to a plot with \code{+}.
 A small line at the bottom of the picture, lined up with the left side of
 the panel: the source of the numbers, as a printed figure carries one.
 }
+\details{
+A whisker or a band looks the same whether it shows a confidence interval, a
+standard deviation or a standard error. So when a plot has no caption and
+draws \code{confidence}, \code{deviation}, \code{standard_error}, \code{smooth_band},
+\code{straight_band}, or \code{range} between two percentiles, gog writes a caption
+that says what the interval measures, such as "95\% confidence interval of
+the mean". A caption you write replaces it, and \code{caption(FALSE)} leaves the
+plot with no caption.
+}
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg) +
   title("Heavier cars go fewer miles on a gallon") +
   caption("Source: Motor Trend, 1974")
+
+# No caption, where gog would write one naming the standard error.
+p <- data(iris) + interval * standard_error + x(Species) + y(Petal.Length) +
+  caption(FALSE)
 }

@@ -120,6 +120,10 @@ rule = _helped(Atom("mark", mark="rule"), "The rule mark: a reference line acros
     `style(reach="edge")` draws a short tick instead, which makes a rug plot:
     one short tick at each value. `style(reach="far_edge")` puts the rug on
     the other side, along the top or up the right.
+    Joined to a statistic that gives one value (`mean`, `median`, `sum`,
+    `max`, `min`, `quantile` or `count`), it marks that value for each group:
+    beside a category, as a short line across the category's slot, and with
+    one number alone, as one line across the panel.
 """, """
     A line at 20 miles per gallon. The line's own table holds one value, in a
     column named like the plot's `y`.
@@ -128,6 +132,12 @@ rule = _helped(Atom("mark", mark="rule"), "The rule mark: a reference line acros
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> limit = {"mpg": [20]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + data(limit) + rule
+
+    The points of each dose, and a short line at each dose's mean.
+
+    >>> trial = {"dose": ["low", "low", "low", "high", "high", "high"],
+    ...          "growth": [4.2, 5.0, 4.6, 7.1, 6.5, 6.9]}
+    >>> s = data(trial) + x(col.dose) + y(col.growth) + point + rule * mean
 """)
 """The rule mark: a reference line across the panel."""
 zone = _helped(Atom("mark", mark="zone"), "The zone mark: a shaded region of the panel.",
@@ -1499,6 +1509,74 @@ deviation = with_help(_Deviation("transform", transform="deviation"), """
 
 The spread around the mean in each group: the mean, plus and minus some
 standard deviations."""
+
+
+# `standard_error` — the standard error of the mean per group, `deviation`'s
+# twin with the spread divided by the square root of the group's size.
+class _StandardError(CallableAtom):
+    __slots__ = ()
+
+    def __call__(self, multiplier: Optional[float] = None) -> Atom:
+        if multiplier is not None and (
+            isinstance(multiplier, bool)
+            or not isinstance(multiplier, (int, float))
+            or multiplier <= 0
+        ):
+            raise GogError(
+                "gog: `standard_error(multiplier=)` needs one positive number — it "
+                "counts standard errors out from the mean. `standard_error` is one, "
+                "`standard_error(2)` is two."
+            )
+        return Atom(
+            "transform",
+            transform="standard_error",
+            multiplier=None if multiplier is None else float(multiplier),
+        )
+
+
+standard_error = with_help(_StandardError("transform", transform="standard_error"), """
+    standard_error(multiplier=None)
+
+    The standard error of the mean in each group: the mean, plus and minus
+    some standard errors.
+
+    The standard error is the group's standard deviation divided by the
+    square root of its number of rows, so it shows how well the mean is
+    known. It gives each group a low and a high value, so it is drawn by a
+    mark that spans two values: `interval * standard_error`. Used bare it is
+    one standard error on each side; called, it takes the number given.
+    `confidence` multiplies the same standard error by Student's t, so a 95%
+    confidence interval is about twice as long. A standard error a model
+    computed is drawn from two columns with `bounds`.
+
+    Parameters
+    ----------
+    multiplier : float, optional
+        How many standard errors reach each side of the mean, one positive
+        number; 1 when not given. Positional: `standard_error(2)`.
+
+    Returns
+    -------
+    Atom
+        A transform, joined to a mark with `*`.
+
+    Examples
+    --------
+    The mean of each species, plus and minus one standard error.
+
+    >>> flowers = {"species": ["setosa"] * 4 + ["versicolor"] * 4 + ["virginica"] * 4,
+    ...            "petal_length": [1.4, 1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 4,
+    ...                             6, 5.1, 5.9, 5.6]}
+    >>> p = data(flowers) + interval * standard_error + x(col.species) + y(col.petal_length)
+
+    Two standard errors.
+
+    >>> q = data(flowers) + interval * standard_error(2) + x(col.species) + y(col.petal_length)
+""")
+"""standard_error(multiplier=None)
+
+The standard error of the mean in each group: the mean, plus and minus
+some standard errors."""
 
 
 # `quantile` — the value at one probability. No default; 0.5 is `median`.
@@ -5110,6 +5188,8 @@ def theme(
     sketch: Optional[bool] = None,
     width: Optional[float] = None,
     height: Optional[float] = None,
+    panel_width: Optional[float] = None,
+    panel_height: Optional[float] = None,
     gap: Optional[float] = None,
 ) -> Atom:
     """Set the parts of the plot that are not data: gridlines, background, frame, text size and legends.
@@ -5202,6 +5282,14 @@ def theme(
         giving it a width. Not to be confused with `ratio`, which shapes the
         panel inside whatever room the plot was given and never resizes the
         image.
+    panel_width, panel_height : float, optional
+        How many pixels each panel takes, at least 20. The image grows or
+        shrinks around the panels to fit, so two plots with different legends
+        or tick labels draw panels of one size, and each panel of a faceted
+        plot is this size. A plot states the panel's size or the image's along
+        each side, so `width` with `panel_width` is refused, and so is
+        `height` with `panel_height`. With `ratio`, one of the two gives the
+        other.
     gap : float, optional
         The space between an arrangement's plots, in pixels, 0 or more; 20
         when not given. It is the arrangement's own setting, like its size,
@@ -5226,6 +5314,10 @@ def theme(
 
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + theme(width=400, height=300)
 
+    A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+
+    >>> t = data(cars) + point + x(col.wt) + y(col.mpg) + theme(panel_width=300, panel_height=200)
+
     The journal look, with the legends below the plot.
 
     >>> r = data(cars) + point + x(col.wt) + y(col.mpg) + theme("bw", legend="bottom")
@@ -5238,7 +5330,7 @@ def theme(
             and font_size is None and background is None and strip is None
             and strip_text is None and frame is None and axis_label is None
             and legend is None and sketch is None and width is None and height is None
-            and gap is None):
+            and panel_width is None and panel_height is None and gap is None):
         raise GogError(
             "gog: `theme()` sets nothing. Name a preset or a property, e.g. "
             "`theme(\"minimal\")` or `theme(grid=\"none\", ratio=1)`."
@@ -5340,6 +5432,15 @@ def theme(
                 f"needs one number of at least 40. On its own it sizes the image; "
                 f"composed with `|` or `/` it sizes the plot's cell in the arrangement."
             )
+    for name, value in (("panel_width", panel_width), ("panel_height", panel_height)):
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not value >= 20 or value == float("inf")
+        ):
+            raise GogError(
+                f"gog: `theme({name}=)` is how many pixels each panel takes, so it "
+                f"needs one number of at least 20."
+            )
     # How far apart an arrangement's plots are: the arrangement's own setting, as its
     # size is.
     if gap is not None and (
@@ -5366,6 +5467,8 @@ def theme(
         sketch=sketch,
         width=None if width is None else float(width),
         height=None if height is None else float(height),
+        panel_width=None if panel_width is None else float(panel_width),
+        panel_height=None if panel_height is None else float(panel_height),
         gap=None if gap is None else float(gap),
     )
 
@@ -5423,16 +5526,24 @@ def subtitle(text: str) -> Atom:
     return Atom("subtitle", value=_text_value(text, "subtitle"))
 
 
-def caption(text: str) -> Atom:
+def caption(text: "str | bool") -> Atom:
     """Set a caption, a line at the bottom of the plot.
 
     A small line at the bottom of the picture, lined up with the left side of
     the panel: the source of the numbers, as a printed figure carries one.
 
+    A whisker or a band looks the same whether it shows a confidence interval, a
+    standard deviation or a standard error. So when a plot has no caption and
+    draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+    `straight_band`, or `range` between two percentiles, gog writes a caption
+    that says what the interval measures, such as "95% confidence interval of
+    the mean". A caption you write replaces it, and `caption(False)` leaves the
+    plot with no caption.
+
     Parameters
     ----------
-    text : str
-        The caption.
+    text : str or False
+        The caption, or `False` for no caption.
 
     Returns
     -------
@@ -5446,8 +5557,21 @@ def caption(text: str) -> Atom:
     >>> p = (data(cars) + point + x(col.wt) + y(col.mpg)
     ...      + title("Heavier cars go fewer miles on a gallon")
     ...      + caption("Source: Motor Trend, 1974"))
+
+    No caption, where gog would write one naming the standard error:
+
+    >>> flowers = {"species": ["setosa"] * 3 + ["virginica"] * 3,
+    ...            "petal_length": [1.4, 1.3, 1.5, 6.0, 5.1, 5.9]}
+    >>> p = (data(flowers) + interval * standard_error
+    ...      + x(col.species) + y(col.petal_length) + caption(False))
     """
-    return Atom("caption", value=_text_value(text, "caption"))
+    # `False` is sent as an empty caption, which draws none (ruled 2026-12-21).
+    if text is False:
+        return Atom("caption", value="")
+    if not isinstance(text, str):
+        raise GogError("gog: `caption()` needs a string, e.g. "
+                       "`caption('Source: Gapminder')`, or `False` for no caption.")
+    return Atom("caption", value=text)
 
 
 def x_label(text: str) -> Atom:

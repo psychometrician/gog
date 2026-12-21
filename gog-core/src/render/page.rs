@@ -119,16 +119,8 @@ pub(crate) fn render_for(
     pointer: bool,
 ) -> (String, Vec<Diagnostic>) {
     let root = Figure::Page(page.clone());
-    let (cells, measured) = arranged(&root, width, height, data);
-
     let mut diagnostics = Vec::new();
-    let (mut fits, specs) = sharing(&cells, &measured, &mut diagnostics);
-    // Then the arrangement's own rule, for the plots that share nothing.
-    align(&cells, &measured, &mut fits);
-    // **One selection per table** (spec §15): each brushed plot is handed the other
-    // brushed plots' selections on its table, so it dims the rows the page's count
-    // leaves out (`legality::page_keeps`).
-    hand_down_selections(&specs, &mut fits);
+    let (cells, fits, specs) = settled(&root, width, height, data, &mut diagnostics);
 
     // Pass two: each plot draws again, knowing what the page decided.
     let mut svg = String::with_capacity(96 * 1024);
@@ -170,6 +162,10 @@ pub(crate) fn render_for(
         // gradient from its stops — so two cells collide only where they are
         // asking for the same thing (`svg::clip_id`, `legend`'s ramp id).
         svg.push_str(&nest(&drawn.svg, cell.rect.x0, cell.rect.y0));
+        let drawn = Drawn {
+            remarks: crate::render::panel_directions(drawn.remarks, &specs[i].theme),
+            ..drawn
+        };
         // What the *second* pass found, never the first: pass one draws every plot
         // at its own size to measure it, and a page then resizes it, so a remark
         // about what fits is only true of the drawing that reaches the reader.
@@ -177,6 +173,53 @@ pub(crate) fn render_for(
     }
     svg.push_str("</svg>\n");
     (svg, diagnostics)
+}
+
+/// What the page decides before it draws: where each plot sits, what it shares
+/// with the plots beside it, and the selections it is handed. One function for
+/// the drawing and for [`panel_rooms`], so a plot's panels are measured as the
+/// page draws them.
+fn settled<'a>(
+    root: &'a Figure,
+    width: f64,
+    height: f64,
+    data: &HashMap<String, DataFrame>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> (Vec<Cell<'a>>, Vec<Fit>, Vec<PlotSpec>) {
+    let (cells, measured) = arranged(root, width, height, data);
+    let (mut fits, specs) = sharing(&cells, &measured, diagnostics);
+    // Then the arrangement's own rule, for the plots that share nothing.
+    align(&cells, &measured, &mut fits);
+    // **One selection per table** (spec §15): each brushed plot is handed the other
+    // brushed plots' selections on its table, so it dims the rows the page's count
+    // leaves out (`legality::page_keeps`).
+    hand_down_selections(&specs, &mut fits);
+    (cells, fits, specs)
+}
+
+/// Each plot's panel room and its columns and rows of panels, as the page draws
+/// them at this size, in reading order (`Figure::plots`). What
+/// `plot::panels_sized` measures to give a plot that states its panels' size the
+/// cell those panels need: a plot drawn alone keeps the y axis that the plot
+/// beside it draws on a page, so its panel comes out wider there.
+pub(crate) fn panel_rooms(
+    page: &PageSpec,
+    data: &HashMap<String, DataFrame>,
+    width: f64,
+    height: f64,
+) -> Vec<((f64, f64), (usize, usize))> {
+    let root = Figure::Page(page.clone());
+    let (cells, fits, specs) = settled(&root, width, height, data, &mut Vec::new());
+    cells.iter().enumerate().map(|(i, cell)| {
+        let drawn = SvgRenderer {
+            fit: fits[i].clone(),
+            composed: true,
+            cell: Some(i),
+            ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
+        }
+        .draw(&specs[i], data);
+        (drawn.panel_room, drawn.panel_grid)
+    }).collect()
 }
 
 /// Divide the canvas between a page's plots, and measure each in its cell.

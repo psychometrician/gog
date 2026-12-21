@@ -52,6 +52,7 @@
       "range",
       "confidence",
       "deviation",
+      "standard_error",
       "smooth_band",
       "straight_band",
       "bounds",
@@ -163,6 +164,7 @@
     "range": "transform",
     "confidence": "transform",
     "deviation": "transform",
+    "standard_error": "transform",
     "smooth_band": "transform",
     "straight_band": "transform",
     "bounds": "transform",
@@ -388,6 +390,10 @@
     "deviation": {
       "kind": "transform",
       "url": "https://psychometrician.github.io/gog-book/summaries.html#deviation-the-spread-of-the-data"
+    },
+    "standard_error": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#standard_error-the-standard-error-of-the-mean"
     },
     "smooth_band": {
       "kind": "transform",

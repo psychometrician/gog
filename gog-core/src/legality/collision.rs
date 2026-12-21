@@ -174,8 +174,8 @@ pub(super) fn check_dodge(
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `dodge` sets side by side the bars, boxes, whiskers or points that would \
-                 land on one position — but `{name}` is not one of those. {fix}."
+                "gog: `dodge` sets side by side the bars, boxes, whiskers, points or rules that \
+                 would land on one position — but `{name}` is not one of those. {fix}."
             ),
         });
         return;
@@ -569,6 +569,8 @@ pub(super) fn check_stack(
             },
             Mark::Box | Mark::Interval => "A box or whisker is set beside its neighbors by subdividing the slot — that is `dodge`, not `stack`".to_string(),
             Mark::Ribbon => "A ribbon already spans a low to a high, so it measures no height from a baseline to pile — overlapping bands are told apart by transparency (`style(opacity = )`)".to_string(),
+            Mark::Rule => "A rule marks a value, with no height from a baseline to pile. \
+                `rule * dodge` sets the lines of a split side by side in each slot instead".to_string(),
             _ => "stack piles a mark's measured height across groups, which this mark does not have".to_string(),
         };
         out.push(Diagnostic {
@@ -1007,7 +1009,8 @@ pub(super) fn check_one_row_groups(
     // marks (the four layouts), and none of those has a group to be one row.
     let groups = |t: &Transform| is_reduction(t) || matches!(t,
         Transform::Count | Transform::Proportion | Transform::Range
-            | Transform::Confidence | Transform::Deviation | Transform::Box);
+            | Transform::Confidence | Transform::Deviation | Transform::StandardError
+            | Transform::Box);
     // A running total reads along the axis too: each group adds its rows to the
     // ones before it, so a group of one row is a step of one row, and over a number
     // that is the exact empirical CDF (`step * count * cumulative(share = true)`).
@@ -1035,7 +1038,16 @@ pub(super) fn check_one_row_groups(
     // by `y` on its side, and every other layer by `x`. Asked of the slot marks
     // alone, a sideways `text * mean` beside its bars was told it grouped by the
     // numeric `x` while the renderer grouped it by `y`.
-    let key_ch = if horizontal && orients(spec, layer, df) { Channel::Y } else { Channel::X };
+    let key_ch = match layer.mark {
+        // A rule groups by its slot or a tally's key, and with neither reduces
+        // every row (`rule_key`), so it has no key to find one row per group in.
+        Mark::Rule => match rule_key(spec, df, layer) {
+            Some(ch) => ch,
+            None => return,
+        },
+        _ if horizontal && orients(spec, layer, df) => Channel::Y,
+        _ => Channel::X,
+    };
     let Some(key) = spec.position_for(layer, &key_ch).map(|e| e.field.clone()) else { return };
     if actual_type(df, &key) != Some(VarType::Continuous) || df.time_unit(&key).is_some() {
         return;
@@ -1095,7 +1107,8 @@ pub(super) fn check_one_row_groups(
                      shares instead")),
         Transform::Box => ("every box is a single value".to_string(),
             "group by a column whose values repeat".to_string()),
-        Transform::Range | Transform::Confidence | Transform::Deviation => (
+        Transform::Range | Transform::Confidence | Transform::Deviation
+        | Transform::StandardError => (
             format!("each `{t}` is one row's own value"),
             "group by a column whose values repeat".to_string()),
         _ => (format!("each `{t}` is one row's own value"),
@@ -1110,7 +1123,8 @@ pub(super) fn check_one_row_groups(
     // into one each). An `interval` still draws a one-row span, its caps meeting
     // at the value, so it keeps the note.
     if layer.mark == Mark::Ribbon
-        && matches!(stat, Transform::Range | Transform::Confidence | Transform::Deviation)
+        && matches!(stat, Transform::Range | Transform::Confidence | Transform::Deviation
+            | Transform::StandardError)
     {
         // The bindings that split the rows, and whether leaving them out gives some
         // band two rows to span: offered only when it does.
@@ -1561,6 +1575,9 @@ pub(super) fn check_jitter(
                 Mark::Text =>
                     "A label is spread by the width of its own word, so a slot-sized nudge is the wrong \
                      measure — `repel` moves labels by what actually overlaps, their ink",
+                Mark::Rule => "A rule beside a category spans its slot, so it has nowhere to be \
+                     spread to. `rule * dodge` sets the lines of a split side by side in each slot \
+                     instead",
                 _ => "jitter spreads a scatter of individual points, which this mark does not draw",
             }
             .to_string(),
@@ -1811,7 +1828,7 @@ pub(super) fn check_repel(out: &mut Vec<Diagnostic>, layer: &Layer) {
                 "A dot is as wide as its `size` and no wider, so what overlaps is its position — \
                  `jitter` spreads points sharing a category, and `style(opacity = )` shows density \
                  where both axes are continuous",
-            Mark::Bar | Mark::Box | Mark::Interval =>
+            Mark::Bar | Mark::Box | Mark::Interval | Mark::Rule =>
                 "Those marks have a width, and the groups crowding one slot are set beside each \
                  other by subdividing it — that is `dodge`",
             // `stack` is offered only where the mark takes it: of these four that

@@ -144,7 +144,7 @@ data(gapminder_2007) + point * bin * stack + x(life) +
 |---|---|
 | 평면 그래프에서 윤곽선을 마음대로 정해 안을 칠하는 `ax.fill()` | 경계선(boundary)을 점의 목록으로 적은 구역. 점마다 행이 하나씩 있습니다. `map()`과 `globe()`에서는 `zone + group(col.piece)`로 이런 구역을 그리며, 그 밖의 공간에서는 gog가 이 문장을 거부합니다. 평면 그래프에서도 새 마크를 만들지 않고 이 문장으로 그리기로 정해 두었습니다 |
 | `ax.quiver()`, `ax.barbs()` | 행마다 위치와 방향을 읽어 화살표를 하나씩 그린 그래프. 이런 화살표는 `point`처럼 행 하나에 하나씩 그리는 기호(glyph)이므로, 새 마크가 필요 없습니다. gog가 이 기호를 그릴 수 있게 될 때까지는, 화살표마다 시작점과 끝점을 두 행에 적고 `path + group(col.arrow) + style(arrow="end")`로 그리십시오. 이 문장은 평면 그래프에서도, 정육면체에서도 쓸 수 있습니다 |
-| 3차원 Axes에 쓰는 `ax.errorbar()` | 여러분이 이름을 적은 두 열 사이에 긋는 whisker. `z`와 함께 쓴 `interval * bounds`는 문법에 맞는 문장이지만, gog는 아직 이 문장으로 그래프를 그리지 않습니다. 정육면체에서도 `range`, `confidence`, `deviation`으로 구한 whisker는 그릴 수 있습니다 |
+| 3차원 Axes에 쓰는 `ax.errorbar()` | 여러분이 이름을 적은 두 열 사이에 긋는 whisker. `z`와 함께 쓴 `interval * bounds`는 문법에 맞는 문장이지만, gog는 아직 이 문장으로 그래프를 그리지 않습니다. 정육면체에서도 `range`, `confidence`, `deviation`, `standard_error`로 구한 whisker는 그릴 수 있습니다 |
 
 ### 넣을지 말지 정하지 않은 것 {#not-decided-either-way}
 
@@ -159,7 +159,6 @@ data(gapminder_2007) + point * bin * stack + x(life) +
 | `ax.boxplot(notch=True)` | 상자마다 중앙값 둘레에 낸 홈. 이 홈을 노치(notch)라고 하며, 노치를 보면 중앙값의 신뢰구간을 알 수 있습니다 |
 | `sns.violinplot(split=True)` | violin 하나의 양쪽 절반에 두 집단을 나누어 그리기. `ribbon * density`에 `color()`를 쓰면 두 violin이 한 자리(slot)에 겹쳐 그려집니다. 둘 다 반투명해서 겹친 부분이 비쳐 보입니다 |
 | `so.Shift()`와, 범주 하나의 자리 안에 레이어를 나란히 놓기 | rain cloud plot처럼 half violin, box plot, 점을 한 자리 안에 나란히 놓기. gog에는 레이어 전체를 자리의 한쪽으로 옮기는 단어가 없습니다 |
-| `so.Dash()` | 행마다 자리를 가로지르는 짧은 선. `point`로 그릴 수 있는 기호는 일곱 가지인데, 그 가운데 선 모양은 없습니다 |
 | `ax.voxels()` | 정육면체 안에 그리는 속이 찬 직육면체로, 세 축 모두에서 양 끝이 정해져 있습니다. 이와 달리 `zone`을 정육면체의 바닥(floor)보다 위에 놓으면 세 축 모두에서 양 끝이 정해지지는 않으며, gog는 이런 zone을 그리지 않습니다 |
 | `bbox=`를 쓴 `ax.text()` | 글자만 적는 `text`가 아니라, 네모 안에 적은 글자. `style(border_size=)`로는 글씨 둘레에 테두리(halo)를 두를 뿐, 네모는 그리지 않습니다 |
 | `ax.inset_axes()`, `ax.indicate_inset_zoom()` | 다른 그래프의 패널 안에 넣은 그래프. 축에 `limits`를 정해 범위를 좁힌 그래프는 `|`로 이어 원래 그래프 옆에 놓을 수 있습니다 |

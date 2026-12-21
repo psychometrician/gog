@@ -513,10 +513,11 @@ highest, or the spread around a mean. Most transforms compute one
 value per `x`. A **pair** transform gives it two, a low and a high. A
 `line` then draws *both boundaries* as two separate lines, not one zigzag
 joining them. A [`ribbon`](ribbon.qmd) takes the same pair and fills the band
-between the two boundaries; a line draws only the boundaries. There are six
+between the two boundaries; a line draws only the boundaries. There are seven
 pair transforms: [`range`](../summaries.qmd#range-a-lowhigh-pair),
 [`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean),
 [`deviation`](../summaries.qmd#deviation-the-spread-of-the-data),
+[`standard_error`](../summaries.qmd#standard_error-the-standard-error-of-the-mean),
 [`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve),
 [`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line) and
 [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair). The
@@ -883,31 +884,36 @@ line derived by straight, x is gdp, y is life; beside a line from quarterly,
 derived by cumulative, x is year, y is sales."*
 
 **Pairs.** The pair transforms give `y` a low and a high at each value of `x`,
-and a line draws each of the two as its own stroke. `range`, `confidence` and
-`deviation` read a number on `y`, and like the summaries they reduce the rows at
-each value of `x`. `range` gives the smallest and the largest value, as in the
+and a line draws each of the two as its own stroke. `range`, `confidence`,
+`deviation` and `standard_error` read a number on `y`, and like the summaries
+they reduce the rows at each value of `x`. `range` gives the smallest and the largest value, as in the
 section [Two boundaries from a pair](#two-boundaries-from-a-pair), which draws
 it for five countries.
 `confidence` gives the confidence interval of the mean, at 95% unless you name
 another level. `deviation` reaches one standard deviation from the mean on each
-side, unless you name another number. Both also compute the mean itself, which
-a line leaves out:
+side, and `standard_error` one standard error, unless you name another number.
+These three also compute the mean itself, which a line leaves out:
 
 ```{r}
 ((data(gm_all) + line * range + x(year) + y(life) + title("line * range")) |
    (data(gm_all) + line * confidence + x(year) + y(life) +
-      title("line * confidence")) |
-   (data(gm_all) + line * deviation + x(year) + y(life) +
-      title("line * deviation"))) +
-  theme(height = 450)
+      title("line * confidence"))) /
+  ((data(gm_all) + line * deviation + x(year) + y(life) +
+      title("line * deviation")) |
+     (data(gm_all) + line * standard_error + x(year) + y(life) +
+        title("line * standard_error"))) +
+  theme(height = 800)
 ```
 
 *"Given all the gapminder years: a line derived by range, x is year, y is life,
-beside a line derived by confidence, x is year, y is life, beside a line derived
-by deviation, x is year, y is life."*
+beside a line derived by confidence, x is year, y is life; above a line derived
+by deviation, x is year, y is life, beside a line derived by standard_error, x is
+year, y is life."*
 
 The two lines of `confidence` differ by about 4 years of life expectancy in every
-year, because the mean of 142 values varies little. The two lines of `deviation`
+year, because the mean of 142 values varies little. The two lines of
+`standard_error` differ by about 2 years, half as much, because a 95% interval
+reaches about two standard errors on each side. The two lines of `deviation`
 differ by 21 to 25 years, because they show how far the countries spread.
 
 Some reports use a 99% interval, or lines two standard deviations from the mean.

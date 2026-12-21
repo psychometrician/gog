@@ -310,7 +310,7 @@ data(quarterly) + line * cumulative + x(year) + y(sales) +
 
 ## 짝 변환으로 그리는 두 경계선 {#two-boundaries-from-a-pair}
 
-`x`마다 필요한 값이 하나가 아니라 둘일 때가 있습니다. 가장 낮은 값과 가장 높은 값, 또는 평균을 중심으로 값이 퍼진 범위가 그렇습니다. 대부분의 변환은 `x`마다 값을 하나씩 계산합니다. **짝 변환**(pair transform)은 낮은 값과 높은 값, 두 값을 계산합니다. 그러면 `line`은 두 값을 지그재그로 잇지 않고, 두 경계선을 따로따로 선 두 개로 그립니다. [`ribbon`](ribbon.qmd)은 같은 짝으로 두 경계선 사이를 칠하고, 선(line)은 경계선만 그립니다. 짝 변환은 [`range`](../summaries.qmd#range-a-lowhigh-pair), [`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](../summaries.qmd#deviation-the-spread-of-the-data), [`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line), [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)의 여섯 가지입니다. [기본 사용법](#basic-usage) 부분에서 살펴본 `gapminder_asia` 데이터에는 다섯 나라가 들어 있습니다. 아래는 해마다 이 다섯 나라 가운데 가장 낮은 기대수명과 가장 높은 기대수명을 선 두 개로 그린 그래프입니다.
+`x`마다 필요한 값이 하나가 아니라 둘일 때가 있습니다. 가장 낮은 값과 가장 높은 값, 또는 평균을 중심으로 값이 퍼진 범위가 그렇습니다. 대부분의 변환은 `x`마다 값을 하나씩 계산합니다. **짝 변환**(pair transform)은 낮은 값과 높은 값, 두 값을 계산합니다. 그러면 `line`은 두 값을 지그재그로 잇지 않고, 두 경계선을 따로따로 선 두 개로 그립니다. [`ribbon`](ribbon.qmd)은 같은 짝으로 두 경계선 사이를 칠하고, 선(line)은 경계선만 그립니다. 짝 변환은 [`range`](../summaries.qmd#range-a-lowhigh-pair), [`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](../summaries.qmd#deviation-the-spread-of-the-data), [`standard_error`](../summaries.qmd#standard_error-the-standard-error-of-the-mean), [`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line), [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)의 일곱 가지입니다. [기본 사용법](#basic-usage) 부분에서 살펴본 `gapminder_asia` 데이터에는 다섯 나라가 들어 있습니다. 아래는 해마다 이 다섯 나라 가운데 가장 낮은 기대수명과 가장 높은 기대수명을 선 두 개로 그린 그래프입니다.
 
 ```{r}
 data(gapminder_asia) + line * range + x(year) + y(life) +
@@ -526,20 +526,22 @@ data(gapminder_2007) + line * density + y(life) + title("line * density + y(life
 
 *"gapminder 2007에서: smooth로 도출한 line, x는 gdp, y는 life, 그 옆에 straight로 도출한 line, x는 gdp, y는 life; 그 옆에 quarterly에서: cumulative로 도출한 line, x는 year, y는 sales."*
 
-**짝 변환.** 짝 변환은 `x`의 값마다 `y`의 낮은 값과 높은 값을 하나씩 정하고, 선(line)은 낮은 값끼리, 높은 값끼리 따로 이어 선 두 개로 그립니다. `range`, `confidence`, `deviation`은 `y`에 놓은 연속형 열로 계산하며, 요약 변환처럼 `x`의 값마다 여러 행을 낮은 값과 높은 값 두 개로 줄입니다. `range`는 가장 작은 값과 가장 큰 값을 구하며, [짝 변환으로 그리는 두 경계선](#two-boundaries-from-a-pair) 부분에서는 이 변환으로 다섯 나라의 두 경계선을 그렸습니다. `confidence`는 평균의 신뢰구간(confidence interval)을 구하며, 다른 신뢰수준을 정하지 않으면 95% 신뢰구간입니다. `deviation`은 다른 수를 정하지 않으면 평균에서 양쪽으로 표준편차(standard deviation) 하나만큼 떨어진 값을 구합니다. 이 두 변환은 평균도 함께 계산하지만, 선은 이 평균을 그리지 않습니다.
+**짝 변환.** 짝 변환은 `x`의 값마다 `y`의 낮은 값과 높은 값을 하나씩 정하고, 선(line)은 낮은 값끼리, 높은 값끼리 따로 이어 선 두 개로 그립니다. `range`, `confidence`, `deviation`, `standard_error`는 `y`에 놓은 연속형 열로 계산하며, 요약 변환처럼 `x`의 값마다 여러 행을 낮은 값과 높은 값 두 개로 줄입니다. `range`는 가장 작은 값과 가장 큰 값을 구하며, [짝 변환으로 그리는 두 경계선](#two-boundaries-from-a-pair) 부분에서는 이 변환으로 다섯 나라의 두 경계선을 그렸습니다. `confidence`는 평균의 신뢰구간(confidence interval)을 구하며, 다른 신뢰수준을 정하지 않으면 95% 신뢰구간입니다. 다른 수를 정하지 않으면, `deviation`은 평균에서 양쪽으로 표준편차(standard deviation) 하나만큼, `standard_error`는 표준오차(standard error) 하나만큼 떨어진 값을 구합니다. 이 세 변환은 평균도 함께 계산하지만, 선은 이 평균을 그리지 않습니다.
 
 ```{r}
 ((data(gm_all) + line * range + x(year) + y(life) + title("line * range")) |
    (data(gm_all) + line * confidence + x(year) + y(life) +
-      title("line * confidence")) |
-   (data(gm_all) + line * deviation + x(year) + y(life) +
-      title("line * deviation"))) +
-  theme(height = 450)
+      title("line * confidence"))) /
+  ((data(gm_all) + line * deviation + x(year) + y(life) +
+      title("line * deviation")) |
+     (data(gm_all) + line * standard_error + x(year) + y(life) +
+        title("line * standard_error"))) +
+  theme(height = 800)
 ```
 
-*"gapminder 전체 연도에서: range로 도출한 line, x는 year, y는 life, 그 옆에 confidence로 도출한 line, x는 year, y는 life, 그 옆에 deviation으로 도출한 line, x는 year, y는 life."*
+*"gapminder 전체 연도에서: range로 도출한 line, x는 year, y는 life, 그 옆에 confidence로 도출한 line, x는 year, y는 life; 그 아래에 deviation으로 도출한 line, x는 year, y는 life, 그 옆에 standard_error로 도출한 line, x는 year, y는 life."*
 
-값 142개로 구한 평균은 크게 흔들리지 않으므로, `confidence`의 두 선은 어느 해에나 기대수명이 4년쯤 차이 납니다. `deviation`의 두 선은 21년에서 25년까지 차이 납니다. 두 선의 간격에 나라들의 기대수명이 얼마나 퍼져 있는지가 나타나기 때문입니다.
+값 142개로 구한 평균은 크게 흔들리지 않으므로, `confidence`의 두 선은 어느 해에나 기대수명이 4년쯤 차이 납니다. 95% 신뢰구간은 평균에서 양쪽으로 표준오차의 두 배쯤 뻗으므로, `standard_error`의 두 선은 신뢰구간의 절반인 2년쯤 차이 납니다. `deviation`의 두 선은 21년에서 25년까지 차이 납니다. 두 선의 간격에 나라들의 기대수명이 얼마나 퍼져 있는지가 나타나기 때문입니다.
 
 어떤 보고서는 99% 신뢰구간이나, 평균에서 표준편차 두 개만큼 떨어진 선을 씁니다. 이럴 때는 변환 이름 뒤 괄호 안에 숫자를 씁니다. `confidence`에는 신뢰수준을 0보다 크고 1보다 작은 수로 씁니다. 그러니 95가 아니라 0.95로 씁니다. 쓰지 않으면 0.95이고, `confidence(0.99)`는 99% 신뢰구간을 그립니다. 아래 그래프에서는 기본값으로 구한 두 선을 파란색으로, 다른 값으로 구한 두 선을 빨간색으로 그렸습니다.
 

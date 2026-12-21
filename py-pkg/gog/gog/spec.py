@@ -113,6 +113,10 @@ class Atom:
         cls.__doc__ = Help(cls.__dict__.get("__doc__"))
 
     def __repr__(self) -> str:
+        if self.kind == "block":
+            shown = ", ".join(_block_shown(a) for a in self.fields["atoms"])
+            return (f"<gog block of {len(self.fields['atoms'])} atoms: {shown}. Join it to "
+                    f"a plot to draw it: data(df) + point + x(col.a) + y(col.b) + block>")
         # A position or a space is held as `coord_x` or `coord_polar`, and is
         # named as it is written; `help(space)` prints this line first.
         name = (self.fields.get("mark") or self.fields.get("transform")
@@ -170,6 +174,11 @@ class Atom:
         if self.kind == "facet_then_atom" and isinstance(other, (Atom, Plot)):
             return Atom("facet_then_atom", facet=self.fields["facet"],
                         atoms=self.fields["atoms"] + [other])
+        # Atoms joined with no table make a block, which joins a plot later.
+        if isinstance(other, Plot):
+            raise GogError(_block_with_data())
+        if isinstance(other, Atom):
+            return _block_join(self, other)
         raise GogError(
             "gog: these atoms have no plot to join — the sentence starts with the "
             "data: `data(df) + point + x(col.a) + y(col.b)`."
@@ -259,7 +268,7 @@ def _carry(layer: Atom, transform: Atom) -> None:
     """
     name = transform.fields["transform"]
     if name not in ("bin", "density", "contour", "range", "confidence", "smooth", "straight",
-                    "smooth_band", "straight_band", "deviation",
+                    "smooth_band", "straight_band", "deviation", "standard_error",
                     "quantile", "jitter", "stack", "dodge", "cumulative", "bounds", "partition",
                     "flow", "layout", "cluster"):
         return
@@ -560,6 +569,14 @@ class Plot:
     over several lines goes in parentheses, which is Python's rule about
     lines rather than gog's.
 
+    Atoms joined with no table make a *block*: atoms kept together in a
+    variable and added to any number of plots, such as one style for every
+    figure of a report, `house = theme("bw") + palette("okabe")`. A block means
+    the same in every plot it joins, so it holds the words about the whole
+    plot, and layers that start with their own mark, as in
+    `point * mean + color(col.g)`. A channel or a `style()` before the block's
+    first mark is refused, and so are `data()` and a facet.
+
     In a Jupyter notebook, a plot on the last line of a cell is drawn below
     it. Elsewhere, `render_svg(p)` or `p.render()` returns the SVG,
     `save_svg()`, `save_png()`, `save_gif()` and `save_json()` write a file,
@@ -575,6 +592,11 @@ class Plot:
     >>> p = data(cars) + point
     >>> p = p + x(col.wt) + y(col.mpg)
     >>> svg = p.render()
+
+    A block, written once and added to every figure.
+
+    >>> house = theme("bw") + caption("Data: Motor Trend, 1974.")
+    >>> styled = p + house
     """
 
     __slots__ = ("spec", "frames", "current_layer", "pending_data", "anonymous")
@@ -611,6 +633,8 @@ class Plot:
 
     def __add__(self, other: Any) -> "Plot":
         """`plot + atom`: a new plot with the atom added; `plot` is unchanged."""
+        if isinstance(other, Atom) and other.kind == "block":
+            return _block_splice(self, other)
         _after_facet_free(self, other)
         plot = self._copy()
 
@@ -639,16 +663,18 @@ class Plot:
                 if marks:
                     example = " ".join(f"+ data({new_name}) + {m}" for m in marks)
                     raise GogError(
-                        f"gog: parentheses do not group marks, so everything inside these "
+                        f"gog: parentheses that hold a `data()` do not group marks, so everything inside these "
                         f"would be dropped. Write the marks in sequence instead, and repeat "
                         f"`data()` before each one that reads that table: `{example}`. "
-                        f"Parentheses compose whole plots, with `|` and `/`."
+                        f"Parentheses compose whole plots, with `|` and `/`, and without a `data()` "
+                        f"they group atoms into a block."
                     )
                 raise GogError(
-                    f"gog: parentheses do not group the parts of a plot, so everything "
+                    f"gog: parentheses that hold a `data()` do not group the parts of a plot, so everything "
                     f"inside these would be dropped. Write them in sequence instead, each "
                     f"after its own `+`, beginning with `+ data({new_name})`. "
-                    f"Parentheses compose whole plots, with `|` and `/`."
+                    f"Parentheses compose whole plots, with `|` and `/`, and without a `data()` "
+                    f"they group atoms into a block."
                 )
 
             existing = plot.frames.get(new_name)
@@ -718,7 +744,7 @@ class Plot:
                 "data": plot.pending_data,
             }
             for param in ("bin", "density", "contour", "range", "confidence", "smooth", "straight",
-                          "smooth_band", "straight_band", "deviation",
+                          "smooth_band", "straight_band", "deviation", "standard_error",
                           "quantile", "jitter", "stack", "dodge", "cumulative", "bounds", "partition",
                           "flow", "layout", "cluster", "box"):
                 if other.fields.get(param) is not None:
@@ -820,7 +846,8 @@ class Plot:
             # default" (spec §7).
             theme = plot.spec.setdefault("theme", {})
             keys = ("preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text",
-                    "frame", "axis_label", "legend", "sketch", "width", "height", "gap")
+                    "frame", "axis_label", "legend", "sketch", "width", "height",
+                    "panel_width", "panel_height", "gap")
             _theme_free(theme, other.fields, keys, "plot")
             for key in keys:
                 if other.fields.get(key) is not None:
@@ -1046,7 +1073,7 @@ class Plot:
 # puts the refusal on the line that wrote it.
 PANEL_THEME = ("preset", "grid", "ratio", "tick_angle", "font_size",
                "background", "strip", "strip_text", "frame", "axis_label",
-               "legend", "sketch")
+               "legend", "sketch", "panel_width", "panel_height")
 
 
 class Arrangement:
@@ -1150,6 +1177,12 @@ class Arrangement:
                 "them. To place another plot in the arrangement, write "
                 "`arrangement | other_plot` or `arrangement / other_plot`."
             )
+        if isinstance(other, Atom) and other.kind == "block":
+            raise GogError(
+                "gog: a block holds atoms for one plot, and the left side is an arrangement "
+                "of them. Join it to each plot it describes, before composing: "
+                "`(plot + house) | (other_plot + house)`."
+            )
         # Everything else belongs one level down. A title for the arrangement as a whole
         # is real and not built — designed, not implemented. The atom is named as
         # it is written, and so is the example: every atom was shown as
@@ -1201,6 +1234,113 @@ class Arrangement:
 
     def __repr__(self) -> str:
         return f"<gog arrangement: {len(self.cells)} cells, {self.arrange}>"
+
+
+# ---------------------------------------------------------------------------
+# Blocks: atoms joined with no table
+# ---------------------------------------------------------------------------
+
+# **A block is atoms joined with no table, a value that joins any plot later**
+# (ruled 2026-12-21). `house = theme("bw") + palette("okabe")` is written once and
+# added to every figure of a report with `+ house`. A block means the same wherever
+# it is joined (Law 6), so it holds only what keeps its meaning in any position: the
+# words that describe the whole plot, and layers that start with their own mark,
+# whose channels and settings bind that mark wherever it lands. A channel, a
+# position or `style()` before the block's first mark is refused: joined after a
+# plot's marks it would bind the last of them, and before them, every mark. A table
+# and a facet stay out, since the first starts a plot and the second splits one.
+# Nothing reaches the engine: a block dissolves into the sentence it joins.
+_BLOCK_WHOLE_PLOT = frozenset((
+    "theme", "palette", "title", "subtitle", "caption", "x_label", "y_label", "z_label",
+    "color_label", "size_label", "shape_label", "pattern_label", "opacity_label",
+    "coord_space", "coord_polar", "coord_nest", "coord_globe", "coord_network",
+    "coord_map", "order", "brush", "card",
+))
+_BLOCK_MARKS = frozenset(("mark", "layer"))
+_FACET_KINDS = frozenset(("facet", "facet_pair", "atom_then_facet", "facet_then_atom"))
+
+
+def _block_atoms(atom: Atom) -> List[Atom]:
+    return list(atom.fields["atoms"]) if atom.kind == "block" else [atom]
+
+
+def _block_join(left: Atom, right: Atom) -> Atom:
+    atoms = _block_atoms(left) + _block_atoms(right)
+    marked = False
+    for i, a in enumerate(atoms):
+        if a.kind in _FACET_KINDS:
+            raise GogError(
+                "gog: a facet splits a whole plot, so it cannot be part of a block. Join "
+                "the block to the plot, then facet it: `data(df) + point + house | "
+                "facet(col.g)`."
+            )
+        if a.kind in _BLOCK_MARKS:
+            marked = True
+        elif not marked and a.kind not in _BLOCK_WHOLE_PLOT:
+            raise GogError(_block_unanchored(a, atoms[i + 1:]))
+    return Atom("block", atoms=atoms)
+
+
+def _block_shown(a: Atom) -> str:
+    """An atom of a block as it is written: a mark as a word, a channel with its
+    column, and every other atom as a call."""
+    if a.kind in _BLOCK_MARKS:
+        return _atom_shown(a)
+    if a.kind == "style":
+        return "style(…)"
+    if a.kind == "transform":
+        return a.fields["transform"]
+    field = a.fields.get("field")
+    name = a.kind.removeprefix("coord_")
+    return f"{name}(col.{field})" if isinstance(field, str) else f"{name}()"
+
+
+def _block_unanchored(a: Atom, after: list = ()) -> str:
+    """A channel or a setting with no mark before it in the block. The example
+    starts with the block's own mark when one follows, so it reads as the reader's
+    block: `line + color(col.continent)`, not one about `point`."""
+    written = _block_shown(a)
+    marks = [b for b in after if b.kind in _BLOCK_MARKS]
+    lead = _atom_shown(marks[0]) if marks else "point"
+    if a.kind != "transform":
+        example = f"{lead} + {written}"
+    elif marks and marks[0].kind == "mark":
+        example = f"{lead} * {written}"
+    else:
+        example = f"point * {written}"
+    return (
+        f"gog: `{written}` comes before any mark in this block, so the block cannot say "
+        f"which marks it belongs to: joined after a plot's marks it would bind the last "
+        f"of them, and before them, every mark. Start the block with its mark, as in "
+        f"`{example}`, or write `{written}` into the plot itself."
+    )
+
+
+def _block_with_data() -> str:
+    return (
+        "gog: `data()` starts a plot, so it cannot be part of a block. A block joins a "
+        "plot after its table: `data(df) + point + x(col.a) + y(col.b) + house`."
+    )
+
+
+def _block_splice(plot: "Plot", block: Atom) -> "Plot":
+    """Joined to a plot, a block is its atoms written there, in order. A palette or
+    a legend's name at the head of the block, before its first mark, is the plot's
+    wherever the block lands: written after a mark it would choose that layer's
+    colors, and alone, the block has no mark for it to follow."""
+    head = True
+    for a in block.fields["atoms"]:
+        if a.kind in _BLOCK_MARKS:
+            head = False
+        if head and (a.kind == "palette" or a.kind in _LEGEND_LABELS):
+            held = plot.current_layer
+            plot = plot._copy()
+            plot.current_layer = None
+            plot = plot + a
+            plot.current_layer = held
+        else:
+            plot = plot + a
+    return plot
 
 
 def _atom_shown(atom: Atom) -> str:

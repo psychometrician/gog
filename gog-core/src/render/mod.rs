@@ -214,11 +214,64 @@ pub(crate) struct Layout {
 /// rectangle is the *end* of the layout — it depends on the tick labels, which
 /// depend on the ticks, which depend on the transformed frames. Anything cheaper
 /// would be a second implementation of the layout, drifting from the first.
+/// **A plot that sizes its panels is told to size its panels** (ruled
+/// 2026-12-21). A note that asks for more room names `theme(width = )` or
+/// `theme(height = )`, and a plot that states `panel_width` or `panel_height`
+/// is refused the image's size along that side. So its notes name the panel's
+/// setting instead, with no number: a number the note worked out for the image
+/// is not the panel's.
+pub(crate) fn panel_directions(remarks: Vec<Diagnostic>, theme: &crate::ir::ThemeSpec) -> Vec<Diagnostic> {
+    let (by_w, by_h) = (theme.panel_width.is_some(), theme.panel_height.is_some());
+    if !by_w && !by_h {
+        return remarks;
+    }
+    // Each `theme(<side> = …)` the note writes, up to its closing parenthesis.
+    let swap = |text: &str, side: &str, panel: &str| -> String {
+        let open = format!("theme({side} =");
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(at) = rest.find(&open) {
+            let after = &rest[at + open.len()..];
+            let Some(close) = after.find(')') else { break };
+            out.push_str(&rest[..at]);
+            out.push_str(&format!("theme({panel} = )"));
+            rest = &after[close + 1..];
+        }
+        out.push_str(rest);
+        out
+    };
+    remarks.into_iter().map(|mut d| {
+        let both = "theme(width =, height =)";
+        if d.message.contains(both) {
+            let said = match (by_w, by_h) {
+                (true, true) => "theme(panel_width =, panel_height =)",
+                (true, false) => "theme(panel_width =, height =)",
+                _ => "theme(width =, panel_height =)",
+            };
+            d.message = d.message.replace(both, said);
+        }
+        if by_w {
+            d.message = swap(&d.message, "width", "panel_width");
+        }
+        if by_h {
+            d.message = swap(&d.message, "height", "panel_height");
+        }
+        d
+    }).collect()
+}
+
 pub(crate) struct Drawn {
     pub(crate) svg: String,
     /// The panel area, in this plot's own coordinates. The rectangle a page
     /// intersects with its siblings' to fit a shared axis.
     pub(crate) panel: Layout,
+    /// One panel's width and height; the room it was given, which is larger
+    /// only on the side a `theme(ratio = )` or a map's shape shortened; and how
+    /// many columns and rows of panels the plot has. What `plot::canvas_for`
+    /// measures to size the image around panels of a stated size.
+    pub(crate) panel_size: (f64, f64),
+    pub(crate) panel_room: (f64, f64),
+    pub(crate) panel_grid: (usize, usize),
     pub(crate) x: AxisFacts,
     pub(crate) y: AxisFacts,
     /// Where the y axis's name was written, turned beside the panel, as an x in

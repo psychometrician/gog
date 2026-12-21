@@ -81,34 +81,34 @@ on the axis like any other column's, on a log scale too. In polar the same rule
 becomes a ring, as the
 section [In polar: the ring and the spoke](#in-polar-the-ring-and-the-spoke) shows.
 
-A rule takes no transform, so it cannot compute a reference for you. The section [What it
-refuses](#what-it-refuses) shows that refusal. Which reference you need decides
-which mark you write:
+A rule can also mark a value that a statistic such as `mean` computes. The
+section [A line at each group's statistic](#a-line-at-each-groups-statistic)
+shows it. Which reference you need decides which mark you write:
 
 | Mark | The reference it draws |
 |---|---|
 | `rule` | a line at each value in a column you supply ([A line at a threshold](#a-line-at-a-threshold)) |
+| `rule * mean` | a line at the mean of the rows, or a short line at each group's mean ([A line at each group's statistic](#a-line-at-each-groups-statistic)) |
 | `line * mean` | the mean of each group, joined into a [profile](line.qmd#a-category-on-the-domain-the-profile); drawn here as a radar in [In polar](#in-polar-the-ring-and-the-spoke) |
 | `ribbon * bounds` | a band between a low column and a high one ([A pre-computed band](ribbon.qmd#a-pre-computed-band)) |
 | `zone * bounds` | a block across the panel, between the same two ([Thickness as data](#thickness-as-data)) |
 | `line * straight` | the least-squares line through the points, a sloped reference line ([`straight`: the least-squares line](../summaries.qmd#straight-the-least-squares-line)) |
 
-For a line at the overall mean, compute the mean yourself, put it in a column,
-and draw `rule` from the table that holds it. For the 2007 table, that column
-holds one value: 67.0, the mean life expectancy in years. A table of one row can
-be written inside the sentence:
+For a line at the overall mean, join `rule` to `mean` and name the column on
+the rule's own layer: `rule * mean + y(life)`. The plot's table holds both `gdp`
+and `life`, so `y(life)` says which axis the line marks. gog computes the mean of
+all 142 rows, 67.0 years, and draws one line there:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(data.frame(life = 67.0), name = "life_mean") + rule +
-  style(color = "firebrick") +
+  rule * mean + y(life) + style(color = "firebrick") +
   x_label("GDP per person") + y_label("Life expectancy") +
   title("A line at the mean, 67.0 years") +
   theme(grid = "none")
 ```
 
-*"Given gapminder 2007: points, x is gdp, y is life; then given one row with
-life 67: a rule colored firebrick."*
+*"Given gapminder 2007: points, x is gdp, y is life, and also a rule derived by
+mean, y is life, colored firebrick."*
 
 85 of the 142 countries lie above the line and 57 below it, so the mean is
 pulled down by the countries with the shortest lives.
@@ -191,6 +191,59 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 10000: a rule colored firebrick, with pattern dashed."*
 
 The table holds `gdp`, the plot's `x`, so the line is vertical.
+
+## A line at each group's statistic {#a-line-at-each-groups-statistic}
+
+How far is each flower from the mean of its species? Put a category on `x` and
+a number on `y`, and `rule * mean` draws the mean of each category as a short
+line across that category's slot, the stretch of the axis one category takes.
+Each line is as wide as a bar in that slot.
+Here the 150 iris flowers are points, spread sideways with `jitter` so that
+fewer of them overlap, and each species' mean petal length is a line over them:
+
+```{r}
+data(iris_flowers) + x(species) + y(petal_length) +
+  point * jitter + style(opacity = 0.5) +
+  rule * mean + style(color = "firebrick", size = 3) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Each flower, and the mean of each species")
+```
+
+*"Given the iris flowers: x is species, y is petal length, points derived by
+jitter, with opacity 0.5, and also rules derived by mean, colored firebrick,
+with size 3."*
+
+The means are 1.46, 4.26 and 5.55 centimeters, and each line crosses its own
+species' flowers. `median`, `sum`, `max`, `min` and `quantile` draw the same
+way. `count` does too, in a layer that names only the category, since it counts
+the rows and reads no number. With the category on `y` instead, each line is
+vertical, across its slot on the `y` axis.
+
+A `color()` split draws one line for each group, and every line spans the whole
+slot, across the other group's points as well. `dodge` sets them side by side,
+as it sets bars. `gm_eras` holds the 142 countries twice, in 1957 and in 2007,
+and its `era` column names the year:
+
+```{r}
+#| echo: false
+peek(gm_eras)
+```
+
+```{r}
+data(gm_eras) + x(continent) + y(life) + color(era) +
+  point * dodge + style(opacity = 0.5, size = 1.5) +
+  rule * mean * dodge + style(size = 3) +
+  x_label("Continent") + y_label("Life expectancy") +
+  title("Each continent's mean, in 1957 and in 2007")
+```
+
+*"Given the gapminder eras: x is continent, y is life, color by era, points
+derived by dodge, with opacity 0.5 and size 1.5, and also rules derived by mean
+and dodge, with size 3."*
+
+Each year's line is drawn across that year's countries, in the same half of the
+slot. Africa's mean rose from 41.3
+years in 1957 to 54.8 in 2007, and the Americas' from 56.0 to 73.6.
 
 ## A rug of ticks {#a-rug-of-ticks}
 
@@ -526,8 +579,8 @@ Wind comes from a compass direction, so its speed can be drawn on a circle, as
 a radar chart. A target speed on that chart is a threshold like any other. In
 polar one of the two axes is bent into a circle. The question is what shape the
 line takes then.
-The mark does one thing: it draws a line at one position and spans the whole of
-the other axis. In polar that is unchanged. A polar plot has two axes, the angle and the radius. A
+A threshold rule draws a line at one position and spans the whole of the other
+axis. In polar that is unchanged. A polar plot has two axes, the angle and the radius. A
 rule that spans the angle is a ring, and one that spans the radius is a spoke:
 a straight line from the center to the rim, the outer edge of the circle. The
 [Polar](../polar.qmd) chapter explains how the circle itself is built.
@@ -642,8 +695,7 @@ lower left. That eighth of the circle holds 60 of the 264 observations. So in
 ## Transforms it takes {#transforms-it-takes}
 
 A transform computes new values from the rows, and the mark draws those values
-instead of the rows. The table lists every transform by kind. A rule takes none
-of them, so each one is in the Refuses column:
+instead of the rows. The table lists every transform by kind:
 
 ```{r}
 #| echo: false
@@ -651,14 +703,17 @@ of them, so each one is in the Refuses column:
 mark_transforms("rule")
 ```
 
-A rule is placed by one column and spans the whole panel on the other axis. A
-transform needs a second
-position, to group by or to put its result on, and a rule reads only one. To
-draw a value computed from the rows, write a mark that takes the transform:
-`line * mean` joins the means of the groups. For a band between a low column
-and a high column you already have, write `ribbon * bounds` or `zone * bounds`.
-The [Line](line.qmd), [Ribbon](ribbon.qmd) and [Zone](zone.qmd) chapters draw
-them. The section [What it refuses](#what-it-refuses) shows `rule * mean` refused.
+A rule marks one value, so it takes the statistics that reduce each group to
+one value: `sum`, `mean`, `median`, `max`, `min`, `quantile` and `count`. The
+other transforms give no single value to mark. `bin` gives a count for each
+bin, `smooth` gives a value at every `x`, and a pair transform such as
+`confidence` gives a low and a high. For those, write a mark that takes the
+transform: `line * smooth` draws the curve, and `interval * confidence` the
+pair. For a band between a low column and a high column you already have,
+write `ribbon * bounds` or `zone * bounds`. The [Line](line.qmd),
+[Interval](interval.qmd), [Ribbon](ribbon.qmd) and [Zone](zone.qmd) chapters
+draw them. A rule takes one collision modifier, `dodge`, which sets the lines
+of a split side by side in each slot.
 
 ## What you can set {#what-you-can-set}
 
@@ -738,9 +793,9 @@ That refusal is why every rug in this chapter names its axis, `rule + x(gdp)`
 or `rule + y(life)`. A threshold with a table of its own needs no position. That
 table holds only one of the two columns, so the axis is taken from it.
 
-One layer that names both positions is refused too. A rule draws
-one line per row, placed by one column, so only one of the two columns could be
-drawn:
+A layer that names a continuous column on both positions is refused too. A
+rule draws one line per row, placed by one column, so only one of the two could
+be drawn:
 
 ```{r}
 #| error: true
@@ -751,18 +806,22 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 The message suggests two layers, one per axis. Add `style(reach = "edge")` to
 each, and they are the two rugs in the section [The other axis](#the-other-axis).
 
-A rule takes no transform either. A statistic such as `mean` summarizes one
-axis for each value of the other, and a rule reads only one position:
+The `iris_flowers` table is shown in the section [A line at a
+threshold](#a-line-at-a-threshold). A statistic needs a column of numbers to
+compute from. A rule layer that names only the category places each line by that category, so
+`mean` has no number to compute, and gog refuses the sentence:
 
 ```{r}
 #| error: true
-data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(life_bands) + rule * mean
+data(iris_flowers) + point + x(species) + y(petal_length) +
+  rule * mean + x(species)
 ```
 
-The message says to compute the value yourself and give the rule a table of the
-results, with one row per line. The section [A line at a
-threshold](#a-line-at-a-threshold) does this for each continent's mean.
+The message offers the same sentence with the number named on the layer as
+well: `rule * mean + x(species) + y(petal_length)`. Leaving out
+`+ x(species)` works as well, because the rule then reads both of the plot's
+positions, as in the section [A line at each group's
+statistic](#a-line-at-each-groups-statistic).
 
 A rule has no border either. A border is the outline of a filled shape, and a
 rule is drawn with a stroke, with no inside to outline:
@@ -794,13 +853,15 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## In short {#in-short}
 
-This chapter drew reference lines: a rule reads one position and draws a line
-there, across the whole panel. Its position is always a column, so three
-thresholds are three rows, and its column on `x` or on `y` decides whether the line is vertical or horizontal. `style(reach = "edge")` shortens each line to
-a tick, and one tick for each row is a rug. `"far_edge"` puts the rug on the
-opposite edge, so one axis can carry two rugs. Rules split by `color`, take a width
-or opacity from a column, and in `polar()` become rings and spokes. A rule takes
-no transform, so a mean you want to mark goes in a table of its own.
+This chapter drew reference lines: a threshold rule reads one position and
+draws a line there, across the whole panel. Its position is a column, so three
+thresholds are three rows, and its column on `x` or on `y` decides whether the
+line is vertical or horizontal. With `mean` or another statistic, gog computes
+the value a rule marks. When the other axis holds categories, each group's line
+spans only its slot.
+`style(reach = "edge")` shortens each line to a tick, and one tick for each row
+is a rug. Rules split by `color`, take a width or opacity from a column, and in
+`polar()` become rings and spokes.
 
 ## What comes next {#what-comes-next}
 

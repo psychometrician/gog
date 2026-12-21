@@ -137,6 +137,12 @@ function (a::Atom)(args...; kwargs...)
 end
 
 function Base.show(io::IO, a::Atom)
+    if a.kind === :block
+        atoms = a.fields[:atoms]
+        print(io, "<gog block of $(length(atoms)) atoms: $(join(block_shown.(atoms), ", ")). " *
+                  "Join it to a plot to draw it: data(df) + point + x(:a) + y(:b) + block>")
+        return
+    end
     field = get(a.fields, :field, nothing)
     print(io, field === nothing ? "<gog $(atom_name(a))>" : "<gog $(atom_name(a))($field)>")
 end
@@ -160,7 +166,15 @@ What `+` takes on the right:
 - a mark, or a mark joined to a transform with `*`, which starts a new layer;
 - a position, a channel, a space, `style()`, `theme()`, `palette()`, `order()`,
   a title or an axis label;
-- another `data()`, which gives its table to the mark written right after it.
+- another `data()`, which gives its table to the mark written right after it;
+- a block.
+
+Atoms joined with no table make a *block*: atoms kept together in a variable
+and added to any number of plots, such as one style for every figure of a
+report, `house = theme("bw") + palette("okabe")`. A block means the same in every
+plot it joins, so it holds the words about the whole plot, and layers that start
+with their own mark, as in `point * mean + color(:g)`. A channel or a `style()`
+before the block's first mark is refused, and so are `data()` and a facet.
 
 Where a channel is written decides what it belongs to. Written before the first
 mark, it belongs to the whole plot. Written after a mark, a channel such as
@@ -206,6 +220,10 @@ by_power = p + size(:hp)
 
 # One panel for each number of cylinders.
 panels = p | facet(:cylinders)
+
+# A block, written once and added to every figure.
+house = theme("bw") + palette("okabe")
+styled = p + color(:cylinders) + house
 ```
 """
 mutable struct Plot
@@ -602,7 +620,7 @@ end
 # wire (`layer.bin`, …), not the transform list — the transform list is names
 # only. Absent parameters attach nothing, so a bare `bar * bin` stays on Sturges'
 # rule, and a bare `line * smooth` on the engine's 100 places.
-const CARRIED = Set([:bin, :density, :contour, :smooth, :straight, :range, :confidence, :smooth_band, :straight_band, :deviation, :quantile, :jitter, :stack, :dodge, :cumulative, :bounds, :partition, :flow, :layout, :cluster])
+const CARRIED = Set([:bin, :density, :contour, :smooth, :straight, :range, :confidence, :smooth_band, :straight_band, :deviation, :standard_error, :quantile, :jitter, :stack, :dodge, :cumulative, :bounds, :partition, :flow, :layout, :cluster])
 
 function carry!(layer::Atom, transform::Atom)
     name = transform.fields[:transform]
@@ -644,9 +662,95 @@ Base.:*(left::Atom, right) = throw(GogError(
 # `+` — the sentence accumulates left to right
 # ---------------------------------------------------------------------------
 
-Base.:+(a::Atom, b::Atom) = throw(GogError(
-    "gog: these atoms have no plot to join — the sentence starts with the data: " *
-    "`data(df) + point + x(:a) + y(:b)`."))
+# ---------------------------------------------------------------------------
+# Blocks: atoms joined with no table
+# ---------------------------------------------------------------------------
+
+# **A block is atoms joined with no table, a value that joins any plot later**
+# (ruled 2026-12-21). `house = theme("bw") + palette("okabe")` is written once and
+# added to every figure of a report with `+ house`. A block means the same wherever
+# it is joined (Law 6), so it holds only what keeps its meaning in any position: the
+# words that describe the whole plot, and layers that start with their own mark,
+# whose channels and settings bind that mark wherever it lands. A channel, a
+# position or `style()` before the block's first mark is refused: joined after a
+# plot's marks it would bind the last of them, and before them, every mark. A table
+# and a facet stay out, since the first starts a plot and the second splits one.
+# Nothing reaches the engine: a block dissolves into the sentence it joins.
+const BLOCK_WHOLE_PLOT = (:theme, :palette, :title, :subtitle, :caption, :x_label,
+                          :y_label, :z_label, :color_label, :size_label, :shape_label,
+                          :pattern_label, :opacity_label, :coord_space, :coord_polar,
+                          :coord_nest, :coord_globe, :coord_network, :coord_map, :order,
+                          :brush, :card)
+const BLOCK_MARKS = (:mark, :layer)
+
+block_atoms(a::Atom) = a.kind === :block ? copy(a.fields[:atoms]) : Atom[a]
+
+function Base.:+(left::Atom, right::Atom)
+    atoms = vcat(block_atoms(left), block_atoms(right))
+    marked = false
+    for (i, a) in enumerate(atoms)
+        a.kind in (:facet, :facet_pair, :atom_then_facet) && throw(GogError(
+            "gog: a facet splits a whole plot, so it cannot be part of a block. Join " *
+            "the block to the plot, then facet it: `data(df) + point + house | facet(:g)`."))
+        if a.kind in BLOCK_MARKS
+            marked = true
+        elseif !marked && !(a.kind in BLOCK_WHOLE_PLOT)
+            throw(GogError(block_unanchored(a, atoms[i+1:end])))
+        end
+    end
+    Atom(:block, Dict{Symbol,Any}(:atoms => atoms))
+end
+
+Base.:+(left::Atom, right::Plot) = throw(GogError(
+    "gog: `data()` starts a plot, so it cannot be part of a block. A block joins a " *
+    "plot after its table: `data(df) + point + x(:a) + y(:b) + house`."))
+
+# An atom of a block as it is written: a mark as a word, a channel with its
+# column, and every other atom as a call.
+function block_shown(a::Atom)
+    a.kind in BLOCK_MARKS && return atom_shown(a)
+    a.kind === :style && return "style(…)"
+    a.kind === :transform && return atom_name(a)
+    field = get(a.fields, :field, nothing)
+    field isa Union{AbstractString,Symbol} ? "$(written_kind(a))(:$field)" : "$(written_kind(a))()"
+end
+
+# A channel or a setting with no mark before it in the block. The example starts
+# with the block's own mark when one follows, so it reads as the reader's block:
+# `line + color(:continent)`, not one about `point`.
+function block_unanchored(a::Atom, after::Vector{Atom} = Atom[])
+    written = block_shown(a)
+    marks = filter(b -> b.kind in BLOCK_MARKS, after)
+    lead = isempty(marks) ? "point" : atom_shown(first(marks))
+    example = a.kind !== :transform ? "$lead + $written" :
+              !isempty(marks) && first(marks).kind === :mark ? "$lead * $written" :
+              "point * $written"
+    "gog: `$written` comes before any mark in this block, so the block cannot say " *
+    "which marks it belongs to: joined after a plot's marks it would bind the last " *
+    "of them, and before them, every mark. Start the block with its mark, as in " *
+    "`$example`, or write `$written` into the plot itself."
+end
+
+# Joined to a plot, a block is its atoms written there, in order. A palette or a
+# legend's name at the head of the block, before its first mark, is the plot's
+# wherever the block lands: written after a mark it would choose that layer's
+# colors, and alone, the block has no mark for it to follow.
+function block_splice(plot::Plot, block::Atom)
+    head = true
+    for a in block.fields[:atoms]
+        a.kind in BLOCK_MARKS && (head = false)
+        if head && (a.kind === :palette || haskey(LEGEND_LABELS, a.kind))
+            held = plot.current_layer
+            plot = copy_plot(plot)
+            plot.current_layer = nothing
+            plot = plot + a
+            plot.current_layer = held
+        else
+            plot = plot + a
+        end
+    end
+    plot
+end
 
 function Base.:+(left::Plot, right::Plot)
     after_facet_free(left, right)
@@ -669,16 +773,18 @@ function Base.:+(left::Plot, right::Plot)
         marks = [layer["mark"] for layer in right.spec["layers"]]
         right.current_layer === nothing || push!(marks, right.current_layer["mark"])
         isempty(marks) && throw(GogError(
-            "gog: parentheses do not group the parts of a plot, so everything " *
+            "gog: parentheses that hold a `data()` do not group the parts of a plot, so everything " *
             "inside these would be dropped. Write them in sequence instead, each " *
             "after its own `+`, beginning with `+ data($nm)`. " *
-            "Parentheses compose whole plots, with `|` and `/`."))
+            "Parentheses compose whole plots, with `|` and `/`, and without a `data()` " *
+            "they group atoms into a block."))
         example = join(["+ data($nm) + $m" for m in marks], " ")
         throw(GogError(
-            "gog: parentheses do not group marks, so everything inside these would " *
+            "gog: parentheses that hold a `data()` do not group marks, so everything inside these would " *
             "be dropped. Write the marks in sequence instead, and repeat `data()` " *
             "before each one that reads that table: `$example`. " *
-            "Parentheses compose whole plots, with `|` and `/`."))
+            "Parentheses compose whole plots, with `|` and `/`, and without a `data()` " *
+            "they group atoms into a block."))
     end
 
     plot = copy_plot(left)
@@ -692,6 +798,7 @@ function Base.:+(left::Plot, right::Plot)
 end
 
 function Base.:+(left::Plot, right::Atom)
+    right.kind === :block && return block_splice(left, right)
     after_facet_free(left, right)
     plot = copy_plot(left)
     kind = right.kind
@@ -710,7 +817,7 @@ function Base.:+(left::Plot, right::Atom)
             "encodings" => deepcopy(right.fields[:encodings]),
             "transforms" => copy(right.fields[:transforms]),
             "data" => plot.pending_data)
-        for param in (:bin, :density, :contour, :smooth, :straight, :range, :confidence, :smooth_band, :straight_band, :deviation, :quantile, :jitter, :stack, :dodge, :cumulative, :bounds, :partition, :flow, :layout, :cluster, :box)
+        for param in (:bin, :density, :contour, :smooth, :straight, :range, :confidence, :smooth_band, :straight_band, :deviation, :standard_error, :quantile, :jitter, :stack, :dodge, :cumulative, :bounds, :partition, :flow, :layout, :cluster, :box)
             haskey(right.fields, param) &&
                 (layer[String(param)] = deepcopy(right.fields[param]))
         end
@@ -808,7 +915,7 @@ function Base.:+(left::Plot, right::Atom)
         # (spec §7).
         haskey(plot.spec, "theme") || (plot.spec["theme"] = Dict{String,Any}())
         keys = (:preset, :grid, :ratio, :tick_angle, :font_size, :background, :strip, :strip_text, :frame, :axis_label,
-                :legend, :sketch, :width, :height, :gap)
+                :legend, :sketch, :width, :height, :panel_width, :panel_height, :gap)
         theme_free(plot.spec["theme"], right.fields, keys, "plot")
         for key in keys
             value = right.fields[key]
@@ -1310,7 +1417,7 @@ page_facet_refusal(operator::AbstractString) = throw(GogError(
 # is what puts the refusal on the line that wrote it.
 const PANEL_THEME = (:preset, :grid, :ratio, :tick_angle, :font_size,
                      :background, :strip, :strip_text, :frame, :axis_label,
-                     :legend, :sketch)
+                     :legend, :sketch, :panel_width, :panel_height)
 
 # How an atom is named in a message: a mark and a transform are bare words
 # (`point`, `mean`), and every other atom is a call (`color()`). Every atom was
@@ -1351,6 +1458,10 @@ Base.:+(left::Arrangement, right::Plot) = throw(GogError(
 # a whole is real and not built — designed, and deliberately not implemented
 # yet.
 function Base.:+(left::Arrangement, right::Atom)
+    right.kind === :block && throw(GogError(
+        "gog: a block holds atoms for one plot, and the left side is an arrangement " *
+        "of them. Join it to each plot it describes, before composing: " *
+        "`(plot + house) | (other_plot + house)`."))
     right.kind === :theme || throw(GogError(
         "gog: `$(atom_shown(right))` belongs to a plot, and the left side is an " *
         "arrangement of them. Write it into the plot it describes, before composing: " *

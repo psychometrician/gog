@@ -50,7 +50,7 @@ fn reads_pairs(layer: &Layer) -> bool {
     layer.mark == Mark::Ribbon
         || (matches!(layer.mark, Mark::Line | Mark::Step)
             && layer.transforms.iter().any(|t| matches!(t,
-                Transform::Range | Transform::Confidence | Transform::Deviation
+                Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
                 | Transform::SmoothBand | Transform::StraightBand | Transform::Bounds)))
 }
 

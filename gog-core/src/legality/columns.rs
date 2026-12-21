@@ -253,7 +253,7 @@ pub fn written_column(spec: &PlotSpec, layer: &Layer, field: &str) -> Option<Var
         return Some(VarType::Continuous);
     }
     if field == crate::transform::SPAN_CENTER
-        && ts.iter().any(|t| matches!(t, Transform::Confidence | Transform::Deviation | Transform::SmoothBand | Transform::StraightBand))
+        && ts.iter().any(|t| matches!(t, Transform::Confidence | Transform::Deviation | Transform::StandardError | Transform::SmoothBand | Transform::StraightBand))
     {
         return Some(VarType::Continuous);
     }
@@ -411,7 +411,7 @@ pub(super) fn rows_lack_column(
         // interval per place of the fit, a low and a high row each (found by the
         // 0.6.3 test round, A41).
         let pair = ts.iter().find(|t| matches!(t,
-            Transform::Range | Transform::Confidence | Transform::Deviation
+            Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
                 | Transform::SmoothBand | Transform::StraightBand));
         // Only a whisker holds two values. A `line` or a `step` over the same pair
         // draws the two boundaries, and each boundary's row holds one value, so a
@@ -479,7 +479,7 @@ pub(super) fn rows_lack_column(
         ts if ts.iter().any(|t| crate::transform::is_fitted(t)) =>
             Some("the points of the curve it fits".to_string()),
         ts if ts.iter().any(|t| matches!(t, Transform::Range | Transform::Confidence
-            | Transform::Deviation)) => Some(match &each {
+            | Transform::Deviation | Transform::StandardError)) => Some(match &each {
                 Some(each) => format!("a low and a high value for each {each}"),
                 None => "one low and one high value".to_string(),
             }),
@@ -535,7 +535,7 @@ pub(super) fn rows_lack_column(
 /// and keep them.
 fn replaces_rows(t: &Transform) -> bool {
     crate::transform::is_value_statistic(t)
-        || matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation
+        || matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
             | Transform::SmoothBand | Transform::StraightBand)
 }
 

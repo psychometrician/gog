@@ -41,19 +41,20 @@ mark * transform
 | [`range`](summaries.qmd#range-a-lowhigh-pair) | 집단마다 `y`의 범위를 짝으로 구합니다. 집단 전체의 범위나, 직접 정한 두 분위수(quantile) 사이의 범위입니다 |
 | [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean) | 집단마다 평균의 신뢰구간(confidence interval)을 낮은 값, 높은 값, 가운데 값으로 구합니다 |
 | [`deviation`](summaries.qmd#deviation-the-spread-of-the-data) | 집단마다 `y`가 퍼진 정도를 평균 ± 표준편차(standard deviation)로 구합니다 |
+| [`standard_error`](summaries.qmd#standard_error-the-standard-error-of-the-mean) | 집단마다 평균을 얼마나 정확하게 추정했는지를 평균 ± 표준오차(standard error)로 나타냅니다 |
 | [`smooth_band`](summaries.qmd#smooth_band-the-band-around-the-curve) | `smooth`가 구한 곡선의 신뢰구간 band를, 곡선을 따라 낮은 값, 높은 값, 가운데 값으로 구합니다 |
 | [`straight_band`](summaries.qmd#straight_band-the-band-around-the-line) | `straight` 변환이 구한 직선의 신뢰구간 band를, 직선을 따라 낮은 값, 높은 값, 가운데 값으로 구합니다 |
 
-표 가운데에 있는 여섯 변환 `sum`, `mean`, `median`, `max`, `min`, `quantile`을 **요약 변환**(aggregation family)이라고 합니다. 여섯 변환은 모두 같은 방식으로 계산합니다. x 값이 같은 행끼리 묶고, 그렇게 묶은 집단마다 y를 값 하나로 줄입니다. SQL의 `GROUP BY`, dplyr의 `summarize()`, 스프레드시트의 pivot table이 하는 일과 같습니다. `range`, `confidence`, `deviation`도 행을 같은 방식으로 묶지만, 낮은 값과 높은 값 두 개를 계산합니다. 이 두 값은 [`interval`](marks/interval.qmd)이 잇는 끝값(extents)입니다. `smooth_band`와 `straight_band`는 같은 짝을 적합 곡선과 적합 직선을 따라 계산합니다. 이 다섯 변환과, 데이터에 이미 있는 낮은 값과 높은 값을 읽는 `bounds`를 **짝 변환**(pair transform)이라고 합니다.
+표 가운데에 있는 여섯 변환 `sum`, `mean`, `median`, `max`, `min`, `quantile`을 **요약 변환**(aggregation family)이라고 합니다. 여섯 변환은 모두 같은 방식으로 계산합니다. x 값이 같은 행끼리 묶고, 그렇게 묶은 집단마다 y를 값 하나로 줄입니다. SQL의 `GROUP BY`, dplyr의 `summarize()`, 스프레드시트의 pivot table이 하는 일과 같습니다. `range`, `confidence`, `deviation`, `standard_error`도 행을 같은 방식으로 묶지만, 낮은 값과 높은 값 두 개를 계산합니다. 이 두 값은 [`interval`](marks/interval.qmd)이 잇는 끝값(extents)입니다. `smooth_band`와 `straight_band`는 같은 짝을 적합 곡선과 적합 직선을 따라 계산합니다. 일곱째 변환인 `bounds`는 데이터에 이미 있는 낮은 값과 높은 값을 읽습니다. 이 일곱 변환을 **짝 변환**(pair transform)이라고 합니다.
 
 변환 가운데에는 계산한 값을 데이터에 없던 새로운 열에 적는 것도 있습니다. `count`나 `name` 같은 열입니다. 문장에 이 열의 이름을 적을 수 있으며, 어떤 열이 있는지는 [변환이 만드는 열](#columns-a-transform-writes) 부분에 모두 정리해 두었습니다.
 
 ## 변수가 하나일까요, 둘일까요? {#one-variable-or-two}
 
-무엇을 계산하는지에 따라 변환을 나누는 것 말고도 쓸모 있는 분류 방법이 있습니다. 어휘(kernel)에 있는 변환 29개 가운데 17개는 열을 몇 개 읽는지에 따라서도 두 무리로 나뉘며, 열을 하나 읽는지 둘 읽는지에 따라 `y()`를 적을지 말지가 정해집니다.
+무엇을 계산하는지에 따라 변환을 나누는 것 말고도 쓸모 있는 분류 방법이 있습니다. 어휘(kernel)에 있는 변환 30개 가운데 18개는 열을 몇 개 읽는지에 따라서도 두 무리로 나뉘며, 열을 하나 읽는지 둘 읽는지에 따라 `y()`를 적을지 말지가 정해집니다.
 
 - **세는 변환**(counting transform)은 열 하나에서 행이 어디에 몇 개 있는지를 세어 측정값을 직접 만듭니다. `bin`, `count`, `density`, 그리고 다른 변환 없이 혼자 쓴 `proportion`입니다.
-- **읽는 변환**(reading transform)은 여러분이 적은 다른 열, 대개 `y`에 적은 열에서 측정값을 읽습니다. `smooth`, `straight`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `smooth_band`, `straight_band`입니다.
+- **읽는 변환**(reading transform)은 여러분이 적은 다른 열, 대개 `y`에 적은 열에서 측정값을 읽습니다. `smooth`, `straight`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `standard_error`, `smooth_band`, `straight_band`입니다.
 
 나머지 12개는 세는 변환에도 읽는 변환에도 들지 않습니다.
 
@@ -94,7 +95,7 @@ data(gapminder_2007) + bar * count + x(continent) + y(life)
 data(gapminder_2007) + bar * mean + x(continent)
 ```
 
-거부 메시지에는 `y(<column>)`를 더하라는 안내가 나오고, 행을 세려던 것이라면 `bar * count`를 쓰라는 안내도 나옵니다. `range`, `confidence`, `deviation`, `smooth_band`, `straight_band`의 다섯 변환은 다른 읽는 변환처럼 `y`를 읽지만, 값을 둘 이상 계산합니다. `range`는 낮은 값과 높은 값을, 나머지 네 변환은 낮은 값, 높은 값, 가운데 값을 계산합니다.
+거부 메시지에는 `y(<column>)`를 더하라는 안내가 나오고, 행을 세려던 것이라면 `bar * count`를 쓰라는 안내도 나옵니다. `range`, `confidence`, `deviation`, `standard_error`, `smooth_band`, `straight_band`의 여섯 변환은 다른 읽는 변환처럼 `y`를 읽지만, 값을 둘 이상 계산합니다. `range`는 낮은 값과 높은 값을, 나머지 다섯 변환은 낮은 값, 높은 값, 가운데 값을 계산합니다.
 
 세는 변환을 쓴 문장과 읽는 변환을 쓴 문장을 하나씩 나란히 놓으면, 두 문장은 `y()` 하나만 다릅니다. `count` 문장에는 `continent`만 적으며, y 열은 `count`가 직접 만듭니다. `mean` 문장에는 평균을 구할 열을 `y(life)`로 적어야 합니다.
 
@@ -113,7 +114,7 @@ data(gapminder_2007) + bar * mean + x(continent)
 
 세는 변환과 읽는 변환은 모두 데이터의 행을 요약한 값으로 바꿉니다. 이 책에서는 이렇게 행을 요약하는 변환을 통계값(statistic)을 계산하는 변환이라고 부릅니다. 행을 집단(group)으로 나누는 채널(channel)인 `color`, `group`, `pattern`, `shape`에 열을 연결하면, 통계값을 계산하는 변환은 집단마다 따로 계산합니다. `bar * bin + color(species)`라고 쓰면 종(species)마다 histogram이 하나씩 그려지며, 종으로 나눈 것을 버리고 막대 하나로 합쳐 그리지 않습니다([겹쳐 그린 histogram](marks/bar.qmd#overlaid-histograms) 참고). 같은 규칙에 따라 density 곡선이나 밀도의 등고선과 칠한 부분, 개수, 평균도 집단마다 하나씩 구합니다. 변환이 계산한 행에는 그 행이 나온 집단이 그대로 남아 있습니다. 마크는 집단마다 다른 색으로 그려지고, 범례(legend)에도 같은 집단이 나옵니다.
 
-이 장의 나머지 부분에서는 그래프 전체의 배치를 계산하는 네 변환과 `floor`를 다룹니다. 마지막으로 변환 뒤에 다른 변환을 이어 쓰는 방법을 설명하고, 변환이 만드는 열을 정리합니다. 이 열의 이름은 문장에 적을 수 있습니다. 이 마지막 두 부분에는 이어지는 세 장에서 배울 변환이 나오므로, 변환이 처음이라면 그 세 장을 읽은 뒤에 읽어도 좋습니다. 이어지는 세 장에서는 변환마다 한 부분씩 따로 두어, 그래프와 함께 하나씩 설명합니다. [개수 세기와 밀도](counting.qmd) 장에서는 세는 변환인 `bin`, `count`, `proportion`, `density`를 다루고, 이어서 행마다 들어 있는 값의 등고선을 긋는 `contour`를 설명합니다. [적합선과 요약](summaries.qmd) 장에서는 읽는 변환인 `smooth`와 `straight`, 여섯 요약 변환, 그리고 `range`, `confidence`, `deviation`을 다룹니다. 세는 변환에도 읽는 변환에도 들지 않는 `bounds`와 `cumulative`도 이 장에서 다룹니다. [겹치는 마크](overlap.qmd) 장에서는 서로 겹쳐 그려질 마크를 옮기는 네 변환을 다룹니다.
+이 장의 나머지 부분에서는 그래프 전체의 배치를 계산하는 네 변환과 `floor`를 다룹니다. 마지막으로 변환 뒤에 다른 변환을 이어 쓰는 방법을 설명하고, 변환이 만드는 열을 정리합니다. 이 열의 이름은 문장에 적을 수 있습니다. 이 마지막 두 부분에는 이어지는 세 장에서 배울 변환이 나오므로, 변환이 처음이라면 그 세 장을 읽은 뒤에 읽어도 좋습니다. 이어지는 세 장에서는 변환마다 한 부분씩 따로 두어, 그래프와 함께 하나씩 설명합니다. [개수 세기와 밀도](counting.qmd) 장에서는 세는 변환인 `bin`, `count`, `proportion`, `density`를 다루고, 이어서 행마다 들어 있는 값의 등고선을 긋는 `contour`를 설명합니다. [적합선과 요약](summaries.qmd) 장에서는 읽는 변환인 `smooth`와 `straight`, 두 변환이 구한 곡선과 직선을 둘러싼 band, 여섯 요약 변환, 그리고 `range`, `confidence`, `deviation`, `standard_error`를 다룹니다. 세는 변환에도 읽는 변환에도 들지 않는 `bounds`와 `cumulative`도 이 장에서 다룹니다. [겹치는 마크](overlap.qmd) 장에서는 서로 겹쳐 그려질 마크를 옮기는 네 변환을 다룹니다.
 
 ## `partition`: 부분 안에 다시 부분이 있는 전체 {#partition-a-whole-among-nested-parts}
 
@@ -278,7 +279,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude, limits = c(0, 2600)) +
 |---|---|---|---|---|
 | `bin` | 예 | 예, 다른 변환이 채우지 않을 때 | | |
 | `density`, [`smooth`](summaries.qmd#smooth-loess-trend-line), [`straight`](summaries.qmd#straight-the-least-squares-line)와 그 band, `partition`, `zone`에 쓴 `bounds` | 예 | 예 | | |
-| `count`, 요약 변환 [여섯 개](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile), [`range`](summaries.qmd#range-a-lowhigh-pair), [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](summaries.qmd#deviation-the-spread-of-the-data), 다른 마크에 쓴 `bounds` | | 예 | | |
+| `count`, 요약 변환 [여섯 개](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile), [`range`](summaries.qmd#range-a-lowhigh-pair), [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](summaries.qmd#deviation-the-spread-of-the-data), [`standard_error`](summaries.qmd#standard_error-the-standard-error-of-the-mean), 다른 마크에 쓴 `bounds` | | 예 | | |
 | `proportion`, [`cumulative`](summaries.qmd#cumulative-the-running-total), `stack(share = TRUE)`, `bin` 뒤에 쓴 `density` | | | 예 | |
 | [`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top), [`stack`](overlap.qmd#stack-piled-up-not-side-by-side), [`jitter`](overlap.qmd#jitter-spread-sideways-along-the-category) | | | | 예 |
 | `flow`, `layout`, `cluster` | 예 | 예 | 예 | 예 |

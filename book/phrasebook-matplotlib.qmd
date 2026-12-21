@@ -122,6 +122,7 @@ the sentence that changes.
 | `ax.errorbar(x, means, yerr=errors, fmt="o", capsize=3)`, a dot at each mean with caps on its bar | `data(df) + interval * confidence + x(col.continent) + y(col.life)`: `confidence` computes each continent's mean and its 95% confidence interval, and draws a dot at the mean. For ends you computed yourself, write `interval * bounds(col.low, col.high)` |
 | `ax.stem(x, y)` | `point + interval * bounds(col.zero, col.y) + style(caps=False) + x(col.x) + y(col.y)`, over a table with a column of zeros added in pandas: a line from zero up to each value, with a dot at its end. matplotlib also draws a baseline at 0, which `data({"y": [0]}, name="base") + rule + y(col.y)` adds |
 | `ax.axhline(70)` | `data(df) + point + x(col.gdp) + y(col.life) + data({"life": [70]}, name="goal") + rule`. A rule is drawn from a table, so a one-row table holds its value ([A small table inside the sentence](bindings/python.qmd#a-small-table-inside-the-sentence)). Two rows draw two rules |
+| `ax.axhline(df["life"].mean())` | `data(df) + point + x(col.gdp) + y(col.life) + rule * mean + y(col.life)`: gog computes the mean of all the rows. The table holds both `gdp` and `life`, so `y(col.life)` on the rule's own layer says which column's mean the rule draws ([A line at a threshold](marks/rule.qmd#a-line-at-a-threshold)) |
 | `ax.axvline(20000)` | `data(df) + point + x(col.gdp) + y(col.life) + data({"gdp": [20000]}, name="cut") + rule`. The one-row table names `gdp`, the column on `x`, so the rule is vertical |
 | `ax.vlines(x, ymin, ymax)`; `ax.hlines(y, xmin, xmax)` | `interval * bounds(col.ymin, col.ymax) + x(col.x)`; `interval * bounds(col.xmin, col.xmax) + y(col.y)`, one line for each row, from one column to the other. `style(caps=False)` leaves out the short lines at the ends |
 | `ax.axhspan(60, 70)` | `data(df) + x(col.gdp) + y(col.life) + data({"low": [60], "high": [70]}, name="band") + zone * bounds(col.low, col.high) + point`. The band is written before `point`, so it is drawn behind the points |
@@ -186,7 +187,7 @@ part of the sentence that changes.
 | `style="continent"` on points | `data(df) + point + x(col.gdp) + y(col.life) + shape(col.continent)` |
 | `sns.lineplot(gm, x="year", y="life")` | `data(gm) + x(col.year) + y(col.life) + ribbon * confidence + line * mean`. With several rows at one `x`, `lineplot()` draws their mean and a 95% confidence band by default. In gog each is a word: `line * mean` draws the mean and `ribbon * confidence` draws the band. The two bands are computed differently, as the section [Ten differences to expect](#differences-to-expect) explains |
 | `hue="continent"` in `lineplot()` | `data(gm) + x(col.year) + y(col.life) + color(col.continent) + ribbon * confidence + line * mean` |
-| `errorbar="sd"`; `errorbar=("pi", 50)`; `errorbar=None` | `data(gm) + x(col.year) + y(col.life) + ribbon * deviation + line * mean`; `ribbon * range(0.25, 0.75)` in place of `ribbon * deviation`; and no `ribbon` layer at all |
+| `errorbar="sd"`; `errorbar="se"`; `errorbar=("pi", 50)`; `errorbar=None` | `data(gm) + x(col.year) + y(col.life) + ribbon * deviation + line * mean`; `ribbon * standard_error` in place of `ribbon * deviation`; `ribbon * range(0.25, 0.75)` in place of `ribbon * deviation`; and no `ribbon` layer at all |
 | `units="country", estimator=None` in `lineplot()` | `data(gm) + line + x(col.year) + y(col.life) + group(col.country)`: one line for each country, with no mean |
 | `style="continent"` on lines | `data(gm) + x(col.year) + y(col.life) + line * mean + pattern(col.continent)` |
 | `sns.relplot(..., col="continent", col_wrap=3)` | `data(df) + point + x(col.gdp) + y(col.life) | facet(col.continent, wrap=3)` |
@@ -260,6 +261,7 @@ In gog the same parts are joined by `*` into a compound mark, in the same order.
 | `.add(so.Bar(), so.Count())` | `data(df) + bar * count + x(col.continent)` |
 | `.add(so.Area(), so.KDE())`; `.add(so.Line(), so.KDE())` | `data(df) + area * density + x(col.life)`; `line * density` |
 | `.add(so.Line(), so.PolyFit(order=1))` | `data(df) + x(col.gdp) + y(col.life) + point + line * straight`. `so.PolyFit()` fits a curve of degree 2 by default, and gog has no word for that fit: compute it in Python and draw it with `line` |
+| `.add(so.Dash(), so.Agg())` | `data(df) + x(col.continent) + y(col.life) + rule * mean`: a short line across each continent's slot at its mean. `so.Dash()` with no statistic is `rule + x(col.continent) + y(col.life)`, a short line for each row ([A line at each group's statistic](marks/rule.qmd#a-line-at-each-groups-statistic)) |
 | `.add(so.Dot(), so.Jitter())` | `data(df) + point * jitter + x(col.continent) + y(col.life)` |
 | `.add(so.Bar(), so.Agg("sum"), so.Dodge())` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived)` |
 | `.add(so.Area(), so.Agg("sum"), so.Stack())` | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)` |
@@ -330,7 +332,10 @@ Most of the rows above follow from ten differences in how gog works.
   do not: Oceania has two countries, at 80.2 and 81.2 years. seaborn's interval
   runs from 80.2 to 81.2, the two values themselves. gog's runs from 74.2 to
   87.3, because two rows say little about a mean
-  ([`confidence`](summaries.qmd#confidence-the-interval-of-the-mean)).
+  ([`confidence`](summaries.qmd#confidence-the-interval-of-the-mean)). gog
+  also names the statistic in a caption under the plot, such as *95%
+  confidence interval of the mean*, which seaborn does not write
+  ([The caption names the statistic](marks/interval.qmd#the-caption-names-the-statistic)).
 - **Groups overlap by default.** seaborn sets the groups side by side on bars,
   boxes and violins by default, and pandas stacks areas. gog draws the groups over one another until you write `dodge` or
   `stack` ([Overlapping marks](overlap.qmd)).

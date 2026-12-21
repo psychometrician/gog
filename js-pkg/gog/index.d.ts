@@ -240,12 +240,20 @@ export declare class Plot {
  * before it. A second `data()`
  * gives its table to the mark written directly after it.
  *
+ * An array of words is a block: words kept together in a variable and given
+ * to any number of plots, such as one style for every figure of a report,
+ * `const house = [theme("bw"), palette("okabe")]`. A block means the same in
+ * every plot it joins, so it holds the words about the whole plot, and layers
+ * that start with their own mark, as in `[layer(point, mean), color(col.g)]`. A
+ * channel or a `style()` before the block's first mark is refused, and so are
+ * `data()` and a facet.
+ *
  * A word gog has no meaning for is refused with a `GogError` that says what to
  * write instead. Nothing you write is accepted and then ignored.
  *
- * @param {...Atom} items The words of the sentence, starting with
+ * @param {...(Atom|Atom[])} items The words of the sentence, starting with
  *   `data()`. A bare mark or transform, such as `point`, is written without
- *   parentheses.
+ *   parentheses. An array of words after the table is a block.
  * @returns {Plot} The finished sentence. Draw it with `render_svg()`, or save
  *   it with `save_svg()` or `save_png()`.
  *
@@ -263,8 +271,13 @@ export declare class Plot {
  * // written after `point`, so it colors the points and not the line.
  * const q = plot(data(cars), x(col.wt), y(col.mpg),
  *   line, point, color(col.cylinders));
+ *
+ * // A block, written once and given to every figure.
+ * const house = [theme("bw"), palette("okabe")];
+ * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
+ *   color(col.cylinders), house);
  */
-export declare function plot(...items: Atom[]): Plot;
+export declare function plot(...items: (Atom | readonly Atom[])[]): Plot;
 
 /**
  * Join a mark to its transforms: one layer, such as bars of counts.
@@ -1234,8 +1247,11 @@ export declare const path: Atom;
  * its values usually come from a small table of their own, written with a
  * second `data()`. With `style({ reach: "edge" })` each rule is a short tick at
  * the start of the axis instead: a rug. `style({ reach: "far_edge" })` puts the
- * rug at the end of the axis, along the top or up the right. A rule takes no
- * transform.
+ * rug at the end of the axis, along the top or up the right. Joined to a
+ * statistic that gives one value (`mean`, `median`, `sum`, `max`, `min`,
+ * `quantile` or `count`), it marks that value for each group: beside a
+ * category, as a short line across the category's slot, and with one number
+ * alone, as one line across the panel.
  *
  * Write `rule` bare, without parentheses. Calling it, as `rule()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -1252,6 +1268,14 @@ export declare const path: Atom;
  * // The points, and a line across the panel at 20 miles per gallon.
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   data(threshold), rule);
+ *
+ * // The points of each dose, and a short line at each dose's mean.
+ * const trial = {
+ *   dose: ["low", "low", "low", "high", "high", "high"],
+ *   growth: [4.2, 5.0, 4.6, 7.1, 6.5, 6.9],
+ * };
+ * const s = plot(data(trial), x(col.dose), y(col.growth), point,
+ *   layer(rule, mean));
  */
 export declare const rule: Atom;
 
@@ -2334,6 +2358,54 @@ export declare const deviation: Atom & {
     /**
      * How many standard deviations reach each side of the mean, one positive
      * number: `deviation(2)`. 1 unless given.
+     */
+    multiplier?: number;
+  }): Atom;
+};
+
+/**
+ * A transform: the mean of each group, plus and minus a number of standard
+ * errors of the mean.
+ *
+ * A transform replaces the rows with a summary of them, and the mark then draws
+ * that summary. Join it to a mark with `layer()`: `layer(bar, count)` draws
+ * bars whose heights are counts. A transform computes the same numbers on every
+ * mark that accepts it. Change the mark, and the same numbers draw as a line,
+ * an area or a step.
+ *
+ * The standard error is the group's standard deviation divided by the square
+ * root of its number of rows, so it says how well the mean is known.
+ * `confidence` multiplies the same standard error by Student's t, so a 95%
+ * confidence interval is about twice as long. A standard error a model
+ * computed is drawn from two columns with `bounds()`. Write it bare for one
+ * standard error, or call it to choose.
+ *
+ * @param {number} [multiplier] How many standard errors reach each side of the
+ *   mean, one positive number: `standard_error(2)`. 1 unless given.
+ * @returns {Atom} The transform, with its multiplier.
+ *
+ * @example
+ * const flowers = {
+ *   species: ["setosa", "setosa", "setosa", "setosa", "versicolor",
+ *             "versicolor", "versicolor", "versicolor", "virginica",
+ *             "virginica", "virginica", "virginica"],
+ *   petal_length: [1.4, 1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 4, 6, 5.1, 5.9, 5.6],
+ * };
+ *
+ * // The mean of each species, plus and minus one standard error.
+ * const p = plot(data(flowers), layer(interval, standard_error), x(col.species),
+ *   y(col.petal_length));
+ *
+ * // Two standard errors.
+ * const q = plot(data(flowers), layer(interval, standard_error(2)),
+ *   x(col.species), y(col.petal_length));
+ */
+export declare const standard_error: Atom & {
+  (multiplier?: number): Atom;
+  (options: {
+    /**
+     * How many standard errors reach each side of the mean, one positive
+     * number: `standard_error(2)`. 1 unless given.
      */
     multiplier?: number;
   }): Atom;
@@ -5930,6 +6002,14 @@ export declare function style(props: {
  *   whatever room the plot was given.
  * @param {number} [options.height] How many pixels high the plot is, at least
  *   40; 600 unless given. Composed, it is the height of the plot's cell.
+ * @param {number} [options.panel_width] How many pixels wide each panel is, at
+ *   least 20. The image grows or shrinks around the panels to fit, so two plots
+ *   with different legends or tick labels draw panels of one size, and each
+ *   panel of a faceted plot is this size. Refused beside `width`, since a plot
+ *   states the panel's size or the image's along each side. With `ratio`, one
+ *   panel size gives the other.
+ * @param {number} [options.panel_height] How many pixels high each panel is, at
+ *   least 20. Refused beside `height`, as `panel_width` is beside `width`.
  * @param {number} [options.gap] How many pixels apart an arrangement's plots
  *   are, 0 or more; 20 unless given. An arrangement's own setting: write it
  *   among the plots of `beside()` or `below()`. A single plot refuses it.
@@ -5948,6 +6028,10 @@ export declare function style(props: {
  * // A smaller picture.
  * const q = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme({ width: 400, height: 300 }));
+ *
+ * // A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+ * const t = plot(data(cars), point, x(col.wt), y(col.mpg),
+ *   theme({ panel_width: 300, panel_height: 200 }));
  *
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
@@ -6036,6 +6120,19 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
    */
   height?: number;
   /**
+   * How many pixels wide each panel is, at least 20. The image grows or shrinks
+   * around the panels to fit, so two plots with different legends or tick
+   * labels draw panels of one size, and each panel of a faceted plot is this
+   * size. Refused beside `width`, since a plot states the panel's size or the
+   * image's along each side. With `ratio`, one panel size gives the other.
+   */
+  panel_width?: number;
+  /**
+   * How many pixels high each panel is, at least 20. Refused beside `height`,
+   * as `panel_width` is beside `width`.
+   */
+  panel_height?: number;
+  /**
    * How many pixels apart an arrangement's plots are, 0 or more; 20 unless
    * given. An arrangement's own setting: write it among the plots of `beside()`
    * or `below()`. A single plot refuses it.
@@ -6112,6 +6209,14 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  *   whatever room the plot was given.
  * @param {number} [options.height] How many pixels high the plot is, at least
  *   40; 600 unless given. Composed, it is the height of the plot's cell.
+ * @param {number} [options.panel_width] How many pixels wide each panel is, at
+ *   least 20. The image grows or shrinks around the panels to fit, so two plots
+ *   with different legends or tick labels draw panels of one size, and each
+ *   panel of a faceted plot is this size. Refused beside `width`, since a plot
+ *   states the panel's size or the image's along each side. With `ratio`, one
+ *   panel size gives the other.
+ * @param {number} [options.panel_height] How many pixels high each panel is, at
+ *   least 20. Refused beside `height`, as `panel_width` is beside `width`.
  * @param {number} [options.gap] How many pixels apart an arrangement's plots
  *   are, 0 or more; 20 unless given. An arrangement's own setting: write it
  *   among the plots of `beside()` or `below()`. A single plot refuses it.
@@ -6130,6 +6235,10 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  * // A smaller picture.
  * const q = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme({ width: 400, height: 300 }));
+ *
+ * // A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+ * const t = plot(data(cars), point, x(col.wt), y(col.mpg),
+ *   theme({ panel_width: 300, panel_height: 200 }));
  *
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
@@ -6225,6 +6334,19 @@ export declare function theme(options: {
    * it is the height of the plot's cell.
    */
   height?: number;
+  /**
+   * How many pixels wide each panel is, at least 20. The image grows or shrinks
+   * around the panels to fit, so two plots with different legends or tick
+   * labels draw panels of one size, and each panel of a faceted plot is this
+   * size. Refused beside `width`, since a plot states the panel's size or the
+   * image's along each side. With `ratio`, one panel size gives the other.
+   */
+  panel_width?: number;
+  /**
+   * How many pixels high each panel is, at least 20. Refused beside `height`,
+   * as `panel_width` is beside `width`.
+   */
+  panel_height?: number;
   /**
    * How many pixels apart an arrangement's plots are, 0 or more; 20 unless
    * given. An arrangement's own setting: write it among the plots of `beside()`
@@ -6380,7 +6502,15 @@ export declare function subtitle(value: string): Atom;
  * It is lined up with the left side of the panel: the source of the numbers, as
  * a printed figure carries one.
  *
- * @param {string} value The caption.
+ * A whisker or a band looks the same whether it shows a confidence interval, a
+ * standard deviation or a standard error. So when a plot has no caption and
+ * draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+ * `straight_band`, or `range` between two percentiles, gog writes a caption
+ * that says what the interval measures, such as "95% confidence interval of
+ * the mean". A caption you write replaces it, and `caption(false)` leaves the
+ * plot with no caption.
+ *
+ * @param {string | false} value The caption, or `false` for no caption.
  * @returns {Atom} The text, to write into `plot()`.
  *
  * @example
@@ -6392,8 +6522,16 @@ export declare function subtitle(value: string): Atom;
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   title("Heavier cars go fewer miles on a gallon"),
  *   caption("Source: Motor Trend, 1974"));
+ *
+ * // No caption, where gog would write one naming the standard error.
+ * const flowers = {
+ *   species: ["setosa", "setosa", "setosa", "virginica", "virginica", "virginica"],
+ *   petal_length: [1.4, 1.3, 1.5, 6.0, 5.1, 5.9],
+ * };
+ * const q = plot(data(flowers), layer(interval, standard_error),
+ *   x(col.species), y(col.petal_length), caption(false));
  */
-export declare function caption(value: string): Atom;
+export declare function caption(value: string | false): Atom;
 
 /**
  * Set the name of the x axis.

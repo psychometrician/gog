@@ -51,9 +51,9 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | Confidence band (미리 계산한 값) | `ribbon * bounds(lower, upper) + x(a)`. 데이터의 두 열에 이미 든 두 끝으로 그립니다. 추정값 ± 1.96 × 표준오차가 그런 예입니다. |
 | Unfilled (dashed) error band | `line * bounds(lower, upper) + x(a) + style(pattern = "dashed")`. 위아래 경계를 선 두 개로 긋고, 그 사이는 칠하지 않습니다. |
 | Min–max envelope (선 두 개로) | `line * range + x(a) + y(b)`. `ribbon * range`에서 안을 칠하지 않은 것입니다. |
-| Error bar | `interval * confidence(0.95) + x(category) + y(measure)`. 범주마다 whisker를 하나씩 긋고, 범주의 평균에 점을 찍습니다. whisker가 무엇을 나타낼지는 변환으로 정합니다. `confidence`는 신뢰구간을, `deviation`은 평균 ± 표준편차를, `range`는 가장 작은 값과 가장 큰 값을, `bounds(lower, upper)`는 여러분이 직접 계산한 두 끝을 그립니다([범위를 잇는 선(interval)](marks/interval.qmd)). |
-| Pointrange | 위의 오차 막대(error bar)와 같은 문장을 그대로 씁니다. `confidence`와 `deviation`은 평균을 계산하고, `interval`은 그 평균에 점을 찍습니다. `range`나 `bounds`를 쓰면 가운데 값을 계산하지 않으므로 점이 찍히지 않습니다([범위를 잇는 선(interval)](marks/interval.qmd#hiding-the-center-dot)). |
-| Linerange | `interval`을 쓴 문장 아무것에나 `+ style(caps = FALSE)`를 더하면, whisker 양 끝을 가로지르는 짧은 선 없이 whisker만 그립니다. `confidence`나 `deviation`을 쓴 문장에서 점까지 없애려면 `style(caps = FALSE, center = FALSE)`라고 쓰십시오. |
+| Error bar | `interval * confidence(0.95) + x(category) + y(measure)`. 범주마다 whisker를 하나씩 긋고, 범주의 평균에 점을 찍습니다. whisker가 무엇을 나타낼지는 변환으로 정합니다. `confidence`는 신뢰구간을, `deviation`은 평균 ± 표준편차를, `standard_error`는 평균 ± 표준오차를, `range`는 가장 작은 값과 가장 큰 값을, `bounds(lower, upper)`는 여러분이 직접 계산한 두 끝을 그립니다([범위를 잇는 선(interval)](marks/interval.qmd)). |
+| Pointrange | 위의 오차 막대(error bar)와 같은 문장을 그대로 씁니다. `confidence`, `deviation`, `standard_error`는 평균을 계산하고, `interval`은 그 평균에 점을 찍습니다. `range`나 `bounds`를 쓰면 가운데 값을 계산하지 않으므로 점이 찍히지 않습니다([범위를 잇는 선(interval)](marks/interval.qmd#hiding-the-center-dot)). |
+| Linerange | `interval`을 쓴 문장 아무것에나 `+ style(caps = FALSE)`를 더하면, whisker 양 끝을 가로지르는 짧은 선 없이 whisker만 그립니다. `confidence`, `deviation`, `standard_error` 가운데 하나를 쓴 문장에서 점까지 없애려면 `style(caps = FALSE, center = FALSE)`라고 쓰십시오. |
 | Coefficient plot | `interval * bounds(lower, upper) + y(term)`. 모형의 항(term)마다 whisker를 하나씩 긋고, 두 끝은 데이터에 이미 있는 두 열에서 읽습니다([범위를 잇는 선(interval)](marks/interval.qmd#horizontal-whiskers)). |
 | Dashed / dotted line | `line`이나 `step`을 쓴 문장 아무것에나 `+ style(pattern = "dashed")`를 더합니다. `"dotted"`도 쓸 수 있습니다. |
 | Trend line / smoother / LOESS | `line * smooth + x(a) + y(b)` |
@@ -61,9 +61,10 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | Regression line / line of best fit | `line * straight + x(a) + y(b)`. 최소제곱법(least squares)으로 구한 직선입니다([적합선과 요약](summaries.qmd#straight-the-least-squares-line)). |
 | Regression line with a confidence band | `x(a) + y(b) + ribbon * straight_band + line * straight` |
 | Reference line / threshold line | `+ data(thresholds) + rule`. 그래프에 레이어(layer)로 겹쳐 그립니다. `thresholds`에는 그래프의 `x`나 `y` 열과 이름이 같은 열이 하나 있고, 행 하나마다 패널(panel)을 가로지르는 선이 하나씩 그려집니다([값 하나에 긋는 선(rule)](marks/rule.qmd), [기준값의 위와 아래](cookbook/reference.qmd)). |
+| Mean line | `+ rule * mean + y(measure)`. 그래프에 레이어로 겹쳐 그리면, 모든 행의 평균 위치에 패널을 가로지르는 선이 하나 그려집니다([임계값에 긋는 선](marks/rule.qmd#a-line-at-a-threshold)). `x`에 범주형(categorical) 열도 놓으면, `rule * mean`은 범주마다 그 범주의 평균 위치에 짧은 선을 긋습니다. 이 선은 범주의 자리(slot)를 가로지릅니다. 점을 jitter로 퍼뜨린 strip plot 위에 겹쳐 그리면, 짧은 선 하나하나가 그 집단의 평균을 나타냅니다([집단마다 통계값에 긋는 선](marks/rule.qmd#a-line-at-each-groups-statistic)). |
 | Rug | `+ rule + x(measure) + style(reach = "edge")`. 그래프에 레이어로 겹쳐 그립니다. 행마다 그 값의 위치에, 패널 아래쪽 가장자리를 따라 짧은 선을 하나씩 긋습니다. `y(measure)`를 쓰면 짧은 선이 왼쪽 가장자리를 따라 그려집니다([값 하나에 긋는 선(rule)](marks/rule.qmd#a-rug-of-ticks)). |
 | Summary bars (집단별 평균) | `bar * mean + x(category) + y(measure)`. `sum`, `median`, `max`, `min`도 쓸 수 있습니다. |
-| Grouped bars (나란히 놓은 막대) | `bar * mean * dodge + x(category) + y(measure) + color(group)`. `* dodge`는 범주의 자리(slot) 안에서 집단마다 막대를 하나씩 나란히 놓습니다. |
+| Grouped bars (나란히 놓은 막대) | `bar * mean * dodge + x(category) + y(measure) + color(group)`. `* dodge`는 범주의 자리 안에서 집단마다 막대를 하나씩 나란히 놓습니다. |
 | Colorblind-safe grouped bars | 위의 grouped bars 문장에 `+ pattern(group)`을 더합니다. 열 하나로 색과 pattern을 함께 정하므로, 두 채널의 범례(legend)는 하나로 합쳐집니다. |
 | Stacked bars / areas | `bar * sum * stack + x(category) + y(measure) + color(group)`. 범주의 자리마다 그 안에서 집단을 차례로 쌓습니다. `bar` 대신 `area`를 쓰면 영역이 쌓이고, 막대를 나란히 놓으려면 `stack` 대신 `dodge`를 씁니다. |
 | Ranked bars | bar chart 문장에 `+ order(measure, desc = TRUE)`를 더합니다. |
@@ -82,7 +83,7 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | 3-D stem plot / needle plot | `bar + x(a) + y(b) + z(c)`. `a`와 `b`에 숫자가 들어 있을 때, 행마다 그 자리에 바닥에서 `c`까지 뻗은 가시(spike)를 하나씩 그립니다([숫자로 된 바닥](space.qmd#a-floor-of-numbers)). |
 | Surface plot / wireframe | `surface + x(a) + y(b) + z(c)`. (x, y) 교차점(crossing)마다 행이 하나씩 있는 데이터로 그립니다. 그런 데이터에서는 모든 `a` 값이 모든 `b` 값과 한 번씩 짝을 이룹니다. `style(border_color = "white")`를 쓰면 mesh 선이 그려지고, `color(c)`를 쓰면 높이에 따라 곡면(sheet)의 색이 달라집니다. |
 | Terrain / elevation / bathymetry | 위의 surface plot과 같은 문장입니다. 평면 위의 높이는 그 높이가 무엇을 뜻하든 `surface`로 그립니다. |
-| Response surface | `surface + x(a) + y(b) + z(response)`. 실험 설계의 조건을 가로세로로 늘어놓은 데이터로 그리며, `a`와 `b`는 숫자로 저장해 두어야 합니다. 범주형(categorical) 열로는 곡면을 그릴 수 없기 때문입니다. 적합한 모형으로 그리려면, 먼저 그 모형으로 가로세로로 늘어선 지점의 값을 예측해 데이터를 만들고, 그 데이터로 그리십시오. |
+| Response surface | `surface + x(a) + y(b) + z(response)`. 실험 설계의 조건을 가로세로로 늘어놓은 데이터로 그리며, `a`와 `b`는 숫자로 저장해 두어야 합니다. 범주형 열로는 곡면을 그릴 수 없기 때문입니다. 적합한 모형으로 그리려면, 먼저 그 모형으로 가로세로로 늘어선 지점의 값을 예측해 데이터를 만들고, 그 데이터로 그리십시오. |
 | 3-D density surface | `surface * density + x(a) + y(b) + space()`. 추정한 밀도를 높이로 세워 그립니다. `zone * density`는 같은 추정을 칸(cell)의 색으로 나타내고, `path * density`는 등고선(contour)으로 나타냅니다. |
 | Profile plot (범주를 이은 선) | `line * mean + x(category) + y(measure)`. 범주마다 평균을 하나씩 구해 선으로 잇습니다. `step`을 쓰면 범주와 범주 사이가 기울지 않고 평평하게 이어집니다. |
 | Filled profile | `area * mean + x(category) + y(measure)`. 같은 경계선 아래를 기준선(baseline)까지 칠합니다. |

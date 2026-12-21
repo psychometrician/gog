@@ -194,7 +194,7 @@ already decided, in words the grammar already has.
 |---|---|
 | `ax.fill()`, a filled shape of any outline in a flat plot | a region whose boundary is a list of points, one row for each point. `zone + group(col.piece)` draws such regions in `map()` and `globe()`, and gog refuses that sentence in every other space. The decided direction for a flat plot is that same sentence, not a new mark |
 | `ax.quiver()`, `ax.barbs()` | a field of arrows, one for each row, from a place and a direction. Such an arrow is a glyph on one row, as a `point` is, not a new mark. Until it is drawn, write each arrow as two rows, its start and its end: `path + group(col.arrow) + style(arrow="end")`, flat or in the cube |
-| `ax.errorbar()` in a 3-D Axes | a whisker between two columns you name. `interval * bounds` with `z` is a valid sentence that gog does not draw yet. In the cube, a whisker from `range`, `confidence` or `deviation` is drawn |
+| `ax.errorbar()` in a 3-D Axes | a whisker between two columns you name. `interval * bounds` with `z` is a valid sentence that gog does not draw yet. In the cube, a whisker from `range`, `confidence`, `deviation` or `standard_error` is drawn |
 
 ### Not decided either way {#not-decided-either-way}
 
@@ -209,7 +209,6 @@ None of these has a decision in either direction.
 | `ax.boxplot(notch=True)` | a notch around each median, which shows the median's confidence interval |
 | `sns.violinplot(split=True)` | two groups drawn as the two halves of one violin. `color()` on `ribbon * density` draws the two violins over each other in one slot, and you can see through both |
 | `so.Shift()`, and layers set side by side inside one category's slot | a half violin, a box and the points beside one another in one slot, as in a rain cloud plot. gog has no word that moves a whole layer to one side of its slot |
-| `so.Dash()` | a short line across the slot for each row. `point` has seven glyphs, and none of them is a line |
 | `ax.voxels()` | a filled block inside the cube, bounded on all three axes. A `zone` above the floor of the cube is not bounded on all three axes, and gog does not draw it |
 | `ax.text()` with `bbox=` | text in a box, rather than bare `text`. `style(border_size=)` draws a halo around the letters, not a box |
 | `ax.inset_axes()`, `ax.indicate_inset_zoom()` | a plot inside another plot's panel. A zoomed plot can be placed beside the first, joined with `|`, with `limits` on its axes |

@@ -372,7 +372,8 @@ for british, american in (("colour", "color"), ("border_colour", "border_color")
         raise AssertionError(f"FAIL: `style({british}=)` was accepted")
 refuses("the British spelling of the color channel", lambda: colour(col.species))
 refuses("a table with no `data()`", lambda: df + point)
-refuses("atoms with no plot", lambda: point + x(col.x))
+# Atoms with no table make a block, which draws nothing until it joins a plot.
+refuses("atoms with no plot, drawn", lambda: render_svg(point + x(col.x)))
 refuses("`facet()` joined with `+`", lambda: data(df) + point + x(col.x) + y(col.y) + facet(col.group))
 refuses("a shadowed builtin called as one", lambda: range(120))
 # `map` is the sixth shadowed builtin and the one Python used to answer itself,
@@ -2187,6 +2188,35 @@ alone = render_svg(data(cars, name="cars") + point + x(col.speed) + y(col.dist)
 assert 'width="400" height="300"' in alone, "`theme(width=, height=)` should size the image"
 ok("`theme(width=, height=)` is the image alone and the cell composed")
 
+# `theme(panel_width=, panel_height=)` is each panel's size, and the image is what
+# it takes to hold them: a legend widens the image, never the panel, and composed,
+# each plot keeps its panels' size.
+def panel_sizes(svg):
+    rects = re.findall(r'<clipPath id="[^"]*"><rect [^>]*>', svg)
+    return [(float(re.search(r' width="([0-9.]+)"', r).group(1)),
+             float(re.search(r' height="([0-9.]+)"', r).group(1))) for r in rects]
+
+def image_width(svg):
+    return float(re.search(r' width="([0-9.]+)"', svg).group(1))
+
+sized_scatter = (data(cars, name="cars") + point + x(col.speed) + y(col.dist)
+                 + theme(panel_width=300, panel_height=200))
+sized_keyed = (data(cars, name="cars") + point + x(col.speed) + y(col.dist) + color(col.dist)
+               + theme(panel_width=300, panel_height=200))
+plain_svg, keyed_svg = render_svg(sized_scatter), render_svg(sized_keyed)
+for svg in (plain_svg, keyed_svg, render_svg(sized_scatter | sized_keyed)):
+    got = panel_sizes(svg)
+    assert got and all(abs(w - 300) < 0.5 and abs(h - 200) < 0.5 for w, h in got), \
+        f"`theme(panel_width=300, panel_height=200)` draws 300 by 200 panels, got {got}"
+assert image_width(keyed_svg) > image_width(plain_svg) + 20, \
+    "a legend widens the image around a stated panel, not the panel"
+refuses("a panel too small to draw in", lambda: theme(panel_width=10))
+refuses("the image's width and the panel's at once",
+        lambda: render_svg(sized_scatter + theme(width=500)))
+refuses("a panel size said about a page",
+        lambda: (scatter | scatter) + theme(panel_width=200))
+ok("`theme(panel_width=, panel_height=)` sizes each panel, and the image fits round it")
+
 # And a *page* states its own size, which is the one sentence no cell can write.
 # Composed side by side, two plots divide the page's width and share one
 # height, which the page states, or a plot on it asks for.
@@ -2219,7 +2249,7 @@ try:
      + (data(note, name="note") + point + area))
     raise AssertionError("FAIL: a parenthesized group should be refused")
 except GogError as error:
-    for want in ("parentheses do not group marks", "repeat", "note", "`|` and `/`"):
+    for want in ("a `data()` do not group marks", "into a block", "repeat", "note", "`|` and `/`"):
         assert want in str(error), f"the refusal should say {want!r}; got: {error}"
 ok("a parenthesized group refuses, naming the table and the sequence to write")
 
@@ -3591,6 +3621,100 @@ assert _one_sd != render_svg(
 ), "a spread band drew the mean's confidence interval"
 refuses("a deviation of zero", lambda: deviation(0))
 ok("deviation() bands the spread, and is not confidence()")
+
+# standard_error is deviation divided by the square root of the group's size. On a
+# group of four, two standard errors are one standard deviation exactly, so the two
+# sentences draw the same picture: a measured value, not just a different one.
+# The strokes and dots are compared, since the accessible name names each transform.
+_four = {"g": ["a"] * 4, "v": [2.0, 4.0, 4.0, 7.0]}
+_drawn = lambda svg: re.findall(r"<(?:line|circle) [^>]*>", svg)
+_se2 = render_svg(data(_four, name="f") + interval * standard_error(2) + x(col.g) + y(col.v))
+assert _drawn(_se2) == _drawn(
+    render_svg(data(_four, name="f") + interval * deviation + x(col.g) + y(col.v))
+), "two standard errors of four rows should be one standard deviation"
+_se1 = render_svg(data(_four, name="f") + interval * standard_error + x(col.g) + y(col.v))
+assert _se1 != _se2, "standard_error(2) drew what bare `standard_error` draws"
+assert _se1 != render_svg(
+    data(_four, name="f") + interval * confidence + x(col.g) + y(col.v)
+), "a standard-error band drew the mean's confidence interval"
+refuses("a standard error of zero", lambda: standard_error(0))
+ok("standard_error() is the spread over the square root of n")
+
+# A whisker looks the same for every statistic, so a plot with no caption says
+# which one it draws, and its accessible name ends with the same words. A written
+# caption replaces them; `caption(False)` leaves the picture without one but the
+# name still says it. `False` goes out as an empty caption.
+_said = "Mean ± 2 standard errors"
+_caption_of = lambda svg: re.findall(r'text-anchor="start">([^<]*)<', svg)
+_se = data(_four, name="f") + interval * standard_error(2) + x(col.g) + y(col.v)
+assert _caption_of(render_svg(_se)) == [_said], _caption_of(render_svg(_se))
+_off = render_svg(_se + caption(False))
+assert _caption_of(_off) == [], "caption(False) still draws a caption"
+assert re.search(r'aria-label="[^"]*\. ' + re.escape(_said) + '"', _off), \
+    "the accessible name says the statistic under caption(False)"
+assert _caption_of(render_svg(_se + caption("Source: a lab"))) == ["Source: a lab"], \
+    "a written caption replaces the one gog writes"
+assert (data(_four, name="f") + interval * range + x(col.g) + y(col.v)
+        + caption(False)).spec["caption"] == "", "caption(False) goes out as an empty caption"
+try:
+    caption(True)
+    raise AssertionError("FAIL: caption(True) was accepted")
+except GogError as _e:
+    assert "or `False` for no caption" in str(_e), str(_e)
+ok("a plot with no caption names the interval it draws; caption(False) leaves it off")
+
+# A rule marks a statistic (2026-12-21): beside a category, a short line at each
+# group's mean across its slot; with one number alone, one line across the
+# panel. Placed by the category alone, the mean has no number and is refused
+# toward the sentence that names one.
+_trial = {"dose": ["low", "low", "low", "high", "high", "high"],
+          "growth": [4.2, 5.0, 4.6, 7.1, 6.5, 6.9]}
+def _strokes(svg):
+    return re.findall(r'<line [^>]*stroke-linecap="round"[^>]*>', svg)
+assert len(_strokes(render_svg(data(_trial) + x(col.dose) + y(col.growth) + point
+                               + rule * mean))) == 2, "rule * mean: one line per dose"
+assert len(_strokes(render_svg(data(_trial) + x(col.dose) + point + y(col.growth)
+                               + rule * mean + y(col.growth)))) == 1, "one line across the panel"
+try:
+    render_svg(data(_trial) + y(col.growth) + point + x(col.dose) + rule * mean + x(col.dose))
+    raise AssertionError("FAIL: a mean placed by a category alone was drawn")
+except GogError as _e:
+    assert "rule * mean + x(col.dose) + y(col.growth)" in str(_e) \
+        or "rule * mean + x(dose) + y(growth)" in str(_e), str(_e)
+try:
+    render_svg(data(_trial) + x(col.dose) + y(col.growth) + rule * bin)
+    raise AssertionError("FAIL: rule * bin was drawn")
+except GogError as _e:
+    assert "`mean`, `median`, `sum`" in str(_e), str(_e)
+ok("a rule marks each group's mean, or one mean across the panel")
+
+# Atoms joined with no table make a block. It draws exactly what the same atoms
+# written out draw, a palette at its head is the plot's wherever it is joined, and
+# a channel or `style()` before its first mark is refused.
+flowers = {"species": ["setosa"] * 3 + ["versicolor"] * 3 + ["virginica"] * 3,
+           "petal_length": [1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 6.0, 5.1, 5.9]}
+house = theme("bw") + palette("okabe") + caption("Mean and 95% confidence interval.")
+def block_base():
+    return (data(flowers, name="flowers") + bar * mean + interval * confidence
+            + x(col.species) + y(col.petal_length) + color(col.species))
+assert render_svg(block_base() + house) == render_svg(
+    block_base() + theme("bw") + palette("okabe") + caption("Mean and 95% confidence interval.")
+), "a block draws what its atoms written out draw"
+assert render_svg(block_base() + (palette("okabe") + theme("bw"))) == render_svg(
+    data(flowers, name="flowers") + palette("okabe") + theme("bw") + bar * mean
+    + interval * confidence + x(col.species) + y(col.petal_length) + color(col.species)
+), "a palette at a block's head is the plot's"
+dots = data(flowers, name="flowers") + point + x(col.species) + y(col.petal_length)
+assert render_svg(dots + (point * mean + color(col.species) + style(size=4))) == render_svg(
+    dots + point * mean + color(col.species) + style(size=4)
+), "a block that starts with its mark binds its channels to that mark"
+assert "block of 3 atoms" in repr(house)
+refuses("a block that starts with a channel", lambda: color(col.species) + point)
+refuses("a style before a block's first mark", lambda: theme("bw") + style(size=3))
+refuses("a table in a block", lambda: theme("bw") + data(flowers))
+refuses("drawing a block alone", lambda: render_svg(house))
+refuses("a block added to an arrangement", lambda: (dots | dots) + house)
+ok("a block joins any plot and means the same in each")
 
 # The whisker rule is one of two words, and the refusal naming them went
 # untested in all four suites until 0.0.4 -- which is how this message shipped

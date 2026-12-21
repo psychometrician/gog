@@ -384,16 +384,98 @@ pub(super) fn rule_plane(axis: &str, field: &str) -> String {
     )
 }
 
+/// **Which axis places a rule**: the one whose value it marks.
+///
+/// A rule reads one position and spans the other axis. Which position, read in
+/// this order:
+///
+/// - **A category beside a number** (ruled 2026-12-21). When the rule reads both
+///   of its positions and one is a category, it marks the number and spans the
+///   category's slot, as a bar's width does: `rule * mean + x(species) +
+///   y(petal_length)` draws one dash per species at its mean. It reads both when
+///   both are written on the layer, or, with none written there, when the plot's
+///   two reach its table. This is [`rule_slot`]'s axis.
+/// - **A tally makes the second position.** `rule * count + x(species)` counts
+///   along `y`, so the rule is placed by `y` and spans the species' slots.
+/// - **One position written on the layer** places it alone, whatever the plot
+///   holds: `rule + y(target)` is a line across the whole panel at each target.
+/// - **One of the plot's two positions in the rule's table** places it.
+///
+/// `None` when nothing says which: two numbers, two categories, or neither
+/// position in the table.
 pub fn rule_axis(spec: &PlotSpec, df: &DataFrame, layer: &Layer) -> Option<Channel> {
-    for ch in [Channel::X, Channel::Y] {
-        if layer.encodings.contains_key(&ch) {
-            return Some(ch);
-        }
+    if let Some((slot, _)) = rule_reading(spec, df, layer) {
+        return Some(if slot == Channel::X { Channel::Y } else { Channel::X });
+    }
+    let tallies = layer.transforms.contains(&Transform::Count);
+    let own: Vec<Channel> = [Channel::X, Channel::Y].into_iter()
+        .filter(|ch| layer.encodings.contains_key(ch)).collect();
+    if let [one] = own.as_slice() {
+        return Some(match tallies {
+            true => if *one == Channel::X { Channel::Y } else { Channel::X },
+            false => one.clone(),
+        });
+    }
+    if !own.is_empty() {
+        return None;
     }
     let here = |c: Option<&ChannelDef>| c.is_some_and(|d| actual_type(df, &d.field).is_some());
-    match (here(spec.axis_def(&Channel::X)), here(spec.axis_def(&Channel::Y))) {
-        (true, false) => Some(Channel::X),
-        (false, true) => Some(Channel::Y),
+    match (here(spec.axis_def(&Channel::X)), here(spec.axis_def(&Channel::Y)), tallies) {
+        (true, false, false) | (false, true, true) => Some(Channel::X),
+        (false, true, false) | (true, false, true) => Some(Channel::Y),
+        _ => None,
+    }
+}
+
+/// **The categorical axis whose slots a rule spans**, if it has one (ruled
+/// 2026-12-21): the axis [`rule_axis`] does not place it by, when that axis holds
+/// a category the rule reads. `None` for a rule that spans the other axis whole,
+/// which is every rule placed by one position alone.
+pub fn rule_slot(spec: &PlotSpec, df: &DataFrame, layer: &Layer) -> Option<Channel> {
+    rule_reading(spec, df, layer).map(|(slot, _)| slot)
+}
+
+/// **What a rule's statistic groups by** (ruled 2026-12-21): its slot axis, or for a
+/// tally the axis its key is on. `None` for a value statistic on a rule with no
+/// slot, which reduces all its rows (within each split): `rule * mean + y(life)`
+/// is one line at the mean, however the plot's `x` is read by its other layers.
+/// The renderer and the one-row check both ask this, so they cannot group a
+/// rule two ways.
+pub fn rule_key(spec: &PlotSpec, df: &DataFrame, layer: &Layer) -> Option<Channel> {
+    if let Some(slot) = rule_slot(spec, df, layer) {
+        return Some(slot);
+    }
+    match layer.transforms.contains(&Transform::Count) {
+        true => rule_axis(spec, df, layer)
+            .map(|placed| if placed == Channel::X { Channel::Y } else { Channel::X }),
+        false => None,
+    }
+}
+
+/// The slot axis and its column, for a rule that reads a category and a number.
+fn rule_reading<'a>(spec: &'a PlotSpec, df: &DataFrame, layer: &'a Layer)
+    -> Option<(Channel, &'a str)>
+{
+    let own = |ch: Channel| layer.encodings.get(&ch);
+    let names_own = own(Channel::X).is_some() || own(Channel::Y).is_some();
+    let reads = |ch: Channel| -> Option<&'a ChannelDef> {
+        match names_own {
+            true => own(ch),
+            false => spec.axis_def(&ch).filter(|d| actual_type(df, &d.field).is_some()),
+        }
+    };
+    let kind = |ch: Channel| reads(ch).and_then(|d| actual_type(df, &d.field));
+    let tallies = layer.transforms.contains(&Transform::Count);
+    match (kind(Channel::X), kind(Channel::Y)) {
+        (Some(VarType::Discrete), Some(VarType::Continuous)) =>
+            reads(Channel::X).map(|d| (Channel::X, d.field.as_str())),
+        (Some(VarType::Continuous), Some(VarType::Discrete)) =>
+            reads(Channel::Y).map(|d| (Channel::Y, d.field.as_str())),
+        // A tally's key is the slot, and the count it makes is the value marked.
+        (Some(VarType::Discrete), None) if tallies && reads(Channel::Y).is_none() =>
+            reads(Channel::X).map(|d| (Channel::X, d.field.as_str())),
+        (None, Some(VarType::Discrete)) if tallies && reads(Channel::X).is_none() =>
+            reads(Channel::Y).map(|d| (Channel::Y, d.field.as_str())),
         _ => None,
     }
 }
@@ -510,7 +592,7 @@ fn passed_by(
         }
         Mark::Rule => {
             let axis = rule_axis(spec, df, layer)?;
-            (axis != *channel).then(|| {
+            (axis != *channel && rule_slot(spec, df, layer) != Some(channel.clone())).then(|| {
                 format!("a `rule` reads one position, `{}`, and spans `{c}`", channel_name(&axis))
             })
         }
@@ -539,6 +621,48 @@ pub(super) fn check_rule(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFr
         .filter_map(|ch| layer.encodings.get(ch)
             .map(|d| format!("{}({})", channel_name(ch), d.field)))
         .collect();
+    // **A rule beside a category spans the category's slot** (ruled 2026-12-21),
+    // drawn on straight axes. In `polar()`, on a globe or on a map the rule keeps
+    // its whole reach (a spoke, a ring, a meridian), so a slot there is refused
+    // toward the flat plot, as is `reach`, which places a tick at the panel's edge
+    // and has no edge inside a slot.
+    if let Some(slot) = rule_slot(spec, df, layer) {
+        let c = channel_name(&slot);
+        let field = spec.position_for(layer, &slot).map_or("", |d| d.field.as_str());
+        let space = match spec.coord {
+            CoordSpace::Polar(_) => Some("`polar()`"),
+            CoordSpace::Globe(_) => Some("a `globe()`"),
+            CoordSpace::Map(_) => Some("a `map()`"),
+            _ => None,
+        };
+        if let Some(space) = space {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Unsupported,
+                message: format!(
+                    "gog: a `rule` beside the category `{c}({field})` spans that category's \
+                     slot. That is valid grammar, but this engine draws a slot only on straight \
+                     axes, and {space} bends them. Draw the plot without {space}, or give the \
+                     rule one position, which it spans whole."
+                ),
+            });
+            return;
+        }
+        if let Some(reach) = layer.style.reach.as_deref().filter(|r| *r != "panel") {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `style(reach = \"{reach}\")` stands a rule at the edge of the panel, \
+                     and this rule spans the slot of each `{field}` instead, since `{c}({field})` \
+                     is a category. Leave `reach` out for a line across each slot, or give the \
+                     rule one position for a tick at the edge."
+                ),
+            });
+            return;
+        }
+        if own.len() == 2 && !layer.encodings.contains_key(&Channel::Z) {
+            return;
+        }
+    }
     if own.len() >= 2 {
         let names: Vec<&str> = own.iter().map(String::as_str).collect();
         let count = if own.len() == 2 { "two" } else { "three" };
@@ -566,6 +690,35 @@ pub(super) fn check_rule(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFr
             ),
         });
         return;
+    }
+    // **A statistic needs a number to compute** (ruled 2026-12-21). A rule placed by
+    // a category with no number beside it, `rule * mean + x(species)`, drew a line
+    // at every row's species and dropped the `mean`. The reader meant the dash at
+    // each species' mean, which names the number too.
+    if own.len() == 1 && layer.transforms.iter().any(crate::transform::is_reduction) {
+        if let Some(axis) = rule_axis(spec, df, layer) {
+            let field = spec.position_for(layer, &axis).map_or("", |d| d.field.as_str());
+            if df.str_col(field).is_some() {
+                let c = channel_name(&axis);
+                let other = if axis == Channel::X { Channel::Y } else { Channel::X };
+                let number = spec.axis_def(&other).map(|d| d.field.as_str())
+                    .filter(|f| df.float_col(f).is_some())
+                    .unwrap_or("<column>");
+                let o = channel_name(&other);
+                let stat = layer.transforms.iter().find(|t| crate::transform::is_reduction(t))
+                    .map(transform_name).unwrap_or("mean");
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `rule * {stat} + {c}({field})` places each line by `{field}`, a \
+                         category, so `{stat}` has no number to compute. For a line at the {stat} \
+                         of each `{field}`, name the number on the layer too: `rule * {stat} + \
+                         {c}({field}) + {o}({number})`."
+                    ),
+                });
+                return;
+            }
+        }
     }
     // One position named on the layer places it, `z` included.
     if !own.is_empty() || rule_axis(spec, df, layer).is_some() {

@@ -2038,11 +2038,14 @@ pub(super) fn check_marks_that_take_no_transform(
              the keys' and the path is a `line`. {}",
             path_statistic_offer(layer, &refused, &listed, trial),
         ),
+        // A rule takes the statistics that give one value per group (ruled
+        // 2026-12-21), so the refusal names them, and offers the same statistic on a
+        // `line` only once a trial has drawn it.
         Mark::Rule => format!(
-            "gog: `rule` is placed by one column and spans the other axis, so it has no \
-             measure for `{listed}` to compute and nowhere to put the answer. Compute the \
-             value where your data lives and give the rule a table of the results — one row \
-             per line — which is what a rule's position always is: a column."
+            "gog: a `rule` marks one value: each row's, or each group's from a statistic that \
+             gives one, `mean`, `median`, `sum`, `max`, `min`, `quantile` or `count`. `{listed}` \
+             gives no single value to mark. {}",
+            rule_statistic_offer(layer, &refused, trial),
         ),
         // **A zone and a surface say why, per transform, and name what they take
         // from the table the grid is generated from.** Both arms were one fixed
@@ -2161,6 +2164,27 @@ fn categories_on_the_floor(
         return None;
     }
     Some((x, y, field(&Channel::Z)))
+}
+
+/// The offer after a rule refuses a statistic: the same chain on a `line`, when a
+/// trial draws it, else the table of values a rule's position always is.
+fn rule_statistic_offer(
+    layer: &Layer,
+    refused: &[&Transform],
+    trial: Option<(&PlotSpec, &HashMap<String, DataFrame>, usize)>,
+) -> String {
+    let table = "Compute the values where your data lives and give the rule a table of them, \
+                 one row per line.".to_string();
+    let Some((spec, data, li)) = trial else { return table };
+    let mut line = layer.clone();
+    line.mark = Mark::Line;
+    line.style.reach = None;
+    let mut t = spec.clone();
+    t.layers[li] = line.clone();
+    if !refused.is_empty() && trial_draws(&t, data) {
+        return format!("`{}` draws it.", dodge_chain(&line, None));
+    }
+    table
 }
 
 fn path_statistic_offer(

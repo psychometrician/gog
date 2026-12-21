@@ -343,10 +343,32 @@ js_wrap <- function(text, width = 74L, indent = "  ") {
   paste(lines, collapse = "\n")
 }
 
+# Atoms joined with `+` and no table: a block (ruled 2026-12-21). It names no
+# table and arranges no plots, so it holds neither `data()`, `query()` nor a `|`
+# or `/`. JavaScript writes a block as an array, which `plot()` reads as its
+# atoms written in that place, so a block assigned to a name becomes
+# `const house = [theme("bw"), palette("okabe")];` and a parenthesized one
+# becomes an array argument.
+js_is_block <- function(e) {
+  is.call(e) && !any(c("data", "query", "data.frame", "|", "/") %in% all.names(e))
+}
+
+js_block_group <- function(e) {
+  is.call(e) && identical(deparse(e[[1]]), "(") && is.call(e[[2]]) &&
+    identical(deparse(e[[2]][[1]]), "+") && js_is_block(e[[2]])
+}
+
+js_operand <- function(e) {
+  if (!js_block_group(e)) return(js_flatten(e))
+  items <- js_flatten(e[[2]])
+  if (any(is.na(items))) return(NA_character_)
+  paste0("[", paste(items, collapse = ", "), "]")
+}
+
 js_flatten <- function(e) {
   if (is.call(e)) {
     fn <- deparse(e[[1]])
-    if (fn == "+") return(c(js_flatten(e[[2]]), js_flatten(e[[3]])))
+    if (fn == "+") return(c(js_operand(e[[2]]), js_operand(e[[3]])))
     if (fn == "|") return(c(js_flatten(e[[2]]), js_facets(e[[3]], "across")))
     if (fn == "/") return(c(js_flatten(e[[2]]), js_facets(e[[3]], "down")))
     if (fn == "*") {
@@ -446,7 +468,8 @@ js_plus_group <- function(e) {
     if (!is.null(added))
       return(js_plus_group(added$page) || any(vapply(added$atoms, js_plus_group, logical(1))))
     for (side in list(e[[2]], e[[3]])) {
-      if (is.call(side) && identical(deparse(side[[1]]), "(")) return(TRUE)
+      if (is.call(side) && identical(deparse(side[[1]]), "(") && !js_block_group(side))
+        return(TRUE)
     }
   }
   any(vapply(as.list(e)[-1], js_plus_group, logical(1)))
@@ -573,6 +596,14 @@ translate_js <- function(source) {
         return(list(js = NA_character_,
                     blocked = "table computed in R, not written out as literal columns"))
       out <- c(out, paste0("const ", deparse(expr[[2]]), " = ", literal, ";"))
+      next
+    }
+    # A block keeps its name, as a table does: the sentence below uses it.
+    if (is.call(expr) && deparse(expr[[1]]) %in% c("<-", "=") && js_is_block(expr[[3]])) {
+      items <- js_flatten(expr[[3]])
+      if (any(is.na(items))) return(list(js = NA_character_, blocked = NA_character_))
+      out <- c(out, js_wrap(paste0("const ", deparse(expr[[2]]), " = [",
+                                   paste(items, collapse = ", "), "];")))
       next
     }
     if (is.call(expr) && deparse(expr[[1]]) %in% c("<-", "=")) expr <- expr[[3]]

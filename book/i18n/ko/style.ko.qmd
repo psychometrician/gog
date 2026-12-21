@@ -621,6 +621,8 @@ data(winds) + bar * count + x(direction) + polar() + theme(grid = "x")
 
 ggplot2를 써 보았다면 방향에 주의하십시오. ggplot2의 `aspect.ratio`는 그 반대로 높이를 폭으로 나눈 값이므로, `aspect.ratio = 0.5`는 `ratio = 2`와 같은 모양을 그립니다. 바꾸는 규칙은 ggplot2 표현집 부록의 [ggplot2 코드를 gog로 옮기기](phrasebook.qmd#translations) 부분에 있습니다.
 
+`ratio`는 패널의 모양만 정하며, 패널이 얼마나 클지는 그림의 크기에 따라 정해집니다. 패널의 크기를 픽셀 단위로 정하려면, 패널 너비는 `theme(panel_width = )`에, 패널 높이는 `theme(panel_height = )`에 적으십시오. 그러면 그림의 크기가 패널에 맞춰 커지거나 작아집니다([크기를 정한 패널](composition.qmd#a-panel-of-a-stated-size)). `ratio`를 함께 쓸 때는 패널 너비와 패널 높이 가운데 하나만 적습니다.
+
 `tick_angle`은 x축의 눈금 글씨를 여러분이 적은 각도(도 단위)만큼 돌립니다. 이름끼리 겹치지 않게 하려고 이 설정을 쓸 필요는 없습니다. 범주 이름이 나란히 들어가지 않으면, gog가 알아서 이름을 90도 돌려 아래에서 위로 읽게 적기 때문입니다. 돌려 적어도 이름이 다 들어가지 않으면 gog가 어떻게 하는지는 [평면과 정육면체에서 숫자가 겹칠 때](scales.qmd#crowding-in-the-plane-and-in-the-cube) 부분에서 설명합니다. `tick_angle`은 각도를 여러분이 직접 정할 때 씁니다. gog는 여러분이 정한 각도를 그대로 씁니다. 그 각도에서 이름이 다 들어가지 않으면 일부 눈금에만 이름을 적고, 몇 개를 적었는지 메시지로 알려 줍니다. 아래쪽 여백(margin)은 돌려 적은 글씨가 들어갈 만큼 넓어지고, 축 이름은 그 아래에 적힙니다.
 
 ```{r}
@@ -975,9 +977,71 @@ peek(gm_eras)
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, 그 옆에 box, x는 continent, y는 life, 두 그래프 사이의 gap은 60."*
 
+## 모든 그림에 같은 스타일 {#one-style-for-every-figure}
+
+보고서에는 테마(theme), 팔레트, 그림 설명(caption)처럼 같은 설정을 쓰는 그림이 여러 개 들어갈 때가 많습니다. 이 설정을 정하는 기본 단위를 문장마다 다시 적을 수도 있지만, 그러면 스타일을 바꿀 때마다 모든 그림을 하나하나 고쳐야 합니다. 그러니 다시 적지 말고, 이 기본 단위를 데이터는 넣지 않은 채 `+`로 이어 변수(variable) 하나에 담아 두십시오. 이렇게 데이터 없이 이은 기본 단위를 **블록**(block)이라고 합니다.
+
+```{r}
+house <- theme("bw") + palette("okabe") + caption("Data: Gapminder, 2007.")
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + house
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, house 블록으로."*
+
+블록을 더하면, 블록에 담긴 기본 단위를 같은 자리에 하나하나 적었을 때와 같은 그래프가 그려집니다. 그래서 `+ house`라고 쓰든 `+ theme("bw") + palette("okabe") + caption("Data: Gapminder, 2007.")`라고 쓰든 그래프는 똑같습니다. 같은 블록을 두 번째 그림에 더하면, 이 그림도 앞의 그림처럼 패널이 흰색이고 색과 그림 설명도 같습니다.
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(life) +
+  color(continent, legend = FALSE) + house
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, x는 continent, y는 life, color는 continent별, 범례 없음, house 블록으로."*
+
+모든 그림의 스타일을 바꾸려면 블록 하나만 고치면 됩니다. JavaScript에서는 `[theme("bw"), palette("okabe")]`처럼 기본 단위를 배열(array)에 담아 블록을 만들고, 이 배열을 다른 기본 단위와 똑같이 `plot()` 안에 적습니다.
+
+블록을 더할 때와 기본 단위를 하나하나 적을 때는 다른 점이 하나 있습니다. `palette()`나, `color_label()` 같은 범례 이름을 블록의 첫 마크보다 앞에 쓰면, 블록을 어디에 더하든 그래프에 속합니다. 하나하나 적을 때는 그렇지 않습니다. 자기 `color()`가 있는 레이어 뒤에 `palette()`를 직접 쓰면, 그 팔레트는 그 레이어의 색만 정합니다. 블록 안에서는 모든 레이어의 색을 정하는데, 블록 하나로 모든 그림에 같은 스타일을 주려면 이렇게 되어야 합니다. 블록 안에 쓴 범례 이름은 그래프에서 같은 종류의 범례 이름이 됩니다. 그래프에 색 범례가 두 개 그려지면 `color_label()`이 어느 범례의 이름인지 gog가 알 수 없으므로 이 문장을 거부합니다. 거부 메시지에는 이름을 붙일 범례가 딸린 마크 뒤에 그 이름을 쓰라는 안내가 나옵니다.
+
+블록에는 레이어도 담을 수 있습니다. 블록 안의 레이어는 마크로 시작하며, 그 마크 뒤에 쓴 채널과 설정은 블록을 어디에 더하든 그 레이어에 적용됩니다. 아래 블록으로는 범주마다 평균을 막대로 그리며, 그 위에 이 평균의 95% 신뢰구간(confidence interval)을 겹쳐 그립니다.
+
+```{r}
+means <- bar * mean + style(opacity = 0.5) + interval * confidence
+data(gapminder_2007) + point * jitter + x(continent) + y(life) +
+  style(opacity = 0.4) + means
+```
+
+*"gapminder 2007에서: jitter로 도출한 point, x는 continent, y는 life, opacity는 0.4, 그리고 또 mean으로 도출한 bar, opacity는 0.5, 그리고 또 confidence로 도출한 interval."*
+
+막대는 저마다 그 대륙의 평균 기대수명을 높이로 보여 주며, 막대 꼭대기에는 이 평균의 95% 신뢰구간이 그려집니다. 막대를 반투명하게 칠했으므로 그 뒤의 점이 비쳐 보입니다. `gm_eras` 데이터로 그리는 문장에 같은 블록을 더하면, 이 데이터에 든 두 해인 1957년과 2007년의 평균이 패널 하나에 한 해씩 그려집니다.
+
+```{r}
+data(gm_eras) + x(continent) + y(life) + means | facet(era)
+```
+
+*"gapminder eras에서: x는 continent, y는 life, mean으로 도출한 bar, opacity는 0.5, 그리고 또 confidence로 도출한 interval, era별로 나눈 패널을 옆으로 나란히."*
+
+이 문장에는 블록 밖에 쓴 마크가 하나도 없습니다. 막대와 신뢰구간은 모두 블록에 담긴 마크로 그린 것입니다.
+
+블록의 첫 마크보다 앞에는 그래프 전체를 설명하는 기본 단위만 쓸 수 있습니다. `theme()`, `palette()`, `title()`, `subtitle()`, `caption()`, 축 이름과 범례 이름을 정하는 `x_label()` 같은 단어, `polar()` 같은 공간, `order()`, `brush()`, `card()`가 그렇습니다. 채널과 `style()`은 블록의 첫 마크보다 앞에 쓸 수 없습니다. `color(continent)`를 그래프의 마크 뒤에 쓰면 마지막 마크에만 적용되고, 마크보다 앞에 쓰면 모든 마크에 적용됩니다. 이 채널로 시작하는 블록은 어느 그래프에 더하느냐에 따라 뜻이 달라지므로, gog는 이런 블록을 거부합니다. 문장 안에서 괄호로 묶은 기본 단위도 그 안에 데이터가 없으면 블록이므로, 괄호 안에도 같은 규칙이 적용됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  (color(continent) + line)
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. `line + color(continent)`처럼 블록을 마크로 시작하거나, `color(continent)`를 블록이 아니라 그래프에 직접 적는 것입니다. 블록에는 데이터와 패싯도 담을 수 없습니다. `data()`는 그래프를 시작하고 패싯은 그래프 전체를 나누므로, 둘 다 블록이 아니라 문장에 적습니다.
+
+```{r}
+#| error: true
+theme("bw") + data(gapminder_2007)
+```
+
+거부 메시지에는 블록을 대신 어디에 쓰면 되는지가 나옵니다. 블록은 `data(df) + point + x(a) + y(b) + house`처럼 데이터 뒤에 이어 그래프에 더합니다.
+
 ## 정리 {#in-short}
 
-이 장에서는 마크의 모양을 정하는 두 가지 방법을 구별했습니다. 매핑은 열에 따라 정하며, 그 값을 풀어 주는 범례를 그립니다. 설정은 `style()`에서 레이어 전체에 값 하나를 정하며, 범례를 그리지 않습니다. `color`, `size`, `shape`, `pattern`, `opacity`는 둘 다 될 수 있고, 어느 쪽인지는 여러분이 적은 함수가 정합니다. `palette()`는 매핑에 쓸 색을 고릅니다. `theme()`에는 어느 마크에도 속하지 않는 설정이 모여 있습니다. 축, 범례, 눈금선, 축선, 글꼴, 띠, 배경색, 그래프의 크기가 그렇고, 시작점으로 쓸 프리셋도 있습니다. `theme(sketch = TRUE)`는 마크도 휘게 합니다.
+이 장에서는 마크의 모양을 정하는 두 가지 방법을 구별했습니다. 매핑은 열에 따라 정하며, 그 값을 풀어 주는 범례를 그립니다. 설정은 `style()`에서 레이어 전체에 값 하나를 정하며, 범례를 그리지 않습니다. `color`, `size`, `shape`, `pattern`, `opacity`는 둘 다 될 수 있고, 어느 쪽인지는 여러분이 적은 함수가 정합니다. `palette()`는 매핑에 쓸 색을 고릅니다. `theme()`에는 어느 마크에도 속하지 않는 설정이 모여 있습니다. 축, 범례, 눈금선, 축선, 글꼴, 띠, 배경색, 그래프의 크기가 그렇고, 시작점으로 쓸 프리셋도 있습니다. `theme(sketch = TRUE)`는 마크도 휘게 합니다. 기본 단위를 블록으로 묶어 변수에 담아 두면, 보고서의 모든 그림이 같은 스타일을 쓸 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

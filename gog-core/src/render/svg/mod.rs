@@ -255,7 +255,7 @@ fn label_warp(layer: &Layer, axes: &[(&str, Option<scale::Warp>)]) -> Option<sca
 fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: scale::Warp) -> DataFrame {
     let mut out = scale::warp_column(&done, field, base);
     let centered = layer.transforms.iter()
-        .any(|t| matches!(t, Transform::Confidence | Transform::Deviation));
+        .any(|t| matches!(t, Transform::Confidence | Transform::Deviation | Transform::StandardError));
     if centered && out.float_col(crate::transform::SPAN_CENTER).is_some() {
         out = scale::warp_column(&out, crate::transform::SPAN_CENTER, base);
     }
@@ -491,6 +491,9 @@ impl SvgRenderer {
         crate::legality::move_contour_values(&mut resolved);
         crate::render::legend::neutral_beside_a_color_guide(&mut resolved);
         crate::render::marks::link_flow_ground(&mut resolved);
+        // The caption drawn is settled once, so the layout's foot band and the
+        // words in it come from one answer (ruled 2026-12-21).
+        resolved.caption = ids::caption_drawn(&resolved);
         let spec = &resolved;
         let ctx = RenderContext::new(spec, data);
 
@@ -1696,11 +1699,11 @@ impl SvgRenderer {
                                 // `interval * deviation` drew each cell's range in silence.
                                 let kind = ts.iter().find(|t| matches!(
                                     t, Transform::Range | Transform::Confidence
-                                        | Transform::Deviation | Transform::Box))
+                                        | Transform::Deviation | Transform::StandardError | Transform::Box))
                                     .cloned().unwrap_or(Transform::Range);
                                 crate::transform::pairs2d(sub, x_field, y_field, field, &kind,
                                     layer.confidence.as_ref(), layer.r#box.as_ref(),
-                                    layer.range.as_ref(), layer.deviation.as_ref())
+                                    layer.range.as_ref(), layer.spread_spec())
                             }
                         });
                         // The normalizer's second reading: divide whatever measured
@@ -1772,11 +1775,23 @@ impl SvgRenderer {
                         // or stack in), so `plot_orient` never sees it and a plot
                         // that is nothing but violins would answer `Vertical` for a
                         // sideways one.
-                        let on_x = key_is_x(layer, &base);
+                        // A rule groups by its slot, or a tally's key, and with
+                        // neither reduces all its rows (`legality::rule_key`).
+                        let rule_key = (layer.mark == Mark::Rule)
+                            .then(|| crate::legality::rule_key(spec, &base, layer));
+                        let on_x = match &rule_key {
+                            Some(Some(ch)) => *ch == Channel::X,
+                            Some(None) => crate::legality::rule_axis(spec, &base, layer) != Some(Channel::X),
+                            None => key_is_x(layer, &base),
+                        };
                         let ((key, key_warped, key_warp), (out, out_warped, out_warp)) = if on_x {
                             ((x_field, x_warped, x_warp), (y_field, y_warped, y_warp))
                         } else {
                             ((y_field, y_warped, y_warp), (x_field, x_warped, x_warp))
+                        };
+                        let (key, key_warped) = match rule_key {
+                            Some(None) => ("", false),
+                            _ => (key, key_warped),
                         };
                         let input = if key_warped { scale::warp_column(&base, key, key_warp) } else { base };
                         // **A whisker along the other axis lies on the key's axis** (ruled 2026-12-12):
@@ -1859,7 +1874,7 @@ impl SvgRenderer {
                                 input.with_levels(key, values, order.clone()),
                             _ => input,
                         };
-                        let done = crate::transform::apply(&input, &layer.transforms, key, out, layer.bin.as_ref(), cut.axis(on_x), density, layer.range.as_ref(), layer.level_spec(), layer.deviation.as_ref(), layer.quantile.as_ref(), layer.r#box.as_ref(), layer.bounds.as_ref(), layer.stack.as_ref(), layer.cumulative.as_ref(), layer.fit_spec(), &group_fields);
+                        let done = crate::transform::apply(&input, &layer.transforms, key, out, layer.bin.as_ref(), cut.axis(on_x), density, layer.range.as_ref(), layer.level_spec(), layer.spread_spec(), layer.quantile.as_ref(), layer.r#box.as_ref(), layer.bounds.as_ref(), layer.stack.as_ref(), layer.cumulative.as_ref(), layer.fit_spec(), &group_fields);
                         // **The measure under its own name as well** (spec §8, a
                         // written column is a column). It arrives under whatever the
                         // measure axis was called, the empty string when `y()` is left
@@ -2157,7 +2172,7 @@ impl SvgRenderer {
         // place is drawn now, to the axis's start (`write_interval`). Every other
         // layer is counted as before.
         let pair_interval = |l: &Layer| l.mark == Mark::Interval && l.transforms.iter().any(|t|
-            matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation
+            matches!(t, Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
                 | Transform::SmoothBand | Transform::StraightBand));
         let plain_eff: Vec<&DataFrame> = panel_eff.iter()
             .flat_map(|p| p.iter().zip(&spec.layers).filter(|(_, l)| !pair_interval(l)).map(|(d, _)| d))
@@ -5531,9 +5546,14 @@ impl SvgRenderer {
             true => sketch::sketch(&svg, self.width, self.height),
             false => svg,
         };
+        let first = grid.panels.first().map_or(&grid.outer, |p| &p.rect);
+        let panel_size = (first.x1 - first.x0, first.y1 - first.y0);
         Drawn {
             svg: namespace_ids(&svg),
             panel: area,
+            panel_size,
+            panel_room: (panel_size.0 + 2.0 * grid.inset.0, panel_size.1 + 2.0 * grid.inset.1),
+            panel_grid: (grid.ncols.max(1), grid.nrows.max(1)),
             x: facts(x_offered, fit_xs, cat_x.as_ref(), x_warped, x_warp, shared.x_extent,
                      estimate_rows(true)),
             y: facts(y_offered, fit_ys, cat_y.as_ref(), y_warped, y_warp, shared.y_extent,

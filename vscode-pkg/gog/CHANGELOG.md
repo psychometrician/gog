@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Blocks.** A statement that assigns a block, gog's words joined with `+` or
+  `*` and no table (`house <- theme("bw") + palette("okabe")`), or in
+  JavaScript an array of them, is painted as a sentence is.
+
 ## 0.0.3
 
 Completion: as you write a plot, the editor suggests what only gog can know.

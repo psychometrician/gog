@@ -192,6 +192,11 @@ axis. With `style(reach = "edge")` it is a short tick at the edge of the panel
 instead; one tick for each row makes a rug. `style(reach = "far_edge")` puts the
 rug on the other side, along the top or up the right.
 
+Joined to a statistic that gives one value (`mean`, `median`, `sum`, `max`,
+`min`, `quantile` or `count`), it marks that value for each group: beside a
+category, as a short line across the category's slot, and with one number alone,
+as one line across the panel.
+
 $MARK_HELP
 
 # Examples
@@ -204,6 +209,11 @@ p = data(cars) + point + x(:wt) + y(:mpg) + rule + y(:mpg)
 
 # A rug: one short tick for each car's weight, at the bottom of the panel.
 q = data(cars) + point + x(:wt) + y(:mpg) + rule + x(:wt) + style(reach = "edge")
+
+# The points of each dose, and a short line at each dose's mean.
+trial = (dose = ["low", "low", "low", "high", "high", "high"],
+         growth = [4.2, 5.0, 4.6, 7.1, 6.5, 6.9])
+s = data(trial) + x(:dose) + y(:growth) + point + rule * mean
 ```
 """
 const rule     = mark_atom("rule")
@@ -1532,6 +1542,55 @@ const deviation = Atom(:transform, Dict{Symbol,Any}(:transform => "deviation"),
         end
         Atom(:transform, Dict{Symbol,Any}(
             :transform => "deviation",
+            :multiplier => multiplier === nothing ? nothing : Float64(multiplier)))
+    end)
+
+"""
+    standard_error
+    standard_error(multiplier)
+
+A band around the mean of each group, a number of standard errors of the mean
+wide on each side.
+
+The standard error is the group's standard deviation divided by the square root
+of its number of rows, so it says how well the mean is known.
+[`confidence`](@ref) multiplies the same standard error by Student's t, so a 95%
+confidence interval is about twice as long. A standard error a model computed is
+drawn from two columns with [`bounds`](@ref).
+
+# Arguments
+- `multiplier`: how many standard errors reach each side of the mean, one
+  positive number; 1 when left out. Given by position or by name:
+  `standard_error(2)`.
+
+Returns an [`Atom`](@ref) that `*` joins to a mark.
+
+# Examples
+```julia
+flowers = (species = ["setosa", "setosa", "setosa", "setosa",
+                      "versicolor", "versicolor", "versicolor", "versicolor",
+                      "virginica", "virginica", "virginica", "virginica"],
+           petal_length = [1.4, 1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 4, 6, 5.1, 5.9, 5.6])
+
+# The mean of each species, plus and minus one standard error.
+p = data(flowers) + interval * standard_error + x(:species) + y(:petal_length)
+
+# Two standard errors.
+q = data(flowers) + interval * standard_error(2) + x(:species) + y(:petal_length)
+```
+"""
+const standard_error = Atom(:transform, Dict{Symbol,Any}(:transform => "standard_error"),
+    function (args...; multiplier = nothing)
+        multiplier = one_of(args, multiplier, "standard_error", "multiplier")
+        if multiplier !== nothing && (!(multiplier isa Real) || multiplier isa Bool ||
+                                      !isfinite(multiplier) || multiplier <= 0)
+            throw(GogError(
+                "gog: `standard_error(multiplier = )` needs one positive number \u2014 it " *
+                "counts standard errors out from the mean. `standard_error` is one, " *
+                "`standard_error(2)` is two."))
+        end
+        Atom(:transform, Dict{Symbol,Any}(
+            :transform => "standard_error",
             :multiplier => multiplier === nothing ? nothing : Float64(multiplier)))
     end)
 
@@ -4436,6 +4495,12 @@ which say how big the whole picture is and how far apart its plots are.
   is the size of the plot's cell; plots that ask for no size share the rest, so
   a narrow histogram fits beside a scatter. `ratio` is different: it shapes the
   panel inside whatever room the plot was given.
+- `panel_width`, `panel_height`: how many pixels each panel takes, each at least
+  20. The image grows or shrinks around the panels to fit, so two plots with
+  different legends or tick labels draw panels of one size, and each panel of a
+  faceted plot is this size. A plot states the panel's size or the image's
+  along each side, so `width` with `panel_width` is refused, and so is `height`
+  with `panel_height`. With `ratio`, one of the two gives the other.
 - `gap`: the space between an arrangement's plots, in pixels, 0 or more; 20 when
   unset. It belongs to the arrangement, as its size does: write
   `(a | b) + theme(gap = 8)`. A single plot refuses it.
@@ -4453,6 +4518,9 @@ p = data(cars) + point + x(:wt) + y(:mpg) + theme(ratio = 1, grid = "none")
 # A smaller picture.
 q = data(cars) + point + x(:wt) + y(:mpg) + theme(width = 400, height = 300)
 
+# A panel 300 pixels wide and 200 tall; the image is as big as it needs to be.
+t = data(cars) + point + x(:wt) + y(:mpg) + theme(panel_width = 300, panel_height = 200)
+
 # The journal look, with larger text.
 r = data(cars) + point + x(:wt) + y(:mpg) + theme("bw", font_size = 14)
 
@@ -4464,7 +4532,8 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
                tick_angle = nothing, font_size = nothing, background = nothing,
                strip = nothing, strip_text = nothing, frame = nothing,
                axis_label = nothing, legend = nothing, sketch = nothing,
-               width = nothing, height = nothing, gap = nothing)
+               width = nothing, height = nothing, panel_width = nothing,
+               panel_height = nothing, gap = nothing)
     preset_first = "gog: `theme()` takes a preset name first — `theme(\"minimal\")` — " *
                    "and everything else by name: `theme(grid = \"none\")`."
     (length(args) > 1 || (!isempty(args) && preset !== nothing)) &&
@@ -4475,7 +4544,8 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
        tick_angle === nothing && font_size === nothing &&
        background === nothing && strip === nothing && strip_text === nothing &&
        frame === nothing && axis_label === nothing && legend === nothing &&
-       sketch === nothing && width === nothing && height === nothing && gap === nothing
+       sketch === nothing && width === nothing && height === nothing &&
+       panel_width === nothing && panel_height === nothing && gap === nothing
         throw(GogError("gog: `theme()` sets nothing. Name a preset or a property, " *
                        "e.g. `theme(\"minimal\")` or `theme(grid = \"none\", ratio = 1)`."))
     end
@@ -4553,6 +4623,13 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
                            "plot's cell in the arrangement."))
         end
     end
+    for (name, value) in (("panel_width", panel_width), ("panel_height", panel_height))
+        if value !== nothing && (!(value isa Real) || value isa Bool ||
+                                 !isfinite(value) || value < 20)
+            throw(GogError("gog: `theme($name = )` is how many pixels each panel takes, " *
+                           "so it needs one number of at least 20."))
+        end
+    end
     # How far apart an arrangement's plots are: the arrangement's own setting,
     # as its size is.
     if gap !== nothing && (!(gap isa Real) || gap isa Bool || !isfinite(gap) || gap < 0)
@@ -4575,6 +4652,8 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
         :sketch => sketch,
         :width => width === nothing ? nothing : Float64(width),
         :height => height === nothing ? nothing : Float64(height),
+        :panel_width => panel_width === nothing ? nothing : Float64(panel_width),
+        :panel_height => panel_height === nothing ? nothing : Float64(panel_height),
         :gap => gap === nothing ? nothing : Float64(gap)))
 end
 
@@ -4638,8 +4717,17 @@ Set a caption, a small line at the bottom of the plot.
 It lines up with the left side of the panel, and it usually gives the source of
 the numbers, as a printed figure does.
 
+A whisker or a band looks the same whether it shows a confidence interval, a
+standard deviation or a standard error. So when a plot has no caption and
+draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
+`straight_band`, or `range` between two percentiles, gog writes a caption
+that says what the interval measures, such as "95% confidence interval of
+the mean". A caption you write replaces it, and `caption(false)` leaves the
+plot with no caption.
+
 # Arguments
-- `value`: the caption, as a string. Anything else is refused.
+- `value`: the caption, as a string, or `false` for no caption. Anything else
+  is refused.
 
 Returns an [`Atom`](@ref), which `+` adds to a plot.
 
@@ -4651,9 +4739,21 @@ cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
 p = data(cars) + point + x(:wt) + y(:mpg) +
     title("Heavier cars go fewer miles on a gallon") +
     caption("Source: Motor Trend, 1974")
+
+# No caption, where gog would write one naming the standard error.
+flowers = (species = ["setosa", "setosa", "setosa", "virginica", "virginica", "virginica"],
+           petal_length = [1.4, 1.3, 1.5, 6.0, 5.1, 5.9])
+q = data(flowers) + interval * standard_error + x(:species) + y(:petal_length) +
+    caption(false)
 ```
 """
-caption(value) = Atom(:caption, Dict{Symbol,Any}(:value => text_value(value, "caption")))
+function caption(value)
+    # `false` is sent as an empty caption, which draws none (ruled 2026-12-21).
+    value === false && return Atom(:caption, Dict{Symbol,Any}(:value => ""))
+    value isa AbstractString ||
+        throw(GogError("gog: `caption()` needs a string, e.g. `caption(\"Source: Gapminder\")`, or `false` for no caption."))
+    Atom(:caption, Dict{Symbol,Any}(:value => String(value)))
+end
 
 """
     x_label(value)

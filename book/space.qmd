@@ -472,7 +472,7 @@ gog refuses `straight` for the same reason, and the bands around the two fits,
 in the section
 [Transforms: values the data does not hold](grammar.qmd#transforms-values-the-data-does-not-hold).
 Every other statistic in that table draws in the cube, and so do `range`,
-`confidence` and `deviation`. gog refuses
+`confidence`, `deviation` and `standard_error`. gog refuses
 `cumulative` for a different reason: it adds values up along one axis, and the
 cube's floor has two.
 
@@ -1237,9 +1237,9 @@ data(gm_all) + box + x(year) + y(continent) + z(life)
 The message offers two ways: store `year` as text, which gives each year a cell,
 or draw each row at its own place with `point`. A date on the floor owns no cell
 either: a bar there is a spike, a whisker is drawn at each date, and a box is
-refused. A whisker in the cube takes its two ends from `range`, `confidence` or
-`deviation`, so a whisker whose two ends are columns named in `bounds` is
-refused, and its message says to draw the whiskers flat.
+refused. In the cube, a whisker takes its two ends from `range`, `confidence`,
+`deviation` or `standard_error`. A whisker whose two ends are columns named in
+`bounds` is refused, and its message says to draw the whiskers flat.
 
 A `pattern` on a bar or a box is refused in the cube, for the reason the
 [surface](marks/surface.qmd) refuses it. Each face of a solid is seen at its own slant,

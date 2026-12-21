@@ -25,7 +25,7 @@ Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 | **Sources** | `data` `query` |
 | **Marks** | `point` `line` `area` `bar` `step` `interval` `box` `ribbon` `text` `path` `rule` `zone` `surface` `edge` |
 | **Channels** | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
-| **Transforms** | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, the four collision modifiers, `dodge` `stack` `jitter` `repel`, and `floor` |
+| **Transforms** | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `standard_error` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, the four collision modifiers, `dodge` `stack` `jitter` `repel`, and `floor` |
 | **Operators** | `+` layers, `*` derives, `|` and `/` arrange |
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
@@ -166,7 +166,7 @@ description cannot.
 | `ribbon` | A filled band from a low boundary to a high one across x: confidence / spread bands; needs a pair transform such as `range`, or one of two others: `density` across a category's slot (the violin) or `flow` (the bands of a flow diagram) |
 | `text` | A string at each position: its content comes from the `label` channel |
 | `path` | Rows connected in *the table's order*: a route that may return the way it came; takes `style(arrow = )` |
-| `rule` | A line at one position, spanning the other axis: reference lines, and rugs via `style(reach = "edge")` |
+| `rule` | A line at one position, across the panel or across a category's slot: reference lines, a line at each group's mean with `rule * mean`, and rugs via `style(reach = "edge")` |
 | `zone` | A shaded region: bounded where its sides are known, spanning the whole panel where they are not. Its sides can come from a **position that owns slots**: a category (the tile plot), a date, or evenly spaced numbers in a flat plot or `polar()` (the image plot of a grid). They can also come from `bounds` (names them), `bin` (cuts them: the heatmap), `density` (cuts or traces them), `contour` (fills the bands between the levels of a value measured on a grid), `partition` (the icicle and the mosaic), `flow` (the slots of a flow diagram), and a **boundary** (the data draws them: the choropleth, in `map()` or on a `globe()`) |
 | `surface` | A sheet above the x-y plane: one row per (x, y) crossing, with a face between each block of four, or one row per cut cell, drawn flat at its own height. Drawn in the 3-D cube, [`space()`](space.qmd). On a [`globe()`](globe.qmd) it draws only the bands of `density(levels = )`, raised as plateaus |
 | `edge` | A stroke between two named things: one row per relation of a network. Its endpoints come from `layout`, and it draws in `network()` or, in the cube, `space()` |
@@ -279,14 +279,15 @@ of at zero, so its length is its row's own amount. That is a waterfall chart.
 `total = TRUE` adds one more bar after the last item, from zero to the final
 running total ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)).
 
-Six transforms write a low and a high together, which is what a span needs. These are
-the **pair transforms**:
+Seven transforms give a mark a low and a high together, which is what a span needs.
+These are the **pair transforms**:
 
 | Transform | What it computes |
 |---|---|
 | `range` | A band between two quantiles. It spans the whole group unless you name the two |
 | `confidence` | The interval around the mean, which shows how precisely the mean is known |
 | `deviation` | A band of standard deviations around the mean, which shows how far the rows lie from it |
+| `standard_error` | A band of standard errors around the mean. A standard error is the standard deviation divided by the square root of the group size |
 | `smooth_band` | The band around `smooth`'s curve, which shows how precisely the trend is known at each x |
 | `straight_band` | The band around `straight`'s line, which shows how precisely the line is known at each x |
 | `bounds` | A low/high pair the table already holds, in two named columns |
@@ -671,6 +672,17 @@ continent."*
 
 Each of the three makes the panel shorter by the height of its line. At the
 default size of 800 by 600 pixels, the three together take about 60 pixels.
+
+Some plots have a caption you did not write. A whisker looks the same
+whether `confidence`, `deviation` or `standard_error` computed it, so the
+picture alone cannot say which. gog writes what the whisker measures as the
+caption, such as *95% confidence
+interval of the mean*. A caption you write replaces it, so name the statistic in
+your own caption. `caption(FALSE)` leaves the plot with no caption. The section
+[The caption names the
+statistic](marks/interval.qmd#the-caption-names-the-statistic) draws the caption
+gog writes and the plot with `caption(FALSE)`, and lists every transform that
+has one.
 
 The five legend labels name a legend the way `x_label()` names an axis:
 `color_label("World region")` writes "World region" as the color legend's name,

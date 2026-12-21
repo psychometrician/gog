@@ -195,8 +195,37 @@ is_tabbable <- function(code) {
   pieces <- tab_split(code)
   # Every piece must be translatable, and at least one must be a sentence: a
   # chunk of nothing but table definitions draws no plot and earns no tab.
-  all(vapply(pieces, function(p) is_sentence(p) || is_table_def(p), logical(1))) &&
+  all(vapply(pieces, function(p) is_sentence(p) || is_table_def(p) || is_block_def(p),
+             logical(1))) &&
     any(vapply(pieces, is_sentence, logical(1)))
+}
+
+# A block named for the sentences below it: atoms joined with `+` and no table,
+# as in `house <- theme("bw") + palette("okabe")` (ruled 2026-12-21). All three
+# translators keep its name, as they keep a table's, since the sentence below
+# uses it: Python and Julia write `house = …`, and JavaScript an array.
+is_block_def <- function(code) {
+  if (grepl("library\\(|source\\(|::", code)) return(FALSE)
+  e <- tryCatch(parse(text = code), error = function(e) NULL)
+  if (length(e) != 1L) return(FALSE)
+  e <- e[[1]]
+  if (!is.call(e) || !deparse(e[[1]]) %in% c("<-", "=") || !is.name(e[[2]])) return(FALSE)
+  operands <- function(x) {
+    if (is.call(x) && deparse(x[[1]]) %in% c("+", "*") && length(x) == 3L)
+      return(c(operands(x[[2]]), operands(x[[3]])))
+    list(x)
+  }
+  # Each operand a word or a call to one, never `data()` or `query()`, and one
+  # of them at least a call: `few <- t[t$year > 2000, ]` subsets a table, and
+  # `n <- a + b` adds two numbers.
+  word <- function(o) {
+    fn <- if (is.call(o)) o[[1]] else o
+    is.name(fn) && grepl("^[[:alpha:]._][[:alnum:]._]*$", as.character(fn)) &&
+      !as.character(fn) %in% c("data", "query", "data.frame")
+  }
+  parts <- operands(e[[3]])
+  length(parts) >= 2L && all(vapply(parts, word, logical(1))) &&
+    any(vapply(parts, is.call, logical(1)))
 }
 
 # Every sentence in the chapter being knitted, translated in one go.

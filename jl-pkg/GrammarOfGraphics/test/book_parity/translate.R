@@ -419,6 +419,15 @@ translate_julia <- function(source) {
       out <- c(out, paste0(deparse(expr[[2]]), " = ", literal))
       next
     }
+    # A block, atoms joined with `+` and no table (ruled 2026-12-21), keeps its
+    # name, as a table does: the sentence below uses it.
+    if (is.call(expr) && deparse(expr[[1]]) %in% c("<-", "=") && is.call(expr[[3]]) &&
+        !any(c("data", "query", "data.frame", "|", "/") %in% all.names(expr[[3]]))) {
+      text <- jl_expr(expr[[3]])
+      if (is.na(text)) return(list(julia = NA_character_, blocked = NA_character_))
+      out <- c(out, jl_wrap(paste0(deparse(expr[[2]]), " = ", text)))
+      next
+    }
     if (is.call(expr) && deparse(expr[[1]]) %in% c("<-", "=")) expr <- expr[[3]]
     # `render_svg(<sentence>)` is the book's `error: true` idiom — the host's
     # render call, which every binding spells its own way. Not an atom.

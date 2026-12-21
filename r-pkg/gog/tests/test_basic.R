@@ -623,12 +623,15 @@ if (is.na(both_axes) || !grepl("its own table", both_axes))
   stop("FAIL: a rule over the plot's own table should be refused, got: ", both_axes)
 cat("PASS: refused — a rule whose table answers both axes, with direction\n")
 
+# Since 2026-12-21 a rule takes the statistics that give one value, so
+# `rule * mean` draws (one line at the mean of `cuts_y`). A statistic that gives
+# no single value is still refused, and offered the same chain on a `line`.
 rule_transform <- tryCatch({
-  render_svg(data(df) + point + x(x) + y(y) + data(cuts_y) + rule * mean); NA_character_
+  render_svg(data(df) + point + x(x) + y(y) + data(cuts_y) + rule * confidence); NA_character_
 }, error = function(e) conditionMessage(e))
-if (is.na(rule_transform) || !grepl("no measure", rule_transform))
-  stop("FAIL: rule * mean should be refused, got: ", rule_transform)
-cat("PASS: refused — rule * mean, with direction toward a computed column\n")
+if (is.na(rule_transform) || !grepl("gives no single value", rule_transform))
+  stop("FAIL: rule * confidence should be refused, got: ", rule_transform)
+cat("PASS: refused — rule * confidence, naming the statistics a rule takes\n")
 
 cat("\nrule tests passed.\n")
 
@@ -2037,7 +2040,8 @@ expect_data_error <- function(label, expr) {
 
 expect_data_error("`df + point` (bare start)",            facet_df + point)
 expect_data_error("`spec + df` (bare mid-expression)",    data(facet_df) + point + x(x) + y(y) + facet_df)
-expect_data_error("`point + x(x)` (no data at all)",      point + x(x))
+# Atoms with no table make a block, which draws nothing until it joins a plot.
+expect_data_error("`point + x(x)` drawn (no data at all)", render_svg(point + x(x)))
 expect_data_error("`df | facet(g)` (facet on bare frame)", facet_df | facet(g))
 
 # The named frame should appear in the advice, thanks to substitute().
@@ -2049,7 +2053,7 @@ cat("PASS: the advice names the actual frame\n")
 cat("\nbare-data-frame guard tests passed.\n")
 
 # ---------------------------------------------------------------------------
-# Parentheses do not group marks
+# Parentheses that hold a data() do not group marks
 #
 # `+` with a spec on its right keeps the table and returns, which is right for a
 # bare `data(df)` and silent loss for `(data(df) + point + area)` — the marks
@@ -2067,8 +2071,8 @@ group_note <- data.frame(x = c(2), y = c(5))
 
 msg <- refuses("(data(note) + point + area) on the right of `+`",
                data(group_df) + x(x) + y(y) + line + (data(group_note) + point + area),
-        "parentheses do not group marks")
-for (want in c("parentheses do not group marks", "repeat", "group_note", "`|` and `/`"))
+        "a `data()` do not group marks")
+for (want in c("a `data()` do not group marks", "into a block", "repeat", "group_note", "`|` and `/`"))
   if (!grepl(want, msg, fixed = TRUE))
     stop("FAIL: the refusal should say ", want, "; got: ", msg)
 cat("PASS: the refusal names the table and gives the sequence to write\n")
@@ -2077,10 +2081,10 @@ cat("PASS: the refusal names the table and gives the sequence to write\n")
 # With no mark inside, the refusal names none.
 refuses("(data(note) + x(x)) on the right of `+`",
         data(group_df) + x(x) + y(y) + line + (data(group_note) + x(x)),
-        "parentheses do not group the parts of a plot")
+        "a `data()` do not group the parts of a plot")
 refuses("(data(note) + title()) on the right of `+`",
         data(group_df) + x(x) + y(y) + line + (data(group_note) + title("hi")),
-        "parentheses do not group the parts of a plot")
+        "a `data()` do not group the parts of a plot")
 
 # A bare `data()` carries nothing, so it still joins mid-sentence.
 p_seq <- data(group_df) + x(x) + y(y) + line + data(group_note) + point
@@ -2803,6 +2807,116 @@ if (identical(one_sd, render_svg(data(spread_df) + interval * confidence + x(g) 
 e <- tryCatch(deviation(0), error = function(e) conditionMessage(e))
 if (!grepl("positive number", e)) stop("FAIL: deviation(0) should refuse: ", e)
 cat("PASS: deviation() bands the spread, and is not confidence()\n")
+
+# standard_error() is deviation() divided by the square root of the group's size.
+# On a group of four, two standard errors are one standard deviation exactly
+# (2 * s / sqrt(4) = s), so the two sentences draw the same picture: a measured
+# value, not just a different one. A bare one sends no `standard_error` key, so
+# an engine that predates the word reads a plain request unchanged.
+local({
+  four <- data.frame(g = rep("a", 4), v = c(2, 4, 4, 7))
+  # The strokes and dots, since the accessible name names each transform.
+  drawn <- function(svg) regmatches(svg, gregexpr("<(line|circle) [^>]*>", svg))[[1]]
+  se2 <- render_svg(data(four) + interval * standard_error(2) + x(g) + y(v))
+  if (!identical(drawn(se2), drawn(render_svg(data(four) + interval * deviation + x(g) + y(v)))))
+    stop("FAIL: two standard errors of four rows should be one standard deviation")
+  se1 <- render_svg(data(four) + interval * standard_error + x(g) + y(v))
+  if (identical(se1, se2)) stop("FAIL: standard_error(2) drew what bare `standard_error` draws")
+  if (identical(se1, render_svg(data(four) + interval * confidence + x(g) + y(v))))
+    stop("FAIL: a standard-error band drew the mean's confidence interval")
+  bare <- jsonlite::fromJSON(gog:::wire_json(data(four) + interval * standard_error + x(g) + y(v)),
+                             simplifyVector = FALSE)
+  if (!is.null(bare$spec$layers[[1]][["standard_error"]]))
+    stop("FAIL: a bare `standard_error` carries no `standard_error` key")
+  two <- jsonlite::fromJSON(gog:::wire_json(data(four) + interval * standard_error(2) + x(g) + y(v)),
+                            simplifyVector = FALSE)
+  if (!isTRUE(two$spec$layers[[1]][["standard_error"]]$multiplier == 2))
+    stop("FAIL: `standard_error(2)` sends its multiplier")
+  e <- tryCatch(standard_error(0), error = function(e) conditionMessage(e))
+  if (!grepl("positive number", e)) stop("FAIL: standard_error(0) should refuse: ", e)
+})
+cat("PASS: standard_error() is the spread over the square root of n\n")
+
+# A whisker looks the same for every statistic, so a plot with no caption says
+# which one it draws, and its accessible name ends with the same words. A written
+# caption replaces them; `caption(FALSE)` leaves the picture without one but the
+# name still says it. `FALSE` goes out as an empty caption.
+local({
+  four <- data.frame(g = rep("a", 4), v = c(2, 4, 4, 7))
+  said <- "Mean \u00b1 2 standard errors"
+  caption_of <- function(svg) regmatches(svg, regexpr("text-anchor=\"start\">[^<]*<", svg))
+  plain <- render_svg(data(four) + interval * standard_error(2) + x(g) + y(v))
+  if (!identical(caption_of(plain), paste0("text-anchor=\"start\">", said, "<")))
+    stop("FAIL: a standard-error whisker is captioned with its statistic: ", caption_of(plain))
+  off <- render_svg(data(four) + interval * standard_error(2) + x(g) + y(v) + caption(FALSE))
+  if (length(caption_of(off)) != 0) stop("FAIL: caption(FALSE) still draws a caption")
+  if (!grepl(paste0("aria-label=\"[^\"]*\\. ", said, "\""), off))
+    stop("FAIL: the accessible name says the statistic under caption(FALSE)")
+  own <- render_svg(data(four) + interval * standard_error(2) + x(g) + y(v) + caption("Source: a lab"))
+  if (!identical(caption_of(own), "text-anchor=\"start\">Source: a lab<"))
+    stop("FAIL: a written caption replaces the one gog writes")
+  wire <- jsonlite::fromJSON(gog:::wire_json(data(four) + interval * range + x(g) + y(v) + caption(FALSE)),
+                             simplifyVector = FALSE)
+  if (!identical(wire$spec$caption, "")) stop("FAIL: caption(FALSE) goes out as an empty caption")
+  e <- tryCatch(caption(TRUE), error = function(e) conditionMessage(e))
+  if (!grepl("or `FALSE` for no caption", e)) stop("FAIL: caption(TRUE) should refuse: ", e)
+})
+cat("PASS: a plot with no caption names the interval it draws; caption(FALSE) leaves it off\n")
+
+# A rule marks a statistic (2026-12-21): beside a category, a short line at each
+# group's mean across its slot; with one number alone, one line across the
+# panel. Placed by the category alone, the mean has no number and is refused
+# toward the sentence that names one.
+local({
+  trial <- data.frame(dose = rep(c("low", "high"), each = 3),
+                      growth = c(4.2, 5.0, 4.6, 7.1, 6.5, 6.9))
+  strokes <- function(svg) regmatches(svg, gregexpr('<line [^>]*stroke-linecap="round"[^>]*>', svg))[[1]]
+  dashes <- strokes(render_svg(data(trial) + x(dose) + y(growth) + point + rule * mean))
+  if (length(dashes) != 2) stop("FAIL: rule * mean drew ", length(dashes), " lines, not one per dose")
+  whole <- strokes(render_svg(data(trial) + x(dose) + point + y(growth) + rule * mean + y(growth)))
+  if (length(whole) != 1) stop("FAIL: rule * mean + y(growth) drew ", length(whole), " lines, not one")
+  e <- tryCatch({ render_svg(data(trial) + y(growth) + point + x(dose) + rule * mean + x(dose)); "" },
+                error = function(e) conditionMessage(e))
+  if (!grepl("rule * mean + x(dose) + y(growth)", e, fixed = TRUE))
+    stop("FAIL: a mean placed by a category alone should offer the number: ", e)
+  e <- tryCatch({ render_svg(data(trial) + x(dose) + y(growth) + rule * bin); "" },
+                error = function(e) conditionMessage(e))
+  if (!grepl("`mean`, `median`, `sum`", e, fixed = TRUE))
+    stop("FAIL: rule * bin should name the statistics a rule takes: ", e)
+})
+cat("PASS: a rule marks each group's mean, or one mean across the panel\n")
+
+# Atoms joined with no table make a block. It draws exactly what the same atoms
+# written out draw, a palette at its head is the plot's wherever it is joined, and
+# a channel or `style()` before its first mark is refused.
+flowers <- data.frame(species = rep(c("setosa", "versicolor", "virginica"), each = 3),
+                      petal_length = c(1.4, 1.3, 1.5, 4.7, 4.5, 4.9, 6.0, 5.1, 5.9))
+house <- theme("bw") + palette("okabe") + caption("Mean and 95% confidence interval.")
+block_base <- data(flowers) + bar * mean + interval * confidence + x(species) +
+  y(petal_length) + color(species)
+if (!identical(render_svg(block_base + house),
+               render_svg(block_base + theme("bw") + palette("okabe") +
+                            caption("Mean and 95% confidence interval."))))
+  stop("FAIL: a block should draw what its atoms written out draw")
+if (!identical(render_svg(block_base + (palette("okabe") + theme("bw"))),
+               render_svg(data(flowers) + palette("okabe") + theme("bw") + bar * mean +
+                            interval * confidence + x(species) + y(petal_length) +
+                            color(species))))
+  stop("FAIL: a palette at a block's head should be the plot's")
+dots <- data(flowers) + point + x(species) + y(petal_length)
+if (!identical(render_svg(dots + (point * mean + color(species) + style(size = 4))),
+               render_svg(dots + point * mean + color(species) + style(size = 4))))
+  stop("FAIL: a block that starts with its mark should bind its channels to that mark")
+if (!any(grepl("block of 3 atoms", capture.output(print(house)), fixed = TRUE)))
+  stop("FAIL: a block should print what it holds")
+refuses("a block that starts with a channel", color(species) + point,
+        "comes before any mark in this block")
+refuses("a style before a block's first mark", theme("bw") + style(size = 3),
+        "comes before any mark in this block")
+refuses("a table in a block", theme("bw") + data(flowers), "cannot be part of a block")
+refuses("drawing a block alone", render_svg(house), "this is a block")
+refuses("a block added to an arrangement", (dots | dots) + house, "Join it to each plot")
+cat("PASS: a block joins any plot and means the same in each\n")
 
 # quantile() has no default, because the sensible one is already `median`. At
 # the three points where it duplicates a plain name it draws and says so.
@@ -4885,6 +4999,36 @@ alone <- render_svg(data(cars_df) + point + x(speed) + y(dist) + theme(width = 4
 if (!grepl('width="400" height="300"', alone, fixed = TRUE))
   stop("FAIL: `theme(width =, height =)` should size the image")
 cat("PASS: `theme(width =, height =)` is the image alone and the cell composed\n")
+
+# `theme(panel_width =, panel_height =)` is each panel's size, and the image is
+# what it takes to hold them: a legend widens the image, never the panel, and
+# composed, each plot keeps its panels' size.
+panel_sizes <- function(svg) {
+  m <- regmatches(svg, gregexpr('<clipPath id="[^"]*"><rect [^>]*>', svg))[[1]]
+  cbind(as.numeric(sub('.* width="([0-9.]+)".*', "\\1", m)),
+        as.numeric(sub('.* height="([0-9.]+)".*', "\\1", m)))
+}
+image_width <- function(svg)
+  as.numeric(sub(' width="([0-9.]+)"', "\\1", regmatches(svg, regexpr(' width="[0-9.]+"', svg))))
+sized_scatter <- data(cars_df) + point + x(speed) + y(dist) +
+  theme(panel_width = 300, panel_height = 200)
+sized_keyed <- data(cars_df) + point + x(speed) + y(dist) + color(dist) +
+  theme(panel_width = 300, panel_height = 200)
+plain_svg <- render_svg(sized_scatter)
+keyed_svg <- render_svg(sized_keyed)
+for (svg in list(plain_svg, keyed_svg, render_svg(sized_scatter | sized_keyed))) {
+  got <- panel_sizes(svg)
+  if (!nrow(got) || any(abs(got[, 1] - 300) > 0.5) || any(abs(got[, 2] - 200) > 0.5))
+    stop("FAIL: `theme(panel_width = 300, panel_height = 200)` should draw 300 by 200 panels")
+}
+if (!(image_width(keyed_svg) > image_width(plain_svg) + 20))
+  stop("FAIL: a legend should widen the image around a stated panel, not the panel")
+refuses("a panel too small to draw in", theme(panel_width = 10), "at least 20")
+refuses("the image's width and the panel's at once",
+        render_svg(sized_scatter + theme(width = 500)), "cannot keep both")
+refuses("a panel size said about a page", (scatter | scatter) + theme(panel_width = 200),
+        "describes a panel")
+cat("PASS: `theme(panel_width =, panel_height =)` sizes each panel, and the image fits round it\n")
 
 # And a *page* states its own size, which is the one sentence no cell can write.
 # Composed side by side, two plots divide the page's width and share one

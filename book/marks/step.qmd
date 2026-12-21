@@ -520,35 +520,42 @@ beside a step outline derived by straight, x is gdp, y is life; beside a step
 outline from quarterly, derived by cumulative, x is year, y is sales."*
 
 **Pairs.** The pair transforms give `y` a low and a high at each value of `x`,
-and a step draws each of the two as its own staircase. `range`, `confidence` and
-`deviation` read a number on `y`, and like the summaries they reduce the rows at
-each value of `x`. `range` gives the smallest and the largest value.
+and a step draws each of the two as its own staircase. `range`, `confidence`,
+`deviation` and `standard_error` read a number on `y`, and like the summaries
+they reduce the rows at each value of `x`. `range` gives the smallest and the largest value.
 `confidence` gives the confidence interval of the mean, at 95% unless you name
 another level. `deviation` reaches one standard deviation from the mean on each
-side, unless you name another number. Both also compute the mean itself, which
-a step leaves out. A `step * mean` layer draws it back, in red:
+side, and `standard_error` one standard error, unless you name another number.
+These three also compute the mean itself, which a step leaves out. A
+`step * mean` layer draws it back, in red:
 
 ```{r}
 ((data(gm_all) + step * range + step * mean + style(color = "#c0392b") +
     x(year) + y(life) + title("step * range")) |
    (data(gm_all) + step * confidence + step * mean + style(color = "#c0392b") +
-      x(year) + y(life) + title("step * confidence")) |
-   (data(gm_all) + step * deviation + step * mean + style(color = "#c0392b") +
-      x(year) + y(life) + title("step * deviation"))) +
-  theme(height = 450)
+      x(year) + y(life) + title("step * confidence"))) /
+  ((data(gm_all) + step * deviation + step * mean + style(color = "#c0392b") +
+      x(year) + y(life) + title("step * deviation")) |
+     (data(gm_all) + step * standard_error + step * mean +
+        style(color = "#c0392b") + x(year) + y(life) +
+        title("step * standard_error"))) +
+  theme(height = 800)
 ```
 
 *"Given all the gapminder years: a step outline derived by range and also a step
 outline derived by mean, colored #c0392b, x is year, y is life, beside a step
 outline derived by confidence and also a step outline derived by mean, colored
-#c0392b, x is year, y is life, beside a step outline derived by deviation and
-also a step outline derived by mean, colored #c0392b, x is year, y is life."*
+#c0392b, x is year, y is life; above a step outline derived by deviation and
+also a step outline derived by mean, colored #c0392b, x is year, y is life,
+beside a step outline derived by standard_error and also a step outline derived
+by mean, colored #c0392b, x is year, y is life."*
 
 The two staircases of `confidence` differ by about 4 years of life expectancy in
-every year, because the mean of 142 values varies little. The two staircases of
+every year, because the mean of 142 values varies little. Those of
+`standard_error` differ by about 2 years, half as much. The two staircases of
 `deviation` differ by 21 to 25 years, because they show how far the countries
-spread. The mean runs midway between the two staircases of `confidence` and
-`deviation`, which are built around it. Between those of `range` it does not:
+spread. The mean runs midway between the two staircases of `confidence`,
+`deviation` and `standard_error`, which are built around it. Between those of `range` it does not:
 in 1992 the lowest life expectancy falls to 23.6 years, in Rwanda, while the
 mean keeps rising.
 

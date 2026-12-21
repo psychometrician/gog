@@ -165,7 +165,7 @@ function clone(value) {
 // attach nothing, so a bare `layer(bar, bin)` stays on Sturges' rule, and a bare
 // `layer(line, smooth)` sends no `smooth` field and the engine computes its 100.
 const CARRIED = new Set(["bin", "density", "contour", "smooth", "straight", "range", "confidence", "smooth_band",
-  "straight_band", "deviation", "quantile", "jitter", "stack", "dodge",
+  "straight_band", "deviation", "standard_error", "quantile", "jitter", "stack", "dodge",
   "cumulative", "bounds", "partition", "flow", "layout", "cluster"]);
 
 function carry(layer, transform) {
@@ -549,7 +549,7 @@ export class Arrangement {
 // is what puts the refusal on the line that wrote it.
 const PANEL_THEME = ["preset", "grid", "ratio", "tick_angle", "font_size",
                      "background", "strip", "strip_text", "frame", "axis_label",
-                     "legend", "sketch"];
+                     "legend", "sketch", "panel_width", "panel_height"];
 
 // A `theme()` among the figures is the arrangement's own, and the only atom an
 // arrangement takes. Its subject is the figure rather than a panel: `theme({
@@ -687,6 +687,88 @@ function atomOnPage(atom, word) {
     `\`${word}(plot(data(df), …, ${example}), other_plot)\`.`;
 }
 
+// ---------------------------------------------------------------------------
+// Blocks: atoms written together with no table
+// ---------------------------------------------------------------------------
+
+// **A block is atoms written together with no table, a value that joins any plot
+// later** (ruled 2026-12-21). JavaScript cannot overload `+`, so a block is an
+// array: `const house = [theme("bw"), palette("okabe")]`, written once and given
+// to `plot()` wherever an atom goes. A block means the same wherever it is joined
+// (Law 6), so it holds only what keeps its meaning in any position: the words that
+// describe the whole plot, and layers that start with their own mark, whose
+// channels and settings bind that mark wherever it lands. A channel, a position or
+// `style()` before the block's first mark is refused: joined after a plot's marks
+// it would bind the last of them, and before them, every mark. A table and a facet
+// stay out, since the first starts a plot and the second splits one. A block
+// inside a block is the same as its atoms. Nothing reaches the engine.
+const BLOCK_WHOLE_PLOT = new Set([
+  "theme", "palette", "title", "subtitle", "caption", "x_label", "y_label", "z_label",
+  "color_label", "size_label", "shape_label", "pattern_label", "opacity_label",
+  "coord_space", "coord_polar", "coord_nest", "coord_globe", "coord_network",
+  "coord_map", "order", "brush", "card",
+]);
+const BLOCK_MARKS = new Set(["mark", "layer"]);
+
+function blockAtoms(items) {
+  const atoms = [];
+  const gather = (list) => {
+    for (const item of list) {
+      if (Array.isArray(item)) { gather(item); continue; }
+      const atom = asAtom(item);
+      if (!atom) {
+        throw new GogError(
+          "gog: a block holds gog atoms, such as a mark, a channel or a setting. " +
+            `Got ${describe(item)}. Write the atoms themselves: ` +
+            '`[theme("bw"), palette("okabe")]`.'
+        );
+      }
+      atoms.push(atom);
+    }
+  };
+  gather(items);
+  let marked = false;
+  for (const [i, atom] of atoms.entries()) {
+    if (atom.kind === "data") {
+      throw new GogError(
+        "gog: `data()` starts a plot, so it cannot be part of a block. A block joins a " +
+          "plot after its table: `plot(data(df), point, x(col.a), y(col.b), house)`."
+      );
+    }
+    if (atom.kind === "facet_col" || atom.kind === "facet_row") {
+      throw new GogError(
+        "gog: a facet splits a whole plot, so it cannot be part of a block. Give the " +
+          "plot the block, then the facet: `plot(data(df), point, house, across(col.g))`."
+      );
+    }
+    if (BLOCK_MARKS.has(atom.kind)) marked = true;
+    else if (!marked && !BLOCK_WHOLE_PLOT.has(atom.kind)) {
+      throw new GogError(blockUnanchored(atom, atoms.slice(i + 1)));
+    }
+  }
+  return atoms;
+}
+
+// A channel or a setting with no mark before it in the block, as it is written.
+// The example starts with the block's own mark when one follows, so it reads as
+// the reader's block: `[line, color(col.continent)]`, not one about `point`.
+function blockUnanchored(atom, after = []) {
+  const name = atom.kind.replace(/^coord_/, "");
+  const field = atom.fields?.field;
+  const written = atom.kind === "style" ? "style({ … })"
+    : atom.kind === "transform" ? atom.fields.transform
+    : typeof field === "string" ? `${name}(col.${field})` : `${name}()`;
+  const marks = after.filter((b) => BLOCK_MARKS.has(b.kind));
+  const lead = marks.length ? atomShown(marks[0]) : "point";
+  const example = atom.kind !== "transform" ? `${lead}, ${written}`
+    : marks.length && marks[0].kind === "mark" ? `layer(${lead}, ${written})`
+    : `layer(point, ${written})`;
+  return `gog: \`${written}\` comes before any mark in this block, so the block cannot ` +
+    "say which marks it belongs to: joined after a plot's marks it would bind the last " +
+    "of them, and before them, every mark. Start the block with its mark, as in " +
+    `\`[${example}]\`, or write \`${written}\` into the plot itself.`;
+}
+
 function compose(arrange, figures, word) {
   // One group of cells per figure, flattened at the end. Keeping them apart is
   // what lets a rename reach exactly the cells that refer to the table.
@@ -695,6 +777,13 @@ function compose(arrange, figures, word) {
   const anonymous = new Set();
   let theme = null;
   for (const figure of figures) {
+    if (Array.isArray(figure)) {
+      throw new GogError(
+        `gog: a block holds atoms for one plot, and \`${word}()\` arranges plots. Give ` +
+          `it to each plot it describes, before composing: \`${word}(plot(…, house), ` +
+          "plot(…, house))`."
+      );
+    }
     const atom = asAtom(figure);
     if (atom && atom.kind === "theme") {
       const more = pageTheme(atom, word);
@@ -1349,6 +1438,10 @@ class Builder {
   }
 
   add(item, position) {
+    if (Array.isArray(item) && position > 0) {
+      this.addBlock(blockAtoms(item), position);
+      return;
+    }
     const atom = asAtom(item);
 
     if (!atom) {
@@ -1435,7 +1528,7 @@ class Builder {
           data: this.pendingData,
         };
         for (const param of ["bin", "density", "contour", "smooth", "straight", "range", "confidence", "smooth_band",
-          "straight_band", "deviation", "quantile", "jitter", "stack", "dodge",
+          "straight_band", "deviation", "standard_error", "quantile", "jitter", "stack", "dodge",
           "cumulative", "bounds", "partition", "flow", "layout", "cluster", "box"]) {
           if (atom.fields[param] !== undefined) layer[param] = clone(atom.fields[param]);
         }
@@ -1559,7 +1652,8 @@ class Builder {
         // (spec §7).
         if (!this.spec.theme) this.spec.theme = {};
         const keys = ["preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text", "axis_label",
-                      "legend", "sketch", "frame", "width", "height", "gap"];
+                      "legend", "sketch", "frame", "width", "height",
+                      "panel_width", "panel_height", "gap"];
         themeFree(this.spec.theme, atom.fields, keys, "plot");
         for (const key of keys) {
           if (atom.fields[key] !== null && atom.fields[key] !== undefined) {
@@ -1716,6 +1810,25 @@ class Builder {
 
   // Does a word written now belong to the open layer? After a mark and before any
   // facet: a facet splits the whole plot, so what follows it describes the plot.
+  // Joined to a plot, a block is its atoms written there, in order. A palette or a
+  // legend's name at the head of the block, before its first mark, is the plot's
+  // wherever the block lands: written after a mark it would choose that layer's
+  // colors, and alone, the block has no mark for it to follow.
+  addBlock(atoms, position) {
+    let head = true;
+    for (const atom of atoms) {
+      if (BLOCK_MARKS.has(atom.kind)) head = false;
+      if (head && (atom.kind === "palette" || atom.kind in LEGEND_LABELS)) {
+        const held = this.currentLayer;
+        this.currentLayer = null;
+        this.add(atom, position);
+        this.currentLayer = held;
+      } else {
+        this.add(atom, position);
+      }
+    }
+  }
+
   writesToLayer() {
     const facet = this.spec.facet ?? {};
     return this.currentLayer !== null && (facet.col ?? null) === null && (facet.row ?? null) === null;
@@ -1783,12 +1896,20 @@ class Builder {
  * before it. A second `data()`
  * gives its table to the mark written directly after it.
  *
+ * An array of words is a block: words kept together in a variable and given
+ * to any number of plots, such as one style for every figure of a report,
+ * `const house = [theme("bw"), palette("okabe")]`. A block means the same in
+ * every plot it joins, so it holds the words about the whole plot, and layers
+ * that start with their own mark, as in `[layer(point, mean), color(col.g)]`. A
+ * channel or a `style()` before the block's first mark is refused, and so are
+ * `data()` and a facet.
+ *
  * A word gog has no meaning for is refused with a `GogError` that says what to
  * write instead. Nothing you write is accepted and then ignored.
  *
- * @param {...Atom} items The words of the sentence, starting with
+ * @param {...(Atom|Atom[])} items The words of the sentence, starting with
  *   `data()`. A bare mark or transform, such as `point`, is written without
- *   parentheses.
+ *   parentheses. An array of words after the table is a block.
  * @returns {Plot} The finished sentence. Draw it with `render_svg()`, or save
  *   it with `save_svg()` or `save_png()`.
  *
@@ -1806,6 +1927,11 @@ class Builder {
  * // written after `point`, so it colors the points and not the line.
  * const q = plot(data(cars), x(col.wt), y(col.mpg),
  *   line, point, color(col.cylinders));
+ *
+ * // A block, written once and given to every figure.
+ * const house = [theme("bw"), palette("okabe")];
+ * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
+ *   color(col.cylinders), house);
  */
 export function plot(...items) {
   if (!items.length) {

@@ -10060,6 +10060,10 @@ fn transform_statistics_and_pairs_match_the_engine_off_their_marks() {
                 Mark::Text => PlotSpec::new().data("t").x("continent").y("life")
                     .layer(Layer::new(m.clone()).transform(t.clone())
                         .encode(Channel::Label, "life")),
+                // A rule marks one value, so two numbers leave it no axis to mark;
+                // beside a category it spans the slot (`rule_slot`).
+                Mark::Rule => PlotSpec::new().data("t").x("continent").y("life")
+                    .layer(Layer::new(m.clone()).transform(t.clone())),
                 _ => PlotSpec::new().data("t").x("gdp").y("life")
                     .layer(Layer::new(m.clone()).transform(t.clone())),
             };
@@ -13470,13 +13474,44 @@ fn the_audits_refusals_offer_sentences_that_draw() {
         "{:?}", msgs(&path));
 }
 
+/// **A rule's statistic needs a number, and is offered one** (ruled 2026-12-21).
+/// `rule * mean + x(continent)` placed a line at every row's continent and dropped
+/// the `mean`; it is refused toward the sentence that names the number, and that
+/// sentence draws. A statistic a rule does not take names the ones it does.
+#[test]
+fn a_rule_statistic_on_a_category_alone_is_offered_the_number() {
+    let layer = Layer::new(Mark::Rule).transform(Transform::Mean)
+        .encode(Channel::X, "continent");
+    let spec = PlotSpec::new().data("t").y("life").layer(Layer::new(Mark::Point).encode(Channel::X, "continent"))
+        .layer(layer);
+    let said = msgs(&check(&spec, &data()));
+    let m = said.iter().find(|m| m.contains("no number to compute"))
+        .unwrap_or_else(|| panic!("not refused: {said:?}"));
+    assert!(m.contains("`rule * mean + x(continent) + y(life)`"), "{m}");
+    let offered = PlotSpec::new().data("t")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Mean)
+            .encode(Channel::X, "continent").encode(Channel::Y, "life"));
+    assert!(!check(&offered, &data()).iter().any(|d| d.is_fatal()),
+        "{:?}", msgs(&check(&offered, &data())));
+
+    let binned = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Rule).transform(Transform::Bin));
+    let said = msgs(&check(&binned, &data()));
+    assert!(said.iter().any(|m| m.contains("`mean`, `median`, `sum`")), "{said:?}");
+}
+
 #[test]
 fn a_rule_takes_no_transform_and_no_second_position() {
     // Two facts that are the mark's definition seen from other axes of the
     // grid, both pinned so a later change cannot quietly grant them.
+    // Since 2026-12-21 a rule takes the statistics that give one value per group,
+    // and `dodge`, which sets a split's lines side by side in a slot. Nothing else:
+    // a cut, a curve, a pair, a running sum or a share gives no one value to mark.
     for t in USER_TRANSFORMS {
-        assert_eq!(mark_takes_transform(&Mark::Rule, &t), TransformLegality::None,
-            "`rule * {}` must not combine", transform_name(&t));
+        let opens = crate::transform::is_reduction(&t)
+            || matches!(t, Transform::Count | Transform::Dodge);
+        assert_eq!(mark_takes_transform(&Mark::Rule, &t) != TransformLegality::None, opens,
+            "`rule * {}`", transform_name(&t));
     }
     // A rule has nothing to connect, so `group` is refused the way it is on
     // `point`; and it has no glyph, so `shape` is too.

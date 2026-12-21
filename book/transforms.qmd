@@ -57,17 +57,18 @@ The result is the same mark drawing derived values, not a new atom to memorize.
 | [`range`](summaries.qmd#range-a-lowhigh-pair) | a band of `y` per group, as a pair; the whole group, or two quantiles you name |
 | [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean) | the mean's confidence interval per group: low, high and center |
 | [`deviation`](summaries.qmd#deviation-the-spread-of-the-data) | the spread of `y` per group: the mean plus and minus a standard deviation |
+| [`standard_error`](summaries.qmd#standard_error-the-standard-error-of-the-mean) | how precisely each group's mean is known: the mean plus and minus a standard error |
 | [`smooth_band`](summaries.qmd#smooth_band-the-band-around-the-curve) | the confidence band of `smooth`'s curve: low, high and center along it |
 | [`straight_band`](summaries.qmd#straight_band-the-band-around-the-line) | the confidence band of `straight`'s line: low, high and center along it |
 
 The middle six (`sum`, `mean`, `median`, `max`, `min`, `quantile`) form the
 **aggregation family**. All share the same pattern: group by x, reduce y to one
 value. It is what a `GROUP BY` does in SQL, `summarize()` in dplyr, and a pivot
-table in a spreadsheet. `range`, `confidence` and `deviation` group the same way but write a low
+table in a spreadsheet. `range`, `confidence`, `deviation` and `standard_error` group the same way but write a low
 and a high, the extents an [`interval`](marks/interval.qmd) spans.
 `smooth_band` and `straight_band` write the same pair along a fitted curve and
-a fitted line. These five and `bounds`, which reads a low and a high your
-table already holds, are the **pair transforms**.
+a fitted line. A seventh, `bounds`, reads a low and a high your table already
+holds. The seven are the **pair transforms**.
 
 Some transforms write their result into a new column, such as `count` or
 `name`, that your table never held. A sentence can name that column, and the
@@ -77,7 +78,7 @@ one.
 ## One variable, or two? {#one-variable-or-two}
 
 Grouping the transforms by what they compute is not the only useful way to sort
-them. Of the kernel's twenty-nine transforms, seventeen also fall into two
+them. Of the kernel's thirty transforms, eighteen also fall into two
 families by how many columns they *read*, and reading one column or two is what
 decides whether you write `y()`:
 
@@ -86,8 +87,8 @@ decides whether you write `y()`:
   no other transform is written with it;
 - the **reading** transforms read their measurement from a second column you
   name, usually on `y`: `smooth`, `straight`, `sum`, `mean`, `median`, `max`,
-  `min`, `quantile`, `range`, `confidence`, `deviation`, `smooth_band` and
-  `straight_band`.
+  `min`, `quantile`, `range`, `confidence`, `deviation`, `standard_error`,
+  `smooth_band` and `straight_band`.
 
 The other twelve belong to neither family:
 
@@ -153,9 +154,9 @@ data(gapminder_2007) + bar * mean + x(continent)
 
 The message asks you to add `y(<column>)`, and offers `bar * count` in case you
 meant to count the rows. `range`,
-`confidence`, `deviation`, `smooth_band` and `straight_band` are the five that
-read a `y` like the others but *write more than one*: `range` a low and a high,
-the other four a low, high and center.
+`confidence`, `deviation`, `standard_error`, `smooth_band` and `straight_band`
+are the six that read a `y` like the others but *write more than one*: `range`
+a low and a high, the other five a low, high and center.
 
 Side by side, two sentences, one from each family, differ by one `y()`. The
 `count` sentence names only `continent`, and `count` writes its own y column.
@@ -199,8 +200,9 @@ one at a time, in a section of their own, with plots. The [Counting and
 density](counting.qmd) chapter teaches the counting transforms, `bin`, `count`,
 `proportion` and `density`, and then `contour`, the lines of a value each row
 carries. The [Fits and summaries](summaries.qmd) chapter teaches the reading
-transforms: `smooth` and `straight`, the six summaries, and `range`,
-`confidence` and `deviation`. It also teaches `bounds` and `cumulative`, which
+transforms: `smooth` and `straight` with their bands, the six summaries, and
+`range`, `confidence`, `deviation` and `standard_error`. It also teaches
+`bounds` and `cumulative`, which
 belong to neither family. The [Overlapping marks](overlap.qmd) chapter teaches
 the four that move marks drawn on top of one another.
 
@@ -454,7 +456,7 @@ but two does at least one of these jobs:
 |---|---|---|---|---|
 | `bin` | yes | yes, unless another transform fills them | | |
 | `density`, [`smooth`](summaries.qmd#smooth-loess-trend-line), [`straight`](summaries.qmd#straight-the-least-squares-line) and their bands, `partition`, `bounds` on a `zone` | yes | yes | | |
-| `count`, the six [summaries](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile), [`range`](summaries.qmd#range-a-lowhigh-pair), [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](summaries.qmd#deviation-the-spread-of-the-data), `bounds` on other marks | | yes | | |
+| `count`, the six [summaries](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile), [`range`](summaries.qmd#range-a-lowhigh-pair), [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](summaries.qmd#deviation-the-spread-of-the-data), [`standard_error`](summaries.qmd#standard_error-the-standard-error-of-the-mean), `bounds` on other marks | | yes | | |
 | `proportion`, [`cumulative`](summaries.qmd#cumulative-the-running-total), `stack(share = TRUE)`, and `density` after `bin` | | | yes | |
 | [`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top), [`stack`](overlap.qmd#stack-piled-up-not-side-by-side), [`jitter`](overlap.qmd#jitter-spread-sideways-along-the-category) | | | | yes |
 | `flow`, `layout`, `cluster` | yes | yes | yes | yes |

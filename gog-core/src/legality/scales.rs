@@ -116,6 +116,10 @@ pub fn synth_axis(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> Cha
                 Channel::Y
             }
         }
+        // A rule's tally is placed by the axis its key is not on (ruled 2026-12-21),
+        // which `rule_axis` states for the renderer too.
+        (Mark::Rule, Some(df)) if layer.transforms.contains(&Transform::Count) =>
+            super::rule_axis(spec, df, layer).unwrap_or(Channel::Y),
         (m, _) if cuts_both_positions(m, space_of(spec)) && !has_no_measure_axis(m) => Channel::Z,
         // A bar that is one pile has no key axis, so its measure is on `y`: the rule
         // the plot's orientation states first (`is_one_pile`), asked here too so
