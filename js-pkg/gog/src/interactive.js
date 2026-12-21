@@ -62,11 +62,14 @@ export const DEFAULT_TILT = 25;
  * were reported against pages running an older copy, and each one cost a round
  * of guessing before anyone could rule it out. One attribute settles it.
  *
- * Bump it whenever the interaction behaves differently, not on every edit.
+ * Bump it whenever the interaction behaves differently, not on every edit, and
+ * always in a release whose `interactive.js` or `view.js` differs in bytes from
+ * the last release's: a stamp that stays while the page code moved names two
+ * page codes with one date.
  */
 export { attachView, mountView, mountReadout, nearestRow, placeOn, writeValue } from "./view.js";
 
-export const BUILD = "2026-12-07";
+export const BUILD = "2026-12-20";
 
 /**
  * Engines already started on this page, shared by every copy of this module.
