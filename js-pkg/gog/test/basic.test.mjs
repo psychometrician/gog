@@ -6057,7 +6057,7 @@ test("an expression in a channel is refused with direction", () => {
 // still works. The same block runs in all four bindings.
 test("a second column in a channel is refused with direction", () => {
   refuses(() => group(col.continent, col.country),
-    /`group\(\)` takes one column, so `col\.country` cannot come second[\s\S]*keep `group\(col\.continent\)` in the plot and give `col\.country` a channel of its own, such as `color\(col\.country\)`[\s\S]*`across\(plot, facet\(col\.country\)\)`/);
+    /`group\(\)` takes one column, so `col\.country` cannot come second[\s\S]*keep `group\(col\.continent\)` and give `col\.country` a channel of its own, such as `color\(col\.country\)`[\s\S]*`across\(plot, facet\(col\.country\)\)`/);
   refuses(() => color(col.continent, col.era), /`shape\(col\.era\)` on a point, or `pattern\(col\.era\)` on a line/);
   assert.equal(x(col.gdp, "log").fields.scale, "log");
 });

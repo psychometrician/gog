@@ -2810,8 +2810,8 @@ function checkSecondColumn(name, field, scale) {
     : `, such as \`color(${second})\``;
   throw new GogError(
     `gog: \`${name}()\` takes one column, so \`${second}\` cannot come second, after ` +
-      `\`${first}\`. To split the rows by both, keep \`${name}(${first})\` in the plot and ` +
-      `give \`${second}\` a channel of its own${own}. Or split the plot into panels ` +
+      `\`${first}\`. To split the rows by both, keep \`${name}(${first})\` and give ` +
+      `\`${second}\` a channel of its own${own}. Or split the plot into panels ` +
       `with \`across(plot, facet(${second}))\`.`
   );
 }
