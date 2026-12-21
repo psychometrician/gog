@@ -3639,8 +3639,33 @@ end
 @testset "a smoothed point in the cube is refused toward the plane" begin
     drift = (g = [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h = [3.0, 1.0, 4.0, 1.0, 5.0, 9.0],
              n = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
-    @refuses render_svg(data(drift) + point * smooth + x(:g) + y(:h) + z(:n)) "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`"
+    @refuses render_svg(data(drift) + point * smooth + x(:g) + y(:h) + z(:n)) "`point * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`"
+    @test occursin("<svg", render_svg(data(drift) + point * bin * mean + x(:g) + y(:h) + z(:n) + space()))
     @test occursin("<svg", render_svg(data(drift) + point * smooth + x(:g) + y(:h)))
+end
+
+# An offered sentence draws, whatever else the sentence holds (0.6.7's test
+# round). A `brush()`, a `play()` label or a `card()` the offer could not take
+# changed another refusal's offer; a `quantile` with no probability dropped the
+# `y()` from the line it offered; and a contour over scattered rows, with one
+# axis or beside a point in the cube, was offered sentences refused in turn.
+# The same block runs in all four bindings.
+@testset "an offered sentence draws beside the rest of the sentence" begin
+    piles = (k = ["a", "a", "a", "a", "b", "b", "b", "b"], s = repeat(["m", "f"], 4),
+             g = repeat(["p", "p", "q", "q"], 2), w = repeat([1.0, 2.0], 4),
+             v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+    drift = (g = [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h = [3.0, 1.0, 4.0, 1.0, 5.0, 9.0],
+             n = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+    @refuses render_svg(data(piles) + path * mean + x(:k) + brush(:v)) "Use `line * mean + y(<column>)`"
+    @refuses render_svg(data(piles) + path * mean + x(:k) + play(:w; decimals = 1)) "Use `line * mean + y(<column>)`"
+    m = refusal_of(() -> render_svg(data(piles) + bar * stack + x(:k) + y(:v) + card(:s)))
+    @test occursin("Add `color(g)`", m) && !occursin("No categorical column", m)
+    @test occursin("the sentence offered above shows no card, so leave `card(s)` out", m)
+    @refuses render_svg(data(piles) + path * quantile + x(:k)) "Use `line * quantile + y(<column>)`"
+    @refuses render_svg(data(drift) + path * contour + x(:g)) "`path * density + x(<a>) + y(<b>)` estimates a field"
+    @test occursin("<svg", render_svg(data(drift) + path * density + x(:g) + y(:h)))
+    @refuses render_svg(data(drift) + point + surface * contour + x(:g) + y(:h) + z(:n)) "`zone * density(levels = 6) * floor` estimates a field"
+    @test occursin("<svg", render_svg(data(drift) + point + zone * density(levels = 6) * floor + x(:g) + y(:h) + z(:n)))
 end
 
 # Stages are placed by their column's name, so a second `class` fell on the first,

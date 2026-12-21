@@ -4242,10 +4242,37 @@ ok("a bare space() over a transform in the plane is drawn flat")
 # as every smooth in the cube is. The same block runs in all four bindings.
 _drift = {"g": [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], "h": [3.0, 1.0, 4.0, 1.0, 5.0, 9.0],
           "n": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]}
-assert "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`" in _refusal(
+assert "`point * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`" in _refusal(
     lambda: render_svg(data(_drift) + point * smooth + x(col.g) + y(col.h) + z(col.n)))
+render_svg(data(_drift) + point * bin * mean + x(col.g) + y(col.h) + z(col.n) + space())
 render_svg(data(_drift) + point * smooth + x(col.g) + y(col.h))
 ok("a smoothed point in the cube is refused toward the plane")
+
+
+# --- an offered sentence draws beside the rest of the sentence ---------------
+# 0.6.7's test round. A `brush()`, a `play()` label or a `card()` the offer could
+# not take changed another refusal's offer; a `quantile` with no probability
+# dropped the `y()` from the line it offered; and a contour over scattered rows,
+# with one axis or beside a point in the cube, was offered sentences refused in
+# turn. The same block runs in all four bindings.
+_piles = {"k": ["a"] * 4 + ["b"] * 4, "s": ["m", "f"] * 4, "g": ["p", "p", "q", "q"] * 2,
+          "w": [1.0, 2.0] * 4, "v": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]}
+_line = "Use `line * mean + y(<column>)`"
+assert _line in _refusal(lambda: render_svg(data(_piles) + path * mean + x(col.k) + brush(col.v)))
+assert _line in _refusal(lambda: render_svg(
+    data(_piles) + path * mean + x(col.k) + play(col.w, decimals=1)))
+_m = _refusal(lambda: render_svg(data(_piles) + bar * stack + x(col.k) + y(col.v) + card(col.s)))
+assert "Add `color(g)`" in _m and "No categorical column" not in _m, _m
+assert "the sentence offered above shows no card, so leave `card(s)` out" in _m, _m
+assert "Use `line * quantile + y(<column>)`" in _refusal(
+    lambda: render_svg(data(_piles) + path * quantile + x(col.k)))
+assert "`path * density + x(<a>) + y(<b>)` estimates a field" in _refusal(
+    lambda: render_svg(data(_drift) + path * contour + x(col.g)))
+render_svg(data(_drift) + path * density + x(col.g) + y(col.h))
+assert "`zone * density(levels = 6) * floor` estimates a field" in _refusal(
+    lambda: render_svg(data(_drift) + point + surface * contour + x(col.g) + y(col.h) + z(col.n)))
+render_svg(data(_drift) + point + zone * density(levels=6) * floor + x(col.g) + y(col.h) + z(col.n))
+ok("an offered sentence draws beside the rest of the sentence")
 
 
 # --- a flow stage named twice ------------------------------------------------

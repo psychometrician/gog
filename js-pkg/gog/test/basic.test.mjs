@@ -4045,8 +4045,39 @@ test("a bare space() over a transform in the plane is drawn flat", () => {
 test("a smoothed point in the cube is refused toward the plane", () => {
   const drift = { g: [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h: [3, 1, 4, 1, 5, 9], n: [1, 2, 3, 4, 5, 6] };
   assert.match(refusalOf(() => render_svg(plot(data(drift), layer(point, smooth),
-    x(col.g), y(col.h), z(col.n)))), /`point \* mean \+ x\(<a>\) \+ y\(<b>\) \+ z\(<column>\) \+ space\(\)`/);
+    x(col.g), y(col.h), z(col.n)))), /`point \* bin \* mean \+ x\(<a>\) \+ y\(<b>\) \+ z\(<column>\) \+ space\(\)`/);
+  assert.ok(render_svg(plot(data(drift), layer(point, bin, mean), x(col.g), y(col.h), z(col.n), space()))
+    .includes("<svg"));
   assert.ok(render_svg(plot(data(drift), layer(point, smooth), x(col.g), y(col.h))).includes("<svg"));
+});
+
+// An offered sentence draws, whatever else the sentence holds (0.6.7's test
+// round). A `brush()`, a `play()` label or a `card()` the offer could not take
+// changed another refusal's offer; a `quantile` with no probability dropped the
+// `y()` from the line it offered; and a contour over scattered rows, with one
+// axis or beside a point in the cube, was offered sentences refused in turn.
+// The same block runs in all four bindings.
+test("an offered sentence draws beside the rest of the sentence", () => {
+  const piles = { k: ["a", "a", "a", "a", "b", "b", "b", "b"], s: ["m", "f", "m", "f", "m", "f", "m", "f"],
+    g: ["p", "p", "q", "q", "p", "p", "q", "q"], w: [1, 2, 1, 2, 1, 2, 1, 2], v: [1, 2, 3, 4, 5, 6, 7, 8] };
+  const drift = { g: [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h: [3, 1, 4, 1, 5, 9], n: [1, 2, 3, 4, 5, 6] };
+  const line = /Use `line \* mean \+ y\(<column>\)`/;
+  assert.match(refusalOf(() => render_svg(plot(data(piles), layer(path, mean), x(col.k), brush(col.v)))), line);
+  assert.match(refusalOf(() => render_svg(plot(data(piles), layer(path, mean), x(col.k),
+    play(col.w, { decimals: 1 })))), line);
+  const m = refusalOf(() => render_svg(plot(data(piles), layer(bar, stack), x(col.k), y(col.v), card(col.s))));
+  assert.match(m, /Add `color\(g\)`/);
+  assert.doesNotMatch(m, /No categorical column/);
+  assert.match(m, /the sentence offered above shows no card, so leave `card\(s\)` out/);
+  assert.match(refusalOf(() => render_svg(plot(data(piles), layer(path, quantile), x(col.k)))),
+    /Use `line \* quantile \+ y\(<column>\)`/);
+  assert.match(refusalOf(() => render_svg(plot(data(drift), layer(path, contour), x(col.g)))),
+    /`path \* density \+ x\(<a>\) \+ y\(<b>\)` estimates a field/);
+  assert.ok(render_svg(plot(data(drift), layer(path, density), x(col.g), y(col.h))).includes("<svg"));
+  assert.match(refusalOf(() => render_svg(plot(data(drift), point, layer(surface, contour),
+    x(col.g), y(col.h), z(col.n)))), /`zone \* density\(levels = 6\) \* floor` estimates a field/);
+  assert.ok(render_svg(plot(data(drift), point, layer(zone, density({ levels: 6 }), floor),
+    x(col.g), y(col.h), z(col.n))).includes("<svg"));
 });
 
 // Stages are placed by their column's name, so a second `class` fell on the first,

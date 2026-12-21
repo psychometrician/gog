@@ -6797,9 +6797,41 @@ local({
                       n = c(1, 2, 3, 4, 5, 6))
   refuses("a smoothed point in the cube",
           render_svg(data(drift) + point * smooth + x(g) + y(h) + z(n)),
-          "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`")
+          "`point * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`")
+  render_svg(data(drift) + point * bin * mean + x(g) + y(h) + z(n) + space())
   render_svg(data(drift) + point * smooth + x(g) + y(h))
   cat("PASS: a smoothed point in the cube is refused toward the plane\n")
+})
+
+# An offered sentence draws, whatever else the sentence holds (0.6.7's test
+# round). A `brush()`, a `play()` label or a `card()` the offer could not take
+# changed another refusal's offer; a `quantile` with no probability dropped the
+# `y()` from the line it offered; and a contour over scattered rows, with one
+# axis or beside a point in the cube, was offered sentences refused in turn.
+# The same block runs in all four bindings.
+local({
+  p <- data.frame(k = rep(c("a", "b"), each = 4), s = rep(c("m", "f"), 4),
+                  g = rep(c("p", "p", "q", "q"), 2), w = rep(c(1, 2), 4), v = c(1, 2, 3, 4, 5, 6, 7, 8))
+  drift <- data.frame(g = c(1.5, 2.5, 3.1, 4.2, 5.3, 6.1), h = c(3, 1, 4, 1, 5, 9),
+                      n = c(1, 2, 3, 4, 5, 6))
+  line <- "Use `line * mean + y(<column>)`"
+  refuses("a path statistic beside a brush", render_svg(data(p) + path * mean + x(k) + brush(v)), line)
+  refuses("a path statistic beside a play label",
+          render_svg(data(p) + path * mean + x(k) + play(w, decimals = 1)), line)
+  m <- refuses("a pile with no groups beside a card",
+               render_svg(data(p) + bar * stack + x(k) + y(v) + card(s)), "Add `color(g)`")
+  stopifnot(!grepl("No categorical column", m, fixed = TRUE),
+            grepl("the sentence offered above shows no card, so leave `card(s)` out", m, fixed = TRUE))
+  refuses("a path quantile with no y", render_svg(data(p) + path * quantile + x(k)),
+          "Use `line * quantile + y(<column>)`")
+  refuses("a contour with one axis over a scatter", render_svg(data(drift) + path * contour + x(g)),
+          "`path * density + x(<a>) + y(<b>)` estimates a field")
+  render_svg(data(drift) + path * density + x(g) + y(h))
+  refuses("a scattered surface contour beside a point",
+          render_svg(data(drift) + point + surface * contour + x(g) + y(h) + z(n)),
+          "`zone * density(levels = 6) * floor` estimates a field")
+  render_svg(data(drift) + point + zone * density(levels = 6) * floor + x(g) + y(h) + z(n))
+  cat("PASS: an offered sentence draws beside the rest of the sentence\n")
 })
 
 # A stage named twice in `flow()` fell on the first, since stages are placed by
