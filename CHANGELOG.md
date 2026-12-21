@@ -4,6 +4,16 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
+## 0.6.8 (unreleased)
+
+### Fixed
+
+- **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto
+  document rendered to PDF, a plot was made as wide as the text whatever its
+  height, so plots arranged in a column could run off the foot of the page. A
+  plot too tall for the page is now made smaller to fit on it. Every other plot
+  is the size it was.
+
 ## 0.6.7 (2026-12-20)
 
 ### Added

@@ -10747,3 +10747,36 @@ local({
   cat("PASS: what the 0.6.6 test round found offers a sentence that draws, and a number",
       "reaches the engine as written\n")
 })
+
+# ---------------------------------------------------------------------------
+# A plot in a PDF page fits the page both ways
+#
+# Only the width was set, so plots arranged in a column ran off the foot of the
+# paper. LaTeX itself is not needed to see what it is asked for.
+# ---------------------------------------------------------------------------
+local({
+  if (!requireNamespace("knitr", quietly = TRUE)) {
+    cat("SKIP: a plot in a PDF page fits the page (no knitr)\n")
+    return(invisible())
+  }
+  if (!nzchar(Sys.which("rsvg-convert"))) {
+    cat("SKIP: a plot in a PDF page fits the page (no rsvg-convert)\n")
+    return(invisible())
+  }
+  old_format <- knitr::opts_knit$get("rmarkdown.pandoc.to")
+  old_path <- knitr::opts_chunk$get("fig.path")
+  dir <- tempfile("gog-latex-")
+  knitr::opts_knit$set(rmarkdown.pandoc.to = "latex")
+  knitr::opts_chunk$set(fig.path = paste0(dir, "/"))
+  on.exit({
+    knitr::opts_knit$set(rmarkdown.pandoc.to = old_format)
+    knitr::opts_chunk$set(fig.path = old_path)
+    unlink(dir, recursive = TRUE)
+  })
+  p <- data(data.frame(a = 1:3, b = 1:3)) + point + x(a) + y(b)
+  out <- as.character(knitr::knit_print(p / p / p))
+  want <- "[width=\\linewidth,height=0.88\\textheight,keepaspectratio]"
+  if (!grepl(want, out, fixed = TRUE))
+    stop("FAIL: a plot in a PDF page should fit its width and its height: ", out)
+  cat("PASS: a plot in a PDF page fits the page both ways\n")
+})

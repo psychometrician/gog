@@ -16,5 +16,7 @@ knit_print.gog_spec(x, ...)
 A \code{knitr::asis_output()} object that holds the drawing.
 }
 \description{
-knitr calls this when a plot is the last expression in a code chunk.
+knitr calls this when a plot is the last expression in a code chunk. In a
+LaTeX page the plot is as wide as the text, and a plot too tall for the page
+at that width is made smaller to fit on it.
 }

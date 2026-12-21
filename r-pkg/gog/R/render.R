@@ -1187,8 +1187,12 @@ latex_block <- function(svg_str, label) {
   }
   # `\linewidth`, not a fixed size: the engine draws one 800x600 canvas and the
   # page decides how wide that is, which is the same job `svg_block`'s
-  # `max-width:100%` does for a browser column.
-  paste0("\n\\begin{center}\\includegraphics[width=\\linewidth]{",
+  # `max-width:100%` does for a browser column. A page has a height too: plots
+  # arranged in a column are taller than the paper at full width, and LaTeX cut
+  # them off at its edge. So the plot takes the larger size that fits both, its
+  # shape kept, with room left under it for a caption.
+  paste0("\n\\begin{center}\\includegraphics[width=\\linewidth,",
+         "height=0.88\\textheight,keepaspectratio]{",
          pdf_file, "}\\end{center}\n\n")
 }
 
@@ -1211,7 +1215,9 @@ gog_fig_label <- function() {
 #' knitr print method: the plot as SVG in an HTML page, and as a vector
 #' figure in a LaTeX page
 #'
-#' knitr calls this when a plot is the last expression in a code chunk.
+#' knitr calls this when a plot is the last expression in a code chunk. In a
+#' LaTeX page the plot is as wide as the text, and a plot too tall for the page
+#' at that width is made smaller to fit on it.
 #'
 #' @param x The plot or arrangement being displayed.
 #' @param ... Passed on by the display host; unused.
