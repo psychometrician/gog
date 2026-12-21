@@ -16,9 +16,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   card on these plots, so `data(gapminder_2007) + point * jitter +
   x(continent) + y(life) + card(country)` shows the country of each point. On a
   brushed plot, a click on a dodged or stacked bar leaves a stamp: the bar's
-  values stay on the plot. A saved SVG or PNG file is unchanged. A brush is
-  still refused on a layer that `jitter` or a swarm (`point * dodge`) moves.
-  Beside a brush, a layer that `repel` moves is still drawn whole, with a note.
+  values stay on the plot. A saved SVG or PNG file is unchanged. A brush still
+  does not select the marks of a layer that `jitter`, `repel` or a swarm
+  (`point * dodge`) moves. When the plot also has a layer that can draw a
+  selection, the moved layer is drawn whole, with no mark dimmed, and a note
+  says so. When it has none, the brush is refused.
 - **The book has a matplotlib and seaborn phrasebook.** A new appendix gives
   the gog sentence, in Python, for the matplotlib, seaborn, seaborn.objects and
   pandas calls you already write. It also says what behaves differently:
@@ -205,8 +207,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - `interval * density + x(continent) + y(life)` offered `interval * density +
     x(<category>) + y(<measure>)` for a violin plot, which is the sentence being
     refused. It now offers `ribbon * density`.
-  - `path * contour + x(east)` offered `path * contour + x(<column>) +
-    y(<column>)`, which is refused because it binds no value to trace. The
+  - Over rows that make a grid, `data(maunga_whau) + path * contour + x(east)`
+    offered `path * contour + x(<column>) + y(<column>)`, which is refused
+    because it binds no value to trace. The
     offer now adds `color(<value>)` on a flat plot and `z(<value>)` in the cube
     or on a `surface`. The second message about the missing `y()` is gone.
   - A flat `surface * contour`, or a flat `surface` with a summary such as
@@ -215,7 +218,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     numbers.
   - A fitted curve on `interval`, `box`, `path` or `zone` in the cube offered
     the same mark with `mean` and `space()`, and none of these draws. It now
-    offers `bar * mean`.
+    offers `bar * mean` when `x` and `y` both hold categories. When `x` or `y`
+    holds numbers, as in `data(thermals) + point + path * smooth + x(east) +
+    y(north) + z(altitude)`, it offers `bar * bin * mean`, since a number owns
+    no cell of the floor until `bin` cuts one. `point * smooth` is offered
+    `point * bin * mean`.
   - `point * cumulative * floor` in the cube offered a flat sentence that kept
     `* floor`. The flat sentence now leaves it out.
   - A flat `surface * floor + x(gdp) + y(life)` offered the same sentence with
@@ -236,17 +243,32 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     note that offered `ribbon * bin`. The note is gone.
   - `path * mean + x(continent)`, with no `y()`, offered `line * mean`, which
     is refused because it has no `y()` either. It now offers
-    `line * mean + y(<column>)`.
+    `line * mean + y(<column>)`. `path * quantile + x(east)`, with no `y()`
+    and no probability, offered `line * quantile`. It now offers
+    `line * quantile + y(<column>)`, and a second message still asks for the
+    probability, such as `quantile(0.9)`.
   - A contour over rows that are a scatter, with no value named, such as
     `path * contour + x(gdp) + y(life)`, offered to name the value on `color`,
     or on `z` in the cube. A contour over a scatter is refused whatever value
     it names. The message now says that the rows are a scatter rather than a
     grid, and it offers `path * density`, `zone * density(levels = 6)` or, for
-    a `surface`, `surface * density + space()`.
+    a `surface`, `surface * density + space()`. In the cube, beside layers
+    with a height on `z`, it offers a density on the cube's floor, so those
+    layers keep their height: `path * density * floor`, or
+    `zone * density(levels = 6) * floor` for a `surface`. When every other
+    layer already lies on the floor, it offers the sheet,
+    `surface * density + space()`, with no `z()`. The cube refuses a plot in
+    which every layer lies on the floor.
   - A flat `surface * contour` over a scatter, such as
     `data(thermals) + surface * contour + x(east) + y(north) + color(altitude)`,
     was offered the same contour drawn in the cube, which is refused there too.
     It now offers `surface * density + x(east) + y(north) + space()`.
+  - A contour with one axis over rows that make no grid, such as
+    `data(thermals) + path * contour + x(east)`, offered to write both axes. A
+    contour over those rows is refused whichever axes it names. The message
+    still says a contour needs both axes, and it now also says that no two
+    columns of the table make a grid. It offers
+    `path * density + x(<a>) + y(<b>)`.
   - `surface * contour + x(east) + y(north) + space()`, with no `z()`, was
     also told to add `space()`, which the sentence already has. That second
     message is gone.
@@ -316,6 +338,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - `text * contour` with a `label()` also got a second message naming the
     columns a contour's rows could print, though a `text` does not take
     `contour`. That second message is gone.
+  - A refused `brush()`, or any `play()` with `decimals`, `short` or
+    `percent`, could remove the sentence that another refusal offered. So
+    `data(gapminder_2007) + line * mean + x(continent) + brush(continent)` lost
+    "To count the rows in each slot instead, write `line * count`", which the
+    same sentence without `brush()` gets. gog now checks each offer without the
+    `brush()` and without those three settings, since each has its own
+    message. The `play()` column stays, since it splits the rows into frames.
+  - When your sentence has a `card()` or a `brush()` that the offered sentence
+    does not take, a final message now says to leave it out of the offered
+    sentence. For example, `bar * sum * stack` shows no card. The refusal of
+    `point * dodge` over two categories offers `zone * count`, and it now says
+    that `zone * count` shows no card.
   - Some offers named columns that are in no table, or a placeholder that a
     column of the wrong kind could fill. A zone's refusal wrote
     `zone * bounds(lo, hi)` and `zone * bounds(start = a, end = b)`, and now
@@ -333,6 +367,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `z(magnitude)` from the `point` layer, and that its table `world_borders` has
   no `magnitude`. It offers `path * floor`, which lays the country outlines on
   the cube's floor, or `z()` with a column of `world_borders`.
+- **A message no longer names `box` twice.**
+  `point + box * count + x(gdp) + y(life) + space()` was told that
+  `box * count * box` draws counts on `z`. It now writes `box * count`.
 - **Each plot in an arrangement shows its own cards.** On a web page, two plots
   in an arrangement that named the same columns on `x` and `y` could show the
   wrong card. If they read different tables, the pointer over one plot could
