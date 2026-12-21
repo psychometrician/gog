@@ -541,6 +541,33 @@ do them by hand.
    that changes a default palette or ramp moves every picture that uses it
    (0.6.5's darker fifth green and corrected viridis moved four of the five), so
    match each moved picture to a CHANGELOG line before committing it.
+
+   The cheatsheets in `cheatsheets/` state the version on every page. The root
+   README shows the first page of all four, and each package README shows its
+   own, from `images/cheatsheets/`; each picture is a link that downloads its
+   PDF. `.github/release` does not build the sheets. Before you build them,
+   compare this release's `CHANGELOG.md` with `cheatsheets/src/sheet.html`.
+   Look for anything a card (one example on the sheet: a plot, its code and a
+   note) should now show or no longer show: a new word, a new way to write one,
+   a changed default, or a changed refusal that a card's note describes. A card
+   whose plot the engine now draws differently needs no edit, since the build
+   draws every plot again. Then run the build yourself, after the bump has
+   moved the version, so that the sheets state it and the engine being released
+   draws their plots:
+
+   ```bash
+   Rscript cheatsheets/build.R --verify
+   ```
+
+   The build writes the PDFs, the HTML files and the READMEs' pictures
+   together, and `--verify` draws every card again in Python, Julia and
+   JavaScript and compares it with R's. The package pages link the PDFs and the
+   pictures by their address on `main`, as they link the showcase pictures, so a
+   rebuilt sheet appears there only once `main` is pushed. For the same reason,
+   an older version's page on PyPI or npm shows the newest sheet. The sheets at
+   0.6.6 still said gog 0.6.5 at the foot of each page, because no step asked
+   for the build. The test round's staging now refuses until every sheet states
+   the version being staged and each picture is its sheet's first page.
 4. **Install the four packages somewhere real and look at a plot.** Build the
    artifacts, install each into a clean environment, restart the session, and draw one
    flat plot and one interactive one. This is the only step that sees a defect which

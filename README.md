@@ -26,6 +26,26 @@ engine:
 It is also archived and citable:
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21807652.svg)](https://doi.org/10.5281/zenodo.21807652)
 
+## Cheatsheets
+
+The words you use most often fit on one two-page sheet, and there is a sheet
+for each of the four languages. Every plot on a sheet is drawn by the engine
+from the code beside it. Click a picture to download the whole sheet as a PDF,
+for US Letter paper in landscape.
+
+<table>
+<tr>
+<td align="center"><a href="https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-r.pdf"><img src="images/cheatsheets/r.png" alt="The first page of the R cheatsheet: a column on how a sentence is written, then three columns of small plots, each beside the R code that draws it." width="170"></a><br><b>R</b></td>
+<td align="center"><a href="https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-python.pdf"><img src="images/cheatsheets/python.png" alt="The first page of the Python cheatsheet: a column on how a sentence is written, then three columns of small plots, each beside the Python code that draws it." width="170"></a><br><b>Python</b></td>
+<td align="center"><a href="https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-julia.pdf"><img src="images/cheatsheets/julia.png" alt="The first page of the Julia cheatsheet: a column on how a sentence is written, then three columns of small plots, each beside the Julia code that draws it." width="170"></a><br><b>Julia</b></td>
+<td align="center"><a href="https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-javascript.pdf"><img src="images/cheatsheets/javascript.png" alt="The first page of the JavaScript cheatsheet: a column on how a sentence is written, then three columns of small plots, each beside the JavaScript code that draws it." width="170"></a><br><b>JavaScript</b></td>
+</tr>
+</table>
+
+The [`cheatsheets`](cheatsheets/) folder also holds each sheet as an HTML file,
+and [`src/sheet.html`](cheatsheets/src/sheet.html), the one file all four sheets
+are built from.
+
 ## Five plots, five sentences
 
 Each picture is drawn from the R code under it. To see the same code in Python,

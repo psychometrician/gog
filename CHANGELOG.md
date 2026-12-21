@@ -33,6 +33,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   matplotlib and seaborn have no function for. It sorts what they draw that gog
   does not by reason: refused with a written decision, Python's job, missing
   with the direction already settled, or not decided either way.
+- **Each package's page shows its cheatsheet.** The README shows the first
+  page of the sheet written in that package's language, and a click on it
+  downloads the PDF. The sheets are built again for this release. The sheets
+  at 0.6.6 still said gog 0.6.5 at the foot of each page.
 
 ### Changed
 

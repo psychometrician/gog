@@ -103,6 +103,17 @@ the engine reads to draw it: the sentence, and every value of each column the
 sentence names. The engine draws the same plot from that file, so attach the
 file to a bug report. Read it before you share it, because it holds your data.
 
+## The cheatsheet
+
+The words you use most often fit on one two-page sheet, with every example
+written in R. Every plot on the sheet is drawn by the engine from the code
+beside it. Click the picture to download the whole sheet as a PDF, for US
+Letter paper in landscape.
+
+<a href="https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-r.pdf"><img src="https://raw.githubusercontent.com/psychometrician/gog/main/images/cheatsheets/r.png" alt="The first page of the R cheatsheet: a column on how a sentence is written, then three columns of small plots, each beside the R code that draws it." width="480"></a>
+
+The same sheet is written in [Python](https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-python.pdf), [Julia](https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-julia.pdf) and [JavaScript](https://github.com/psychometrician/gog/raw/main/cheatsheets/gog-cheatsheet-javascript.pdf).
+
 ## Five plots, five sentences
 
 Each picture below was drawn from the code under it. Each example downloads
