@@ -439,25 +439,79 @@ pub(super) fn contour_rows_are_a_scatter(
 
 /// What to offer for scattered rows instead of a contour: an estimate of where
 /// they are crowded, flat, on the cube's floor beside other layers, or as a
-/// surface alone in the cube. `measure` is the column the reader named for the
-/// contour to trace, which an estimate does not read.
-fn crowded_offer(spec: &PlotSpec, layer: &Layer, space: SpaceKind, measure: Option<&str>) -> String {
-    let flat = if layer.mark == Mark::Zone { "zone * density(levels = 6)" } else { "path * density" };
+/// surface in the cube. `measure` is the column the reader named for the
+/// contour to trace, which an estimate does not read. `axes` is written into the
+/// offered sentence when the reader's names no `x()` or no `y()`.
+///
+/// **In the cube, the sentence offered is one that draws beside the other
+/// layers** (ruled 2026-12-20, from the 0.6.7 test round). A surface beside a
+/// `point` was offered `surface * density + space()` with no `z(altitude)`, which
+/// takes the point's height away, and a path beside a `point * floor` was offered
+/// `path * density * floor`, which leaves no layer above the floor. Each form is
+/// tried in turn, where the check can try one: on the floor, which keeps the
+/// height for the others; then as a sheet with no height of the measure's; then
+/// flat. The first that draws is offered.
+fn crowded_offer(
+    spec: &PlotSpec, layer: &Layer, space: SpaceKind, measure: Option<&str>, axes: &str,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>,
+) -> String {
+    let flat_mark = if layer.mark == Mark::Zone { Mark::Zone } else { Mark::Path };
+    let flat = if flat_mark == Mark::Zone { "zone * density(levels = 6)" } else { "path * density" };
     let without = |ch: &str| measure.map_or(String::new(), |m| format!(", with no `{ch}({m})`"));
     // A written `space()` asks for the cube before a `z` makes one.
     let cube = space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_));
     // A sheet is offered the estimated sheet, flat or not: a flat `surface` is also
     // told it needs the cube, and that message offers the same sentence.
-    if layer.mark == Mark::Surface {
-        format!("`surface * density + space()` estimates a field from them{}",
-                without(if cube { "z" } else { "color" }))
-    } else if !cube {
-        format!("`{flat}` estimates a field from them{}", without("color"))
-    } else if spec.layers.len() > 1 {
-        format!("`{flat} * floor` estimates a field from them and lays it on the cube's floor")
-    } else {
-        format!("`{flat}` estimates a field from them in a flat plot{}", without("z"))
+    let sheet = || format!("`surface * density{axes} + space()` estimates a field from them{}",
+                           without(if cube { "z" } else { "color" }));
+    if !cube {
+        return if layer.mark == Mark::Surface {
+            sheet()
+        } else {
+            format!("`{flat}{axes}` estimates a field from them{}", without("color"))
+        };
     }
+    let floor = |m: &str| format!("`{m} * floor{axes}` estimates a field from them and lays it on \
+                                   the cube's floor");
+    let alone = spec.layers.len() == 1;
+    let flat_text = format!("`{flat}{axes}` estimates a field from them in a flat plot{}", without("z"));
+    // The forms in the order they are offered: (text, mark, on the floor, keeps the cube).
+    let mut forms: Vec<(String, Mark, bool, bool)> = Vec::new();
+    if !alone {
+        let (m, text) = if layer.mark == Mark::Surface {
+            (Mark::Zone, floor("zone * density(levels = 6)"))
+        } else {
+            (flat_mark.clone(), floor(flat))
+        };
+        forms.push((text, m, true, true));
+    }
+    if layer.mark == Mark::Surface || !alone {
+        forms.push((sheet(), Mark::Surface, false, true));
+    }
+    forms.push((flat_text, flat_mark, false, false));
+    let Some((data, li)) = trial.filter(|_| axes.is_empty()) else {
+        return forms.swap_remove(0).0;
+    };
+    let draws = |m: &Mark, on_floor: bool, keeps_cube: bool| {
+        let mut t = spec.clone();
+        let Some(l) = t.layers.get_mut(li) else { return false };
+        l.mark = m.clone();
+        l.transforms = if on_floor { vec![Transform::Density, Transform::Floor] } else { vec![Transform::Density] };
+        l.encodings.remove(&Channel::Color);
+        if !on_floor {
+            // The measure's height goes, from the layer and from the plot.
+            l.encodings.remove(&Channel::Z);
+            t.z = None;
+            if !keeps_cube {
+                t.coord = CoordSpace::Flat;
+            } else if !matches!(t.coord, CoordSpace::Space(_)) {
+                t.coord = CoordSpace::Space(Default::default());
+            }
+        }
+        trial_draws(&t, data)
+    };
+    let first = forms[0].0.clone();
+    forms.into_iter().find(|(_, m, f, c)| draws(m, *f, *c)).map_or(first, |(text, ..)| text)
 }
 
 /// Every way a `contour` can be written that draws nothing true (spec §5, ruled
@@ -575,6 +629,37 @@ pub(super) fn check_contour(
         } else {
             " + color(<value>)"
         };
+        // **Rows that make no grid over any pair of columns are offered the estimate**
+        // (ruled 2026-12-20, from the 0.6.7 test round). `path * contour + x(east)`
+        // over a scatter was told to write both axes, and the contour that sentence
+        // asks for is refused in turn because the rows are a scatter. The pairs tried
+        // are the numeric columns, with the axis the reader named, leaving out the
+        // value to trace.
+        let measure = contour_measure(spec, layer);
+        let named = [Channel::X, Channel::Y].iter()
+            .find_map(|ch| spec.position_for(layer, ch)).map(|d| d.field.as_str());
+        let scattered = df.filter(|d| !d.is_empty()).is_some_and(|df| {
+            let nums: Vec<&str> = df.column_names()
+                .filter(|f| df.float_col(f).is_some() && Some(*f) != measure)
+                .collect();
+            let pairs: Vec<(&str, &str)> = match named {
+                Some(n) => nums.iter().filter(|f| **f != n).map(|f| (n, *f)).collect(),
+                None => nums.iter().enumerate()
+                    .flat_map(|(i, a)| nums[i + 1..].iter().map(move |b| (*a, *b))).collect(),
+            };
+            !pairs.is_empty() && named.map_or(true, |n| df.float_col(n).is_some())
+                && pairs.iter().all(|(a, b)| contour_rows_are_a_scatter(spec, layer, Some(df), a, b))
+        });
+        if scattered {
+            illegal(out, format!(
+                "gog: `{c}` traces a value measured over a grid of both positions, so it needs \
+                 both axes; this plot has no `{}()`. No two columns of this table make a grid, \
+                 with one row at each crossing, so a contour has no cell to trace through. To \
+                 trace where the rows are crowded, {}.",
+                missing.join("()` and no `"),
+                crowded_offer(spec, layer, space, measure, " + x(<a>) + y(<b>)", trial)));
+            return;
+        }
         illegal(out, format!(
             "gog: `{c}` traces a value measured over a grid of both positions, so it needs both \
              axes; this plot has no `{}()`. Write `{c} + x(<a>) + y(<b>){value}`.",
@@ -617,7 +702,7 @@ pub(super) fn check_contour(
                  {levels}, and the rows of this table are a scatter rather than a grid. A contour \
                  needs one row at each crossing, every `{xf}` value paired with every `{yf}` \
                  value. To trace where scattered rows are crowded, {}.",
-                crowded_offer(spec, layer, space, None)));
+                crowded_offer(spec, layer, space, None, "", trial)));
             return;
         }
     }
@@ -755,7 +840,7 @@ pub(super) fn check_contour(
         // binding goes. In a cube beside other layers, the estimate lies on
         // the floor, as the reader's own `* floor` asked; a layer alone in a
         // cube draws flat, since a cube of floor layers only is refused.
-        let crowded = crowded_offer(spec, layer, space, Some(measure));
+        let crowded = crowded_offer(spec, layer, space, Some(measure), "", trial);
         illegal(out, format!(
             "gog: `{c}` found no complete cell to trace a line through: the rows of this table \
              are a scatter rather than a grid. A contour needs one row at each crossing, every \

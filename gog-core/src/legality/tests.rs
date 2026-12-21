@@ -2408,7 +2408,7 @@ fn a_smoothed_point_in_the_cube_is_refused_toward_the_plane() {
         .layer(Layer::new(Mark::Point).transform(Transform::Smooth)), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("`point * smooth` fits a curve")
-        && x.message.contains("`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`")),
+        && x.message.contains("`point * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`")),
         "point * smooth with z: {:?}", msgs(&d));
     let flat = check(&base().layer(Layer::new(Mark::Point).transform(Transform::Smooth)), &data());
     assert!(!flat.iter().any(Diagnostic::is_fatal), "flat point * smooth: {:?}", msgs(&flat));
@@ -10524,16 +10524,28 @@ fn an_offer_does_not_carry_a_mistake_another_refusal_names() {
     let draws = |s: &PlotSpec| said(s).is_empty();
     let cubed = |m: Mark, t: Transform| PlotSpec::new().data("t").x("gdp").y("life").z("value")
         .layer(Layer::new(m).transform(t));
-    // 1. A fit in the cube is offered the reduction on a mark that draws it.
+    // 1. A fit in the cube is offered the reduction on a mark that draws it, over
+    //    the reader's own positions: over two numbers, `bin` cuts the floor into
+    //    cells first (ruled 2026-12-20; `bar * mean` over `gdp` and `life` was
+    //    offered, and is refused because a number owns no cell).
+    let floor_of = |x: &str, y: &str, m: Mark, t: Transform| PlotSpec::new().data("t").x(x).y(y)
+        .z("value").layer(Layer::new(m).transform(t));
     for (mark, reducer) in [(Mark::Point, "point"), (Mark::Bar, "bar"), (Mark::Interval, "bar"),
                             (Mark::Box, "bar"), (Mark::Path, "bar"), (Mark::Zone, "bar")] {
+        let r = if reducer == "point" { Mark::Point } else { Mark::Bar };
         let m = said(&cubed(mark.clone(), Transform::Smooth));
+        assert!(m.iter().any(|x| x.contains(&format!(
+            "read them: `{reducer} * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`"))),
+            "{mark:?}: {m:?}");
+        let offered = floor_of("gdp", "life", r.clone(), Transform::Bin).coord(cube());
+        let mut offered = offered;
+        offered.layers[0].transforms.push(Transform::Mean);
+        assert!(draws(&offered), "{reducer}: {:?}", said(&offered));
+        let m = said(&floor_of("continent", "region", mark.clone(), Transform::Smooth));
         assert!(m.iter().any(|x| x.contains(&format!(
             "do read a floor: `{reducer} * mean + x(<a>) + y(<b>) + z(<column>) + space()`"))),
             "{mark:?}: {m:?}");
-        let r = if reducer == "point" { Mark::Point } else { Mark::Bar };
-        let offered = PlotSpec::new().data("t").x("continent").y("region").z("value")
-            .coord(cube()).layer(Layer::new(r).transform(Transform::Mean));
+        let offered = floor_of("continent", "region", r, Transform::Mean).coord(cube());
         assert!(draws(&offered), "{reducer}: {:?}", said(&offered));
     }
     // 2. A running total sent flat leaves its floor behind.
@@ -17104,4 +17116,18 @@ fn an_interaction_word_does_not_change_another_refusals_offer() {
     assert!(plain.contains("`zone * count` colors it by how many rows it holds."), "{plain}");
     let carded = msgs(&check(&swarm.card(&["s"]), &tables)).join(" ");
     assert!(carded.contains("it shows no card, so leave `card(s)` out of it."), "{carded}");
+}
+
+/// **A `box` is named once in the cube's height message** (found by the offer
+/// sweep, 2026-12-20). The `box` a box mark carries was printed as a transform,
+/// so `point + box * count` in the cube was told that `box * count * box` draws
+/// counts on `z`, a sentence nobody can write.
+#[test]
+fn a_box_is_named_once_beside_a_point_with_no_height() {
+    let spec = PlotSpec::new().data("t").x("gdp").y("life").coord(cube())
+        .layer(Layer::new(Mark::Point))
+        .layer(Layer::new(Mark::Box).transform(Transform::Count));
+    let all = msgs(&check(&spec, &data())).join(" ");
+    assert!(all.contains("`box * count` draws counts on `z`"), "{all}");
+    assert!(!all.contains("box * count * box"), "{all}");
 }

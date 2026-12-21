@@ -269,9 +269,14 @@ pub(super) fn check_cube_height(
         crate::transform::FIELD_DENSITY | crate::transform::FIELD_LEVEL => "density",
         _ => "counts",
     };
+    // The `box` a `box` mark carries is its own and never written, so the chain
+    // names the mark once (found by the offer sweep, 2026-12-20: `point + box *
+    // count` in the cube was told that `box * count * box` draws counts).
     let chain = |l: &Layer| {
         std::iter::once(mark_name(&l.mark).to_string())
-            .chain(l.transforms.iter().map(|t| match (t, l.density.as_ref().and_then(|d| d.levels)) {
+            .chain(l.transforms.iter()
+                .filter(|t| !(l.mark == Mark::Box && **t == Transform::Box))
+                .map(|t| match (t, l.density.as_ref().and_then(|d| d.levels)) {
                 (Transform::Density, Some(n)) => format!("density(levels = {n})"),
                 _ => transform_name(t).to_string(),
             }))
@@ -656,6 +661,26 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                 "bar"
             };
             let m = mark_name(&layer.mark);
+            // Over a position that carries numbers, the floor has cells only once `bin`
+            // cuts them (ruled 2026-12-20, from the 0.6.7 test round): a fit on
+            // `thermals`' `east` and `north` was offered `bar * mean`, which is refused
+            // because a number owns no cell, while `bar * bin * mean` draws.
+            let numeric = layer.data.as_ref().or(spec.data.as_ref())
+                .and_then(|name| data.get(name))
+                .is_some_and(|df| [Channel::X, Channel::Y].iter().any(|ch| {
+                    spec.position_for(layer, ch).is_some_and(|d| df.float_col(&d.field).is_some())
+                }));
+            let summary = if numeric {
+                format!("To summarize a column within each cell of the floor instead, `bin` \
+                         cuts the floor into cells and the six reductions (`sum`, `mean`, \
+                         `median`, `max`, `min`, `quantile`) read them: \
+                         `{reducer} * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`.")
+            } else {
+                format!("To summarize a column within each pair of categories instead, the \
+                         six reductions (`sum`, `mean`, `median`, `max`, `min`, `quantile`) \
+                         do read a floor: \
+                         `{reducer} * mean + x(<a>) + y(<b>) + z(<column>) + space()`.")
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
@@ -663,10 +688,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                      {shape} needs a domain to run along — the cube's floor is a *pair* of \
                      positions with no left to right, which is why `line` and `area` cannot \
                      be drawn here either. {verb} on the plane, where there is a domain: \
-                     `line * {line} + x(<a>) + y(<b>)`. To summarize a column within each \
-                     pair of categories instead, the six reductions (`sum`, `mean`, `median`, \
-                     `max`, `min`, `quantile`) do read a floor: \
-                     `{reducer} * mean + x(<a>) + y(<b>) + z(<column>) + space()`."
+                     `line * {line} + x(<a>) + y(<b>)`. {summary}"
                 ),
             });
         }

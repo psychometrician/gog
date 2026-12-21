@@ -2174,9 +2174,21 @@ fn path_statistic_offer(
     let plain = format!("Use `{}`, which sorts by `x` and is the mark a statistic is drawn on.",
         dodge_chain(&line, None));
     let Some((spec, data, li)) = trial else { return plain };
+    // A `quantile` with no probability is refused on its own, in a message that asks
+    // for one (ruled 2026-12-20, from the 0.6.7 test round). Left in the trial, that
+    // refusal sank every offer here, so `path * quantile + x(east)` was told "Use
+    // `line * quantile`" without the `y()` it also needs. The trial is given the
+    // middle probability, and the offer is judged on the rest of the sentence.
     let draws = |l: &Layer| {
         let mut t = spec.clone();
-        t.layers[li] = l.clone();
+        let mut l = l.clone();
+        if l.transforms.contains(&Transform::Quantile) {
+            let q = l.quantile.get_or_insert_with(Default::default);
+            if q.p.is_none() {
+                q.p = Some(0.5);
+            }
+        }
+        t.layers[li] = l;
         trial_draws(&t, data)
     };
     if draws(&line) {
