@@ -358,6 +358,27 @@ overflow <- function(file) {
   do.call(rbind, lapply(strsplit(pages, ":"), as.numeric))
 }
 
+# The first page as a picture, which the READMEs show and link to the PDF from
+# (ruled 2026-12-21). It is made with the PDF so that it cannot show an older
+# sheet than the one a click downloads.
+thumbnail <- function(pdf, lang) {
+  if (!nzchar(Sys.which("pdftoppm")))
+    stop("cheatsheets/build.R: no pdftoppm to draw the READMEs' picture of the sheet; ",
+         "install poppler, or pass --html.")
+  png <- file.path(root, "images", "cheatsheets", paste0(lang, ".png"))
+  page <- tempfile()
+  system2("pdftoppm", c("-png", "-f", "1", "-l", "1", "-scale-to-x", "960", "-scale-to-y", "-1",
+                        "-singlefile", shQuote(pdf), shQuote(page)))
+  # pngquant only makes the file smaller, to about a third.
+  if (nzchar(Sys.which("pngquant"))) {
+    system2("pngquant", c("--quality=80-95", "--speed", "1", "--force", "--output",
+                          shQuote(png), shQuote(paste0(page, ".png"))))
+  } else {
+    file.copy(paste0(page, ".png"), png, overwrite = TRUE)
+  }
+  cat("wrote", file.path("images", "cheatsheets", basename(png)), "\n")
+}
+
 failed <- FALSE
 for (lang in names(LANGUAGES)) {
   out <- file.path(here, paste0("gog-cheatsheet-", lang, ".html"))
@@ -376,6 +397,7 @@ for (lang in names(LANGUAGES)) {
                          paste0("--print-to-pdf=", shQuote(pdf)),
                          shQuote(paste0("file://", out))), stdout = FALSE, stderr = FALSE)
     cat("wrote", basename(pdf), "\n")
+    thumbnail(pdf, lang)
   }
 }
 

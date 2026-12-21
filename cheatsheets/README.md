@@ -49,7 +49,10 @@ Rscript cheatsheets/build.R --verify   # and run the code in the other three
 ```
 
 The PDF is printed by headless Chrome; set `CHROME` to its path if the build
-does not find it. The build measures each page and fails if one holds more than
+does not find it. The build also saves the first page of each PDF as a PNG in
+`images/cheatsheets/`. The root README and the four package READMEs show these
+pictures, each as a link to its PDF. This step needs `pdftoppm`, from poppler.
+If `pngquant` is installed, it makes each picture about a third of its size. The build measures each page and fails if one holds more than
 its four columns, so an edit that does not fit is reported, not cut off.
 
 `--verify` runs what each edition shows in its own language. Every card is drawn
