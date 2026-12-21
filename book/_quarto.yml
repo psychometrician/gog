@@ -397,6 +397,9 @@ format:
       - gog-syntax.lua
       - package-names.lua
       - check-mark.lua
+      # Lets long inline code break across lines. Last of the filters that read
+      # `Code`, since it splits one piece of code into several.
+      - code-breaks.lua
       - i18n-links.lua
       - i18n-citations.lua
     include-in-header:
@@ -411,6 +414,25 @@ format:
         \usepackage{fvextra}
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
         \DefineVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}
+        % **No picture is larger than the page.** A width written in pixels for
+        % the web page becomes a fixed length here (720 pixels are 7.5 inches), and
+        % a plot set to the width of the text can still be taller than the paper,
+        % as three arranged plots in one column are. LaTeX places both as asked and
+        % the edge of the paper cuts them off. So every picture is measured, and
+        % one that is too wide or too tall is scaled down, its shape kept. A
+        % picture that fits is not touched. The height leaves room for a caption.
+        \usepackage{graphicx}
+        \newsavebox{\gogpicture}
+        \let\goginputgraphics\includegraphics
+        \RenewDocumentCommand{\includegraphics}{s O{} m}{%
+          \sbox{\gogpicture}{\IfBooleanTF{#1}{\goginputgraphics*[#2]{#3}}{\goginputgraphics[#2]{#3}}}%
+          \ifdim\wd\gogpicture>\linewidth
+            \sbox{\gogpicture}{\resizebox{\linewidth}{!}{\usebox{\gogpicture}}}%
+          \fi
+          \ifdim\ht\gogpicture>0.88\textheight
+            \sbox{\gogpicture}{\resizebox{!}{0.88\textheight}{\usebox{\gogpicture}}}%
+          \fi
+          \usebox{\gogpicture}}
         % **The cover says when this copy was made, not only when the book first
         % appeared.** A PDF is downloaded and kept, so a reader months later has
         % no way to tell how old theirs is; the web edition answers that in its
