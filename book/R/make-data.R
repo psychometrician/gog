@@ -1540,6 +1540,58 @@ nyc_horizon <- rbind(
   .band("warm", .dev, 1), .band("warmer", .dev, 2), .band("warmest", .dev, 3),
   .band("cool", -.dev, 1), .band("cooler", -.dev, 2), .band("coolest", -.dev, 3))
 
+# -- Four experiments, from R's `datasets` (cookbook/experiments.qmd) --------
+# Designed studies, each as R ships it with its codes written out as words.
+# `PlantGrowth`: the dried weight of 30 plants, 10 under a control and 10 under
+# each of two treatments.
+plants <- data.frame(
+  treatment = c(ctrl = "control", trt1 = "treatment 1",
+                trt2 = "treatment 2")[as.character(datasets::PlantGrowth$group)],
+  weight    = datasets::PlantGrowth$weight, row.names = NULL)
+stopifnot(nrow(plants) == 30)
+
+# `ToothGrowth`: the length of the odontoblasts in 60 guinea pigs, given vitamin
+# C at three doses (mg a day) as orange juice or as ascorbic acid. The dose is
+# written as text, so it is a category of three, read in its declared order.
+tooth_growth <- data.frame(
+  supplement = c(OJ = "orange juice",
+                 VC = "ascorbic acid")[as.character(datasets::ToothGrowth$supp)],
+  dose       = format(datasets::ToothGrowth$dose, drop0trailing = TRUE, trim = TRUE),
+  length     = datasets::ToothGrowth$len, row.names = NULL)
+stopifnot(nrow(tooth_growth) == 60, setequal(tooth_growth$dose, c("0.5", "1", "2")))
+
+# `sleep`: the extra hours of sleep of 10 patients, each given both drugs, so a
+# patient is a pair of rows.
+sleep_trial <- data.frame(
+  patient = as.character(datasets::sleep$ID),
+  drug    = paste("drug", datasets::sleep$group),
+  extra   = datasets::sleep$extra)
+stopifnot(nrow(sleep_trial) == 20)
+
+# `ChickWeight`: the weight in grams of 50 chicks on four diets, weighed at
+# birth, every second day to day 20, and on day 21. A chick is named by its
+# number, as text.
+chicks <- data.frame(
+  chick  = as.character(datasets::ChickWeight$Chick),
+  diet   = paste("diet", datasets::ChickWeight$Diet),
+  day    = datasets::ChickWeight$Time,
+  weight = datasets::ChickWeight$weight)
+stopifnot(nrow(chicks) == 578, length(unique(chicks$chick)) == 50)
+
+# A t-test of each treatment's weights against the control's, as the host would
+# compute it, with the stars `.stars` gives (above), and the heaviest plant of
+# each treatment, which is where its stars are written.
+.plant_p <- function(t) stats::t.test(plants$weight[plants$treatment == t],
+                                      plants$weight[plants$treatment == "control"])$p.value
+.treated <- c("treatment 1", "treatment 2")
+plant_tests <- data.frame(
+  treatment = .treated,
+  p_value   = round(vapply(.treated, .plant_p, 0), 3),
+  stars     = vapply(vapply(.treated, .plant_p, 0), .stars, ""),
+  weight    = vapply(.treated, function(t) max(plants$weight[plants$treatment == t]), 0),
+  row.names = NULL)
+stopifnot(identical(plant_tests$stars, c("ns", "*")))
+
 # -- crop_response: two sheets over one floor ---------------------------------
 # Simulated, and said so where the surface chapter draws it: wheat yield (t/ha)
 # over a grid of nitrogen (kg/ha) and water (mm), for two varieties. The hardy

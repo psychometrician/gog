@@ -1,0 +1,3 @@
+"treatment","p_value","stars","weight"
+"treatment 1","0.25","ns","6.03"
+"treatment 2","0.048","*","6.31"

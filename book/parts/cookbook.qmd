@@ -36,10 +36,11 @@ sentence, and you often have the sentence of another recipe.
 Five chapters are named for your columns: [One
 variable](../cookbook/one-variable.qmd); [Two variables](../cookbook/two-variables.qmd); [A
 third variable, and more](../cookbook/three-or-more.qmd); [Over
-time](../cookbook/over-time.qmd); and [Many groups](../cookbook/groups.qmd). The other three
-are named for what you want to show: [Comparing
-categories](../cookbook/comparing.qmd), [Parts of a whole](../cookbook/parts.qmd) and [Above
-and below a reference](../cookbook/reference.qmd). If you know what you want to show but
+time](../cookbook/over-time.qmd); and [Many groups](../cookbook/groups.qmd). The other four
+are named for what you want to show, or for the study your data came from: [Comparing
+categories](../cookbook/comparing.qmd), [Parts of a whole](../cookbook/parts.qmd), [Above
+and below a reference](../cookbook/reference.qmd) and [The results of an
+experiment](../cookbook/experiments.qmd). If you know what you want to show but
 not which chapter to read, start from the table below. Each row links to the
 recipes and chapters where you find those plots, in this part or an earlier
 one:
@@ -50,6 +51,10 @@ one:
 | Which category has the largest value, and by how much | [Which group is biggest?](../cookbook/groups.qmd#which-group-is-biggest), [Comparing categories](../cookbook/comparing.qmd) |
 | An average for each group | [What is the typical value per group?](../cookbook/two-variables.qmd#what-is-the-typical-value-per-group) |
 | An average with its error bar or confidence interval | [A bar with its error bar](../marks/interval.qmd#a-bar-with-its-error-bar), [A confidence interval, with a center](../marks/interval.qmd#a-confidence-interval-with-a-center) |
+| The groups of an experiment, each with its mean, its error bar and every measurement | [How do the groups differ?](../cookbook/experiments.qmd#how-do-the-groups-differ), [What does the error bar show?](../cookbook/experiments.qmd#which-interval-is-that) |
+| How each subject responded under every condition | [How did each patient respond?](../cookbook/experiments.qmd#what-did-each-patient-do) |
+| Whether the effect of one condition depends on another | [Do two factors interact?](../cookbook/experiments.qmd#do-two-factors-interact) |
+| Which differences between groups a test found significant | [Which differences are significant?](../cookbook/experiments.qmd#which-differences-are-significant) |
 | How the values of one measurement are distributed | [How is a measurement distributed?](../cookbook/one-variable.qmd#how-is-a-measurement-distributed), [What is its smooth shape?](../cookbook/one-variable.qmd#what-is-its-smooth-shape) |
 | How the distribution differs between groups | [How do the groups' distributions compare?](../cookbook/groups.qmd#how-do-the-groups-distributions-compare), [What does *every* value per group look like?](../cookbook/two-variables.qmd#what-does-every-value-per-group-look-like), [What if each group needs its own panel?](../cookbook/groups.qmd#what-if-each-group-needs-its-own-panel), [Box](../marks/box.qmd) |
 | Whether two measurements are related | [Are two measurements related?](../cookbook/two-variables.qmd#are-two-measurements-related), [What is the trend through the points?](../cookbook/two-variables.qmd#what-is-the-trend-through-the-points) |

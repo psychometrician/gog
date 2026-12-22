@@ -106,6 +106,16 @@ news_links     <- .gog_read("news_links")
 nyc_horizon    <- .gog_read("nyc_horizon")
 gm_europe_cdf  <- .gog_read("gm_europe_cdf")
 
+# -- Four experiments (cookbook/experiments.qmd) -----------------------------
+# The dose is three categories in their own order, and a patient or a chick is
+# named by a number written as text, which only tells one apart from another.
+plants       <- .gog_read("plants")
+plant_tests  <- .gog_read("plant_tests")
+tooth_growth <- .gog_read("tooth_growth", chr = "dose")
+tooth_growth$dose <- .gog_ordered(tooth_growth$dose, c("0.5", "1", "2"))
+sleep_trial  <- .gog_read("sleep_trial", chr = "patient")
+chicks       <- .gog_read("chicks", chr = "chick")
+
 gm_eras <- .gog_read("gm_eras", chr = "era")
 gm_eras$era <- .gog_ordered(gm_eras$era, c("1957", "2007"))
 

@@ -14,7 +14,7 @@ gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: 06b2782d}
 
 많은 레시피에는 '기본 단위 하나 차이'로 시작하는 문단도 있습니다. 이 문단에서는 레시피의 문장을 한 군데만 조금 고칩니다. 기본 단위 하나 대신 다른 기본 단위를 쓰거나, 기본 단위를 하나 더하거나 빼거나, 인수(argument) 하나를 바꿉니다. 완성된 차트를 모아 놓은 쿡북에서는 차트를 하나씩 배우지만, 이 쿡북에서는 레시피가 서로 어떻게 이어져 있는지도 배웁니다. 레시피의 문장에서 기본 단위나 인수를 한 군데만 고쳐도, 다른 레시피의 문장과 같아질 때가 많습니다.
 
-제4부의 장 가운데 다섯 장은 여러분 데이터의 열을 기준으로 이름을 붙였습니다([변수 하나](../cookbook/one-variable.qmd), [변수 두 개](../cookbook/two-variables.qmd), [세 번째 변수와 그 이상](../cookbook/three-or-more.qmd), [시간에 따른 변화](../cookbook/over-time.qmd), [여러 집단](../cookbook/groups.qmd)). 나머지 세 장은 여러분이 보여 주고 싶은 것을 기준으로 이름을 붙였습니다([범주 비교하기](../cookbook/comparing.qmd), [전체의 부분](../cookbook/parts.qmd), [기준값의 위와 아래](../cookbook/reference.qmd)). 무엇을 보여 주고 싶은지는 정했는데 어느 장을 읽어야 할지 모르겠다면, 아래 표부터 보십시오. 표의 왼쪽 칸에는 보여 주고 싶은 것을 적었고, 오른쪽 칸에는 그런 그래프가 나오는 레시피와 장의 링크를 달아 두었습니다. 링크한 곳은 제4부의 레시피일 때도 있고, 그보다 앞에 나오는 장일 때도 있습니다.
+제4부의 장 가운데 다섯 장은 여러분 데이터의 열을 기준으로 이름을 붙였습니다([변수 하나](../cookbook/one-variable.qmd), [변수 두 개](../cookbook/two-variables.qmd), [세 번째 변수와 그 이상](../cookbook/three-or-more.qmd), [시간에 따른 변화](../cookbook/over-time.qmd), [여러 집단](../cookbook/groups.qmd)). 나머지 네 장은 여러분이 보여 주고 싶은 것이나, 데이터를 얻은 연구를 기준으로 이름을 붙였습니다([범주 비교하기](../cookbook/comparing.qmd), [전체의 부분](../cookbook/parts.qmd), [기준값의 위와 아래](../cookbook/reference.qmd), [실험 결과](../cookbook/experiments.qmd)). 무엇을 보여 주고 싶은지는 정했는데 어느 장을 읽어야 할지 모르겠다면, 아래 표부터 보십시오. 표의 왼쪽 칸에는 보여 주고 싶은 것을 적었고, 오른쪽 칸에는 그런 그래프가 나오는 레시피와 장의 링크를 달아 두었습니다. 링크한 곳은 제4부의 레시피일 때도 있고, 그보다 앞에 나오는 장일 때도 있습니다.
 
 | 보여 주고 싶은 것 | 먼저 읽을 곳 |
 |---|---|
@@ -22,6 +22,10 @@ gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: 06b2782d}
 | 값이 가장 큰 범주와 범주 간 차이 | [어느 집단이 가장 클까요?](../cookbook/groups.qmd#which-group-is-biggest), [범주 비교하기](../cookbook/comparing.qmd) |
 | 집단별 평균 | [집단마다 대푯값은 얼마일까요?](../cookbook/two-variables.qmd#what-is-the-typical-value-per-group) |
 | 오차 막대(error bar)나 신뢰구간을 함께 그린 평균 | [막대와 오차 막대](../marks/interval.qmd#a-bar-with-its-error-bar), [가운데 값이 있는 신뢰구간](../marks/interval.qmd#a-confidence-interval-with-a-center) |
+| 평균과 오차 막대, 모든 측정값을 함께 그린 실험의 집단 | [집단은 서로 어떻게 다를까요?](../cookbook/experiments.qmd#how-do-the-groups-differ), [오차 막대는 무엇을 나타낼까요?](../cookbook/experiments.qmd#which-interval-is-that) |
+| 모든 조건에서 측정한 실험 대상 하나하나의 반응 | [환자는 저마다 어떻게 반응했을까요?](../cookbook/experiments.qmd#what-did-each-patient-do) |
+| 한 조건의 효과가 다른 조건에 따라 달라지는지 | [두 요인 사이에 교호작용이 있을까요?](../cookbook/experiments.qmd#do-two-factors-interact) |
+| 검정에서 유의하다고 나온 집단 간 차이 | [어느 차이가 유의할까요?](../cookbook/experiments.qmd#which-differences-are-significant) |
 | 한 가지 측정값의 분포(distribution) | [측정값은 어떻게 퍼져 있을까요?](../cookbook/one-variable.qmd#how-is-a-measurement-distributed), [매끄러운 곡선으로 그리면 어떤 모양일까요?](../cookbook/one-variable.qmd#what-is-its-smooth-shape) |
 | 집단에 따라 달라지는 분포 | [집단마다 분포는 어떻게 다를까요?](../cookbook/groups.qmd#how-do-the-groups-distributions-compare), [집단마다 값을 모두 그리면 어떻게 보일까요?](../cookbook/two-variables.qmd#what-does-every-value-per-group-look-like), [집단마다 패널이 따로 있어야 한다면?](../cookbook/groups.qmd#what-if-each-group-needs-its-own-panel), [상자(box)](../marks/box.qmd) |
 | 두 측정값의 관계 | [두 측정값은 서로 관련이 있을까요?](../cookbook/two-variables.qmd#are-two-measurements-related), [점들에는 어떤 추세가 있을까요?](../cookbook/two-variables.qmd#what-is-the-trend-through-the-points) |

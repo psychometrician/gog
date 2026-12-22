@@ -1,0 +1,398 @@
+# The results of an experiment
+
+```{r}
+#| include: false
+source("../R/setup.R")
+```
+
+Did the treatment make a difference, and how sure can you be? In an
+experiment, you choose the conditions and then measure what happens. Plants
+are grown under a control and two treatments, and then weighed. Each patient in
+a trial takes two drugs, one at a time. Biology, medicine and psychology run
+many experiments like these, and their plots look alike. The groups are along
+one axis and the measurement is on the other. Each group's mean is drawn with
+an error bar, and often every measurement is drawn behind it.
+
+This chapter draws four experiments whose results are included with R: plants
+grown under two treatments, guinea pigs given vitamin C, two sleeping drugs,
+and chicks raised on four diets. Every plot is drawn from the rows of the
+experiment, one row for each plant, animal or measurement. gog computes the
+means and the error bars from those rows. You compute a significance test
+yourself, in your host language, and gog writes its result on the plot. The
+last two sections show a figure for a paper, and why gog refuses `jitter` and
+`dodge` on the same points.
+
+## How do the groups differ? {#how-do-the-groups-differ}
+
+`plants` holds the dried weight of 30 plants [@dobson1983]. Ten grew under the
+control, and ten under each of two treatments. One row is one plant:
+
+```{r}
+#| echo: false
+peek(plants)
+```
+
+Draw every plant as a point, and each group's mean as a short line across the
+group:
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  point * jitter + style(opacity = 0.5) +
+  rule * mean + style(color = "black") +
+  interval * standard_error + style(center = FALSE, color = "black") +
+  y_label("Dried weight")
+```
+
+*"Given the plants: x is treatment, y is weight, points derived by jitter, with
+opacity 0.5, and also rules derived by mean, colored black, and also intervals
+derived by standard_error, with center off, colored black."*
+
+Each point is one plant. `jitter` moves the points of a group a little to the
+side, so that two plants of the same weight do not cover each other. Each black
+line is a group's mean: 5.03 for the control, 4.66 for treatment 1 and 5.53 for
+treatment 2. The error bar reaches one standard error above and below the mean.
+The standard error measures how precisely the mean is known, and the section
+[What does the error bar show?](#which-interval-is-that) explains it. The caption under the plot,
+"Mean ± 1 standard error", says what the error bar is. gog writes this caption
+for you, because an error bar can show several different things.
+`style(center = FALSE)` leaves out the error bar's dot at the mean, since the
+black line already marks it.
+
+On average, the plants under treatment 2 are the heaviest, and those under
+treatment 1 the lightest. Whether chance alone could give differences this
+large is the question of the section [Which differences are
+significant?](#which-differences-are-significant) Owning chapters: [Overlapping
+marks](../overlap.qmd#jitter-spread-sideways-along-the-category),
+[Rule](../marks/rule.qmd#a-line-at-each-groups-statistic) and
+[Interval](../marks/interval.qmd#the-standard-error-of-the-mean).
+
+## What if each mean is a bar? {#what-if-the-mean-is-drawn-as-a-bar}
+
+Many papers draw each group's mean as a bar. Write `bar * mean` in place of
+`rule * mean`, and draw the points last, so that they are on top of the bars:
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  bar * mean + style(color = "lightgray") +
+  interval * standard_error + style(center = FALSE, color = "black") +
+  point * jitter + style(opacity = 0.6) +
+  y_label("Dried weight")
+```
+
+*"Given the plants: x is treatment, y is weight, bars derived by mean, colored
+lightgray, and also intervals derived by standard_error, with center off,
+colored black, and also points derived by jitter, with opacity 0.6."*
+
+A bar measures from zero, so the axis now starts at zero. All the weights are
+between 3.6 and 6.3, so they fill less than half of the axis, and the
+differences between the groups look smaller than in the first plot. The points stay, and they still show how much the plants in
+each group vary. Owning chapter: [Bar](../marks/bar.qmd).
+
+## What does the error bar show? {#which-interval-is-that}
+
+An error bar can show several different things, and the three most common look
+alike. The three plots below draw the same plants, each with a different
+interval:
+
+```{r}
+(data(plants) + x(treatment) + y(weight) + point * jitter +
+   style(opacity = 0.4) + interval * deviation + title("deviation")) |
+  (data(plants) + x(treatment) + y(weight) + point * jitter +
+     style(opacity = 0.4) + interval * standard_error + title("standard_error")) |
+  (data(plants) + x(treatment) + y(weight) + point * jitter +
+     style(opacity = 0.4) + interval * confidence + title("confidence"))
+```
+
+*"Given the plants: x is treatment, y is weight, points derived by jitter, with
+opacity 0.4, and also intervals derived by deviation; beside the same with
+intervals derived by standard_error; beside the same with intervals derived by
+confidence."*
+
+Each plot's caption names its interval. `deviation` reaches one standard
+deviation above and below the mean. It shows how much the plants themselves
+vary. `standard_error` reaches one standard error, the standard deviation
+divided by the square root of the number of plants. It shows how precisely the
+mean is known. `confidence` draws the 95% confidence interval of the mean. With
+ten plants in a group, it reaches 2.26 standard errors above and below the mean.
+The square root of 10 is about 3.2, so each standard error is about a third of
+its group's standard deviation. That is why the middle plot has the shortest
+error bars.
+
+The three error bars look the same, so a figure has to say which interval it
+draws. The caption does that. A caption you write with `caption()` replaces it,
+and `caption(FALSE)` leaves the plot with no caption. Owning chapters: [Fits
+and summaries](../summaries.qmd#standard_error-the-standard-error-of-the-mean)
+and [Interval](../marks/interval.qmd#the-caption-names-the-statistic).
+
+## How did each patient respond? {#what-did-each-patient-do}
+
+In some experiments every subject is measured under every condition. In
+`sleep_trial`, each of ten patients took two sleeping drugs, at different times
+[@cushny1905]. `extra` is the hours of sleep the drug added for the patient, and
+a negative number is sleep lost. The statistician who wrote under the name
+Student used these numbers in 1908 [@student1908]. Each patient has two rows,
+one for each drug:
+
+```{r}
+#| echo: false
+peek(sleep_trial)
+```
+
+A point for each row puts ten points above each drug, and you cannot tell
+which point is which patient. Join each patient's two points with a line:
+
+```{r}
+data(sleep_trial) + x(drug) + y(extra) +
+  line + group(patient) + point +
+  y_label("Extra hours of sleep") + title("Each patient under both drugs")
+```
+
+*"Given the sleep trial: x is drug, y is extra, lines, grouped by patient, and
+also points."*
+
+Each line is one patient. Nine of the ten lines rise from drug 1 to drug 2, so
+those patients slept longer with drug 2. One line is flat: patient 5 lost 0.1
+hours with each drug. The extra sleep differs a great deal between patients,
+from 1.6 hours lost to 5.5 hours added. A mean for each drug cannot show what
+the lines show: almost every patient slept longer with drug 2.
+`group(patient)` draws one line for each patient, with no color and no legend
+for the ten patients. Owning chapter: [Channels and
+legends](../channels.qmd#group).
+
+## How does the response change with the dose? {#how-does-the-response-change-with-the-dose}
+
+`tooth_growth` holds the length of the odontoblasts, the cells that grow the
+teeth, in 60 guinea pigs [@crampton1947]. Each animal was given vitamin C at one
+of three doses, 0.5, 1 or 2 mg a day, either as orange juice or as ascorbic
+acid. Ten animals had each dose of each supplement:
+
+```{r}
+#| echo: false
+peek(tooth_growth)
+```
+
+`dose` is written as text, so each dose is a category with its own place on the
+axis. Color the points by the supplement, and set the two supplements side by
+side within each dose:
+
+```{r}
+data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+  point * dodge + style(opacity = 0.4) +
+  interval * standard_error * dodge +
+  x_label("Dose of vitamin C (mg a day)") + y_label("Odontoblast length")
+```
+
+*"Given the tooth growth table: x is dose, y is length, color by supplement,
+points derived by dodge, with opacity 0.4, and also intervals derived by
+standard_error and dodge."*
+
+`dodge` gives each supplement its own half of the dose's slot, and within each
+half it moves apart the points that would touch, so every guinea pig can be
+seen. The error bars are dodged the same way, so each error bar is drawn among
+its own points. `opacity` keeps the points pale, so that the error bars are
+easy to see. The length grows with the dose for both
+supplements. At 0.5 and 1 mg, orange juice gives longer odontoblasts than
+ascorbic acid. At 2 mg the two means are almost equal: 26.06 for orange juice
+and 26.14 for ascorbic acid. Owning chapter: [Overlapping
+marks](../overlap.qmd#dodge-side-by-side-instead-of-on-top).
+
+## Do two factors interact? {#do-two-factors-interact}
+
+The dose and the supplement are two **factors**, two conditions that the
+experiment sets. Here *factor* is the word of experimental design, not the
+name of a column type. Two factors **interact** when the effect of one depends
+on the other: here, when the difference between orange juice and ascorbic
+acid depends on the dose. An
+**interaction plot** shows whether they do. It has one line for each
+supplement, through the supplement's means at the three doses:
+
+```{r}
+data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+  line * mean + interval * standard_error +
+  x_label("Dose of vitamin C (mg a day)") + y_label("Odontoblast length")
+```
+
+*"Given the tooth growth table: x is dose, y is length, color by supplement,
+lines derived by mean, and also intervals derived by standard_error."*
+
+If the difference between the two supplements were the same at every dose,
+the two lines would be parallel. They are not. Orange juice gives a mean 5.25 longer at 0.5 mg and
+5.93 longer at 1 mg, and the two lines meet at 2 mg. So the supplement changes
+the length at the low doses and hardly at all at the high dose. `line * mean`
+joins the means in the order of the doses on the axis. At 2 mg the two error
+bars cover each other, because their means are almost the same. Owning
+chapter: [Line](../marks/line.qmd#each-country-and-its-continents-mean-or-median).
+
+## How did the groups change over time? {#how-did-the-groups-change-over-time}
+
+In `chicks`, 50 chicks on four diets were weighed at birth, every second day
+until day 20, and on day 21 [@crowder1990]. One row is one chick on one day:
+
+```{r}
+#| echo: false
+peek(chicks)
+```
+
+Diet 1 had 20 chicks and the other diets had 10 each. Not every chick was
+weighed until the end: 45 were weighed on day 21. For each diet, draw the mean
+weight on each day as a line, with one standard error above and below it as a
+band:
+
+```{r}
+data(chicks) + x(day) + y(weight) + color(diet) +
+  ribbon * standard_error + style(opacity = 0.25) + line * mean +
+  title("Mean weight of the chicks on each diet")
+```
+
+*"Given the chicks: x is day, y is weight, color by diet, ribbons derived by
+standard_error, with opacity 0.25, and also lines derived by mean."*
+
+The chicks on every diet start at about 41 grams. The lines move apart as the
+chicks grow, and on day 21 the chicks on diet 3 are the heaviest, at 270 grams
+on average. Those on diet 1 are the lightest, at 178 grams. `ribbon *
+standard_error` draws the same interval as the error bars above, as a band
+along the line. The band is narrow when a diet's chicks weigh about the same,
+and wide when they differ or when few chicks were weighed.
+
+A mean hides the chicks it is computed from. Draw every chick as a pale line,
+draw each diet's mean over its chicks, and give each diet a panel of its own:
+
+```{r}
+data(chicks) + x(day) + y(weight) +
+  line + group(chick) + style(opacity = 0.25) +
+  line * mean + style(color = "black") | facet(diet)
+```
+
+*"Given the chicks: x is day, y is weight, lines, grouped by chick, with opacity
+0.25, and also a line derived by mean, colored black, split into panel columns
+by diet."*
+
+Each pale line is one chick, and the black line is the mean of its diet. On
+every diet, some chicks grow much faster than others. A pale line that stops
+before day 21 is a chick that was not weighed until the end. Owning chapters:
+[Ribbon](../marks/ribbon.qmd#a-band-with-a-mean-line), [Channels and
+legends](../channels.qmd#group) and
+[Faceting](../faceting.qmd#panels-side-by-side).
+
+## Which differences are significant? {#which-differences-are-significant}
+
+A paper often marks a difference between two groups with stars. A test gives a
+p-value: the chance of a difference at least this large if the treatment had
+no effect. One star, `*`, means that p < 0.05, two stars p < 0.01, and three
+stars p < 0.001. `ns` means not significant. gog does not run statistical
+tests. You run the test in your host language, put its result in a small
+table, and gog writes its stars on the plot. `plant_tests` holds the p-value of
+a t-test of each treatment's weights against the control's, and its stars. The
+test is Welch's t-test, which does not assume that the two groups have the same
+variance. The table also holds the weight of the treatment's heaviest plant,
+which is where its stars are written:
+
+```{r}
+#| echo: false
+peek(plant_tests)
+```
+
+Give the text its own table with `data(plant_tests)`. That table also has a
+`treatment` column and a `weight` column, so `x` and `y` place each label at
+its treatment's heaviest plant. `style(nudge = "up")` moves the label up from
+there, above the point:
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  point * jitter + style(opacity = 0.5) + interval * standard_error +
+  data(plant_tests) + text + label(stars) + style(nudge = "up") +
+  y_label("Dried weight") +
+  caption("Mean ± 1 standard error. Stars: a t-test of each treatment against the control")
+```
+
+*"Given the plants: x is treatment, y is weight, points derived by jitter, with
+opacity 0.5, and also intervals derived by standard_error, and also text from
+the plant tests, label by stars, with nudge up."*
+
+Treatment 2's difference from the control is significant, p = 0.048, so it has
+one star. Treatment 1's difference is not significant, p = 0.25, so it has
+`ns`. The control has no label, because `plant_tests` has no row for it. A
+caption you write replaces the one gog writes, so this caption also names the
+interval. To draw a bracket between the two groups each test compares, see the
+section [Stars from a significance
+test](../coverage.qmd#stars-from-a-significance-test). Owning chapters:
+[Encoding scope](../encoding-scope.qmd#data-a-second-table-in-one-sentence) and
+[Text](../marks/text.qmd#nudging-the-label-off-its-point).
+
+## What if the figure is for a paper? {#what-if-the-figure-is-for-a-paper}
+
+A figure for a journal is often drawn with a white panel inside a frame, and
+with colors that readers with color blindness can distinguish. Many authors also
+want panels of the same size in every figure. Keep the atoms that do these
+things in a **block**, atoms joined with `+` and no table, kept in a variable.
+Then add the block to every figure:
+
+```{r}
+paper <- theme("bw", panel_width = 260, panel_height = 200) + palette("okabe")
+
+(data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+   line * mean + interval * standard_error + paper) |
+  (data(chicks) + x(day) + y(weight) + color(diet) + line * mean + paper)
+```
+
+*"Given the tooth growth table: x is dose, y is length, color by supplement,
+lines derived by mean, and also intervals derived by standard_error, with the
+paper block; beside lines derived by mean from the chicks, x is day, y is
+weight, color by diet, with the paper block."*
+
+`theme("bw")` draws the white panel and its frame, and `palette("okabe")` gives
+colors that stay distinct for readers with the common forms of color
+blindness. `panel_width` and `panel_height` set the size of the panel itself,
+in pixels. The two plots have different legends, and their panels are still
+the same size.
+
+A block can hold layers too. If every figure of a paper draws the means with
+their error bars, keep those two layers in a block:
+
+```{r}
+means <- line * mean + interval * standard_error
+data(tooth_growth) + x(dose) + y(length) + color(supplement) + means
+```
+
+*"Given the tooth growth table: x is dose, y is length, color by supplement,
+lines derived by mean, and also intervals derived by standard_error."*
+
+`+ means` draws what its two layers draw when they are written one by one. So
+this is the interaction plot of the section [Do two factors
+interact?](#do-two-factors-interact), with the column names as the axis names.
+Owning chapters: [Setting vs
+mapping](../style.qmd#one-style-for-every-figure) and
+[Composition](../composition.qmd#a-panel-of-a-stated-size).
+
+## What this chapter refuses {#what-this-section-refuses}
+
+In the section [How does the response change with the
+dose?](#how-does-the-response-change-with-the-dose), `point * dodge` gives each
+supplement its own half of the dose's slot and moves apart the points that
+would touch. You might also write `jitter`, to spread the points of each half.
+gog refuses the two together:
+
+```{r}
+#| error: true
+data(tooth_growth) + point * jitter * dodge + x(dose) + y(length) +
+  color(supplement)
+```
+
+The message says that `jitter` and `dodge` each decide where colliding groups
+go, and a mark is drawn in one place. So keep one of them. `point * dodge`
+already spreads the points that would touch, inside each supplement's half.
+With `point * jitter`, the points of each dose spread sideways around the
+middle of its slot:
+
+```{r}
+data(tooth_growth) + point * jitter + x(dose) + y(length) +
+  color(supplement)
+```
+
+*"Given the tooth growth table: points derived by jitter, x is dose, y is
+length, color by supplement."*
+
+The two supplements are mixed together at each dose, and only the colors show
+which point has which supplement. So `point * dodge` is the better choice here.
+Owning chapter: [Overlapping
+marks](../overlap.qmd#jitter-spread-sideways-along-the-category).

@@ -216,8 +216,10 @@ is_block_def <- function(code) {
     list(x)
   }
   # Each operand a word or a call to one, never `data()` or `query()`, and one
-  # of them at least a call: `few <- t[t$year > 2000, ]` subsets a table, and
-  # `n <- a + b` adds two numbers.
+  # of them at least a call, or a mark and its transform joined with `*`:
+  # `few <- t[t$year > 2000, ]` subsets a table, and `n <- a + b` adds two
+  # numbers, while `means <- line * mean + interval * standard_error` holds two
+  # layers and no call.
   word <- function(o) {
     fn <- if (is.call(o)) o[[1]] else o
     is.name(fn) && grepl("^[[:alpha:]._][[:alnum:]._]*$", as.character(fn)) &&
@@ -225,7 +227,7 @@ is_block_def <- function(code) {
   }
   parts <- operands(e[[3]])
   length(parts) >= 2L && all(vapply(parts, word, logical(1))) &&
-    any(vapply(parts, is.call, logical(1)))
+    (any(vapply(parts, is.call, logical(1))) || "*" %in% all.names(e[[3]]))
 }
 
 # Every sentence in the chapter being knitted, translated in one go.

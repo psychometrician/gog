@@ -102,6 +102,11 @@ Michael Friendly's HistData package, which carries the same license:
 | `quakes_fiji` | `datasets::quakes` | depth negated to an elevation, and cut into 90 km bands |
 | `titanic` | `datasets::Titanic` | the four-way table unrolled to long form, columns renamed to bare words, rows sorted by class, sex, age and survived, in the order the book draws them |
 | `nightingale` | `HistData::Nightingale` | the monthly deaths from each of three causes unrolled to long form, one row per month and cause; `period` names the year of the war, April to March, and the rates and army sizes are left out |
+| `plants` | `datasets::PlantGrowth` | `group` renamed `treatment`, its codes written out as control, treatment 1 and treatment 2 |
+| `plant_tests` | `datasets::PlantGrowth` | a t-test of each treatment's weights against the control's, its p-value rounded to three decimals and written as significance stars, beside the treatment's heaviest plant |
+| `tooth_growth` | `datasets::ToothGrowth` | columns renamed to bare words, the supplement's codes written out as orange juice and ascorbic acid, the dose written as text |
+| `sleep_trial` | `datasets::sleep` | columns renamed to bare words, each drug named drug 1 or drug 2 |
+| `chicks` | `datasets::ChickWeight` | columns renamed to bare words, each diet named diet 1 to diet 4 |
 
 **These are GPL, and that is why nothing here is shipped inside a package.** R's
 `datasets` is licensed GPL-2 | GPL-3, and HistData `GPL`, which R reads as the
@@ -113,10 +118,14 @@ treat it accordingly.
 
 The underlying observations are old and public: Edgar Anderson's iris
 measurements published by R. A. Fisher in 1936, a 1967 topographic survey of
-Maungawhau in Auckland, seismic events near Fiji, and the deaths in the British
+Maungawhau in Auckland, seismic events near Fiji, the deaths in the British
 army in the Crimean War from 1854 to 1856, which Florence Nightingale compiled
-and which Pearson and Short transcribed in 2007. The GPL attaches to the
-packages' compilations of them, not to the facts.
+and which Pearson and Short transcribed in 2007, and four experiments: plants
+grown under two treatments, which Dobson printed in 1983, guinea pigs given
+vitamin C (Crampton, 1947), two sleeping drugs tried on the same ten patients
+(Cushny and Peebles, 1905), and chicks weighed on four diets (Crowder and Hand,
+1990). The GPL attaches to the packages' compilations of them, not to the
+facts.
 
 ## Derived from the survival package — LGPL (≥ 2)
 

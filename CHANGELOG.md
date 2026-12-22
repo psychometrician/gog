@@ -59,6 +59,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   parentheses, where it used to be refused. Parentheses that hold a `data()`
   are still refused, and the message now says that without one they make a
   block.
+- **The book has a chapter on the results of an experiment.** A new cookbook
+  chapter draws four experiments whose results are included with R. It draws
+  each group's mean with its error bar over the measurements, the three
+  intervals an error bar can show, one line for each patient measured under
+  two drugs, an interaction plot, chicks on four diets over time, and stars
+  from a significance test. Its five tables, `plants`, `plant_tests`,
+  `tooth_growth`, `sleep_trial` and `chicks`, are read with `gog_table()`, as
+  the book's other tables are.
 
 ### Changed
 

@@ -1,0 +1,235 @@
+---
+gog-translation: {lang: ko, source: cookbook/experiments.qmd, commit: DRAFT}
+---
+
+# 실험 결과
+
+```{r}
+#| include: false
+source("../R/setup.R")
+```
+
+처리(treatment)에 효과가 있었을까요? 또 그 답을 얼마나 확신할 수 있을까요? 실험에서는 조건을 직접 정한 다음, 그 조건에서 어떤 결과가 나오는지 측정합니다. 예를 들어 식물을 대조군(control)과 두 처리군으로 나누어 기른 다음 무게를 잽니다. 임상시험에서는 환자마다 두 가지 약을 한 번에 하나씩 먹게 합니다. 생물학, 의학, 심리학에서는 이런 실험을 많이 하며, 그 결과를 그린 그래프(plot)는 서로 비슷합니다. 한 축(axis)에는 집단이 늘어서고, 다른 축에는 측정값이 놓입니다. 집단마다 평균을 오차 막대(error bar)와 함께 그리며, 그 뒤에 측정값을 하나하나 모두 그릴 때도 많습니다.
+
+이 장에서는 결과가 R에 들어 있는 실험 네 개를 그래프로 그립니다. 두 가지 처리로 기른 식물, 비타민 C를 먹인 기니피그, 두 가지 수면제, 네 가지 사료로 키운 병아리의 실험입니다. 그래프는 모두 실험에서 얻은 데이터(table)의 행(row)으로 그리며, 행은 식물 한 그루, 동물 한 마리, 또는 측정 한 번마다 하나씩 있습니다. 평균과 오차 막대는 gog가 이 행으로 계산합니다. 유의성 검정(significance test)은 gog와 함께 쓰는 프로그래밍 언어에서 여러분이 직접 하고, gog는 그 결과를 그래프에 적습니다. 마지막 두 부분에서는 논문에 실을 그림을 만들고, 같은 점에 `jitter`와 `dodge`를 함께 쓴 문장(sentence)을 gog가 왜 거부(refusal)하는지 살펴봅니다.
+
+## 집단은 서로 어떻게 다를까요? {#how-do-the-groups-differ}
+
+`plants`에는 식물 30그루의 건조 무게가 들어 있습니다 [@dobson1983]. 대조군에서 10그루를 길렀고, 두 처리군에서도 10그루씩 길렀습니다. 행 하나가 식물 한 그루입니다.
+
+```{r}
+#| echo: false
+peek(plants)
+```
+
+식물마다 점을 하나씩 찍고, 집단마다 평균에 그 집단을 가로지르는 짧은 선을 긋습니다.
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  point * jitter + style(opacity = 0.5) +
+  rule * mean + style(color = "black") +
+  interval * standard_error + style(center = FALSE, color = "black") +
+  y_label("Dried weight")
+```
+
+*"plants에서: x는 treatment, y는 weight, jitter로 도출한 point, opacity는 0.5, 그리고 또 mean으로 도출한 rule, black 색으로 칠함, 그리고 또 standard_error로 도출한 interval, center는 끔, black 색으로 칠함."*
+
+점 하나가 식물 한 그루입니다. `jitter`는 집단의 점을 옆으로 조금씩 옮기므로, 무게가 같은 두 식물의 점이 서로 가리지 않습니다. 검은 선은 집단마다 평균에 그은 선입니다. 평균은 control이 5.03, treatment 1이 4.66, treatment 2가 5.53입니다. 오차 막대는 평균에서 위아래로 표준오차(standard error)만큼 떨어진 곳까지 이어집니다. 표준오차를 보면 평균을 얼마나 정확하게 아는지 알 수 있으며, 자세한 설명은 [오차 막대는 무엇을 나타낼까요?](#which-interval-is-that) 레시피에 있습니다. 그래프 아래에 적힌 그림 설명(caption) "Mean ± 1 standard error"를 보면 이 오차 막대가 무엇인지 알 수 있습니다. 오차 막대는 여러 가지를 나타낼 수 있으므로, 여러분이 적지 않아도 gog가 이 그림 설명을 적습니다. 평균은 검은 선이 이미 보여 주므로, `style(center = FALSE)`를 적어 평균에 찍히는 오차 막대의 점을 뺐습니다.
+
+평균으로 보면 treatment 2의 식물이 가장 무겁고, treatment 1의 식물이 가장 가볍습니다. 이만큼 큰 차이가 우연만으로도 생길 수 있는지는 [어느 차이가 유의할까요?](#which-differences-are-significant) 레시피에서 살펴봅니다. 자세히 다루는 장: [겹치는 마크](../overlap.qmd#jitter-spread-sideways-along-the-category), [값 하나에 긋는 선(rule)](../marks/rule.qmd#a-line-at-each-groups-statistic), [범위를 잇는 선(interval)](../marks/interval.qmd#the-standard-error-of-the-mean).
+
+## 평균을 막대로 그린다면? {#what-if-the-mean-is-drawn-as-a-bar}
+
+논문에서는 집단마다 평균을 막대로 그릴 때가 많습니다. `rule * mean` 대신 `bar * mean`을 쓰고, 점이 막대에 가려지지 않도록 점을 맨 마지막에 그립니다.
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  bar * mean + style(color = "lightgray") +
+  interval * standard_error + style(center = FALSE, color = "black") +
+  point * jitter + style(opacity = 0.6) +
+  y_label("Dried weight")
+```
+
+*"plants에서: x는 treatment, y는 weight, mean으로 도출한 bar, lightgray 색으로 칠함, 그리고 또 standard_error로 도출한 interval, center는 끔, black 색으로 칠함, 그리고 또 jitter로 도출한 point, opacity는 0.6."*
+
+막대는 0부터 그리므로, 이제 축이 0에서 시작합니다. 무게는 모두 3.6과 6.3 사이에 있으므로 축의 절반도 차지하지 않고, 집단 사이의 차이가 첫 그래프에서보다 작아 보입니다. 점은 그대로 있으므로, 집단마다 식물의 무게가 얼마나 퍼져 있는지는 여전히 알 수 있습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd).
+
+## 오차 막대는 무엇을 나타낼까요? {#which-interval-is-that}
+
+오차 막대가 나타낼 수 있는 것은 여러 가지인데, 그 가운데 가장 흔히 쓰는 세 가지는 모양이 서로 비슷합니다. 아래 세 그래프에는 같은 식물을 그렸으며, 오차 막대가 나타내는 것만 그래프마다 다릅니다.
+
+```{r}
+(data(plants) + x(treatment) + y(weight) + point * jitter +
+   style(opacity = 0.4) + interval * deviation + title("deviation")) |
+  (data(plants) + x(treatment) + y(weight) + point * jitter +
+     style(opacity = 0.4) + interval * standard_error + title("standard_error")) |
+  (data(plants) + x(treatment) + y(weight) + point * jitter +
+     style(opacity = 0.4) + interval * confidence + title("confidence"))
+```
+
+*"plants에서: x는 treatment, y는 weight, jitter로 도출한 point, opacity는 0.4, 그리고 또 deviation으로 도출한 interval; 그 옆에 standard_error로 도출한 interval로 그린 같은 그래프; 그 옆에 confidence로 도출한 interval로 그린 같은 그래프."*
+
+그래프마다 그림 설명에 오차 막대가 나타내는 것이 적혀 있습니다. `deviation`으로 그린 오차 막대는 평균에서 위아래로 표준편차(standard deviation)만큼 떨어진 곳까지 이어지며, 식물마다 무게가 얼마나 다른지를 보여 줍니다. `standard_error`로 그린 오차 막대는 표준오차만큼 이어집니다. 표준오차는 표준편차를 식물 수의 제곱근으로 나눈 값이며, 평균을 얼마나 정확하게 아는지를 보여 줍니다. `confidence`는 평균의 95% 신뢰구간(confidence interval)을 그립니다. 집단마다 식물이 10그루이므로, 이 오차 막대는 평균에서 위아래로 표준오차의 2.26배만큼 떨어진 곳까지 이어집니다. 10의 제곱근은 약 3.2이므로, 집단마다 표준오차는 표준편차의 약 3분의 1입니다. 그래서 가운데 그래프의 오차 막대가 가장 짧습니다.
+
+세 오차 막대는 모양이 같으므로, 오차 막대가 무엇을 나타내는지는 그림에 따로 밝혀 두어야 합니다. gog가 쓰는 그림 설명에 바로 그 내용이 적힙니다. `caption()`으로 그림 설명을 직접 쓰면 이 그림 설명 대신 그 글이 적히고, `caption(FALSE)`를 쓰면 그림 설명이 없어집니다. 자세히 다루는 장: [적합선과 요약](../summaries.qmd#standard_error-the-standard-error-of-the-mean), [범위를 잇는 선(interval)](../marks/interval.qmd#the-caption-names-the-statistic).
+
+## 환자는 저마다 어떻게 반응했을까요? {#what-did-each-patient-do}
+
+실험에 따라서는 모든 실험 대상을 모든 조건에서 측정하기도 합니다. `sleep_trial`에는 환자 10명이 두 가지 수면제를 서로 다른 때에 먹은 결과가 들어 있습니다 [@cushny1905]. `extra` 열(column)에는 환자마다 수면제를 먹고 늘어난 수면 시간이 들어 있으며, 수면 시간이 줄었으면 음수입니다. Student라는 필명으로 글을 쓴 통계학자가 1908년에 이 숫자를 사용했습니다 [@student1908]. 환자마다 수면제 하나에 한 행씩, 두 행이 있습니다.
+
+```{r}
+#| echo: false
+peek(sleep_trial)
+```
+
+행마다 점을 하나씩 찍으면 수면제마다 점이 10개씩 찍히는데, 어느 점이 어느 환자의 점인지 알 수 없습니다. 환자마다 두 점을 선으로 이어 보겠습니다.
+
+```{r}
+data(sleep_trial) + x(drug) + y(extra) +
+  line + group(patient) + point +
+  y_label("Extra hours of sleep") + title("Each patient under both drugs")
+```
+
+*"sleep trial에서: x는 drug, y는 extra, line, patient별로 묶음, 그리고 또 point."*
+
+선 하나가 환자 한 명입니다. 선 10개 가운데 9개가 drug 1에서 drug 2로 가면서 올라가므로, 이 9명은 drug 2를 먹었을 때 더 오래 잤습니다. 나머지 하나인 5번 환자의 선은 평평합니다. 이 환자는 두 수면제를 먹었을 때 모두 수면 시간이 0.1시간씩 줄었습니다. 늘어난 수면 시간은 환자에 따라 크게 다르며, 1.6시간 줄어든 환자부터 5.5시간 늘어난 환자까지 있습니다. 거의 모든 환자가 drug 2를 먹었을 때 더 오래 잤다는 것은 선을 보아야 알 수 있으며, 수면제마다 평균만 그려서는 알 수 없습니다. `group(patient)`를 쓰면 환자마다 선이 하나씩 그려집니다. 이때 환자 10명은 색으로 구별되지 않고, 범례(legend)도 그려지지 않습니다. 자세히 다루는 장: [채널과 범례](../channels.qmd#group).
+
+## 용량에 따라 반응은 어떻게 달라질까요? {#how-does-the-response-change-with-the-dose}
+
+`tooth_growth`에는 기니피그 60마리의 상아모세포(odontoblast) 길이가 들어 있습니다 [@crampton1947]. 상아모세포는 이를 자라게 하는 세포입니다. 기니피그마다 비타민 C를 하루에 0.5밀리그램, 1밀리그램, 2밀리그램 가운데 한 용량으로 먹였으며, 먹인 보충제(supplement)는 orange juice나 ascorbic acid 가운데 하나입니다. 용량과 보충제의 조합마다 기니피그가 10마리씩입니다.
+
+```{r}
+#| echo: false
+peek(tooth_growth)
+```
+
+`dose`는 글자 열이므로, 용량은 저마다 범주(category)가 되어 축에 자기 자리(slot)를 하나씩 차지합니다. 점은 보충제(supplement)마다 다른 색으로 칠하고, 용량마다 두 보충제를 나란히 놓습니다.
+
+```{r}
+data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+  point * dodge + style(opacity = 0.4) +
+  interval * standard_error * dodge +
+  x_label("Dose of vitamin C (mg a day)") + y_label("Odontoblast length")
+```
+
+*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, dodge로 도출한 point, opacity는 0.4, 그리고 또 standard_error와 dodge로 도출한 interval."*
+
+`dodge`는 용량의 자리를 둘로 나누어 보충제마다 절반씩 줍니다. 또 각 절반 안에서는 그대로 두면 서로 닿을 점들을 떼어 놓으므로, 기니피그가 한 마리도 빠짐없이 보입니다. 오차 막대도 보충제에 따라 똑같이 나누어 놓았으므로, 오차 막대는 저마다 자기 보충제의 점들 사이에 그려집니다. 오차 막대가 잘 보이도록 `opacity`로 점을 옅게 칠했습니다. 두 보충제 모두 용량이 많을수록 상아모세포가 깁니다. 0.5밀리그램과 1밀리그램에서는 orange juice를 먹였을 때 ascorbic acid를 먹였을 때보다 상아모세포가 깁니다. 2밀리그램에서는 두 평균이 거의 같습니다. orange juice는 26.06이고, ascorbic acid는 26.14입니다. 자세히 다루는 장: [겹치는 마크](../overlap.qmd#dodge-side-by-side-instead-of-on-top).
+
+## 두 요인 사이에 교호작용이 있을까요? {#do-two-factors-interact}
+
+용량과 보충제처럼 실험에서 정하는 조건을 **요인**(factor)이라고 합니다. 여기서 요인은 실험 설계에서 쓰는 말이며, 열의 종류를 가리키는 이름이 아닙니다. 한 요인의 효과가 다른 요인에 따라 달라지면, 두 요인 사이에 **교호작용**(interaction)이 있다고 합니다. 이 실험에서 교호작용이 있다는 것은, orange juice와 ascorbic acid의 차이가 용량에 따라 다르다는 뜻입니다. 교호작용이 있는지는 **교호작용 그래프**(interaction plot)로 알아볼 수 있습니다. 이 그래프에서는 보충제마다 세 용량에서 구한 평균을 선 하나로 잇습니다.
+
+```{r}
+data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+  line * mean + interval * standard_error +
+  x_label("Dose of vitamin C (mg a day)") + y_label("Odontoblast length")
+```
+
+*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, mean으로 도출한 line, 그리고 또 standard_error로 도출한 interval."*
+
+두 보충제의 차이가 어느 용량에서나 같다면, 두 선은 평행합니다. 하지만 위 그래프의 두 선은 평행하지 않습니다. orange juice를 먹였을 때의 평균 길이가 0.5밀리그램에서는 5.25, 1밀리그램에서는 5.93 더 길고, 2밀리그램에서는 두 선이 만납니다. 즉 용량이 적을 때는 보충제에 따라 길이가 달라지지만, 용량이 많을 때는 거의 달라지지 않습니다. `line * mean`은 축에 놓인 용량의 순서대로 평균을 잇습니다. 2밀리그램에서는 두 평균이 거의 같으므로, 두 오차 막대가 서로 겹쳐 그려집니다. 자세히 다루는 장: [선(line)](../marks/line.qmd#each-country-and-its-continents-mean-or-median).
+
+## 집단은 시간에 따라 어떻게 달라졌을까요? {#how-did-the-groups-change-over-time}
+
+`chicks`에는 네 가지 사료로 키운 병아리 50마리의 무게가 들어 있습니다 [@crowder1990]. 무게는 태어날 때 한 번 재고, 그 뒤로 20일째까지 이틀마다, 그리고 21일째에 쟀습니다. 행 하나는 병아리 한 마리를 어느 하루에 잰 것입니다.
+
+```{r}
+#| echo: false
+peek(chicks)
+```
+
+diet 1의 병아리는 20마리이고, 나머지 사료의 병아리는 10마리씩입니다. 모든 병아리를 끝까지 잰 것은 아니어서, 21일째에 무게를 잰 병아리는 45마리입니다. 사료마다 무게를 잰 날의 평균 무게를 선으로 잇고, 그 위아래로 표준오차만큼 떨어진 곳까지 band를 칠합니다.
+
+```{r}
+data(chicks) + x(day) + y(weight) + color(diet) +
+  ribbon * standard_error + style(opacity = 0.25) + line * mean +
+  title("Mean weight of the chicks on each diet")
+```
+
+*"chicks에서: x는 day, y는 weight, color는 diet별, standard_error로 도출한 ribbon, opacity는 0.25, 그리고 또 mean으로 도출한 line."*
+
+어느 사료든 병아리는 처음에 약 41그램입니다. 병아리가 자랄수록 선 사이가 벌어지고, 21일째에는 diet 3의 병아리가 평균 270그램으로 가장 무겁습니다. diet 1의 병아리는 178그램으로 가장 가볍습니다. `ribbon * standard_error`는 앞에서 오차 막대로 그린 것과 같은 범위를 선을 따라 band로 그립니다. 사료마다 병아리의 무게가 비슷하면 band의 폭이 좁고, 무게가 많이 다르거나 무게를 잰 병아리가 적으면 폭이 넓습니다.
+
+평균만 그리면, 평균을 구하는 데 쓴 병아리 하나하나는 그래프에 나타나지 않습니다. 병아리마다 옅은 선을 하나씩 긋고, 사료의 평균을 그 위에 겹쳐 그린 다음, 사료별로 패널(panel)을 나눕니다.
+
+```{r}
+data(chicks) + x(day) + y(weight) +
+  line + group(chick) + style(opacity = 0.25) +
+  line * mean + style(color = "black") | facet(diet)
+```
+
+*"chicks에서: x는 day, y는 weight, line, chick별로 묶음, opacity는 0.25, 그리고 또 mean으로 도출한 line, black 색으로 칠함, diet별로 나눈 패널을 옆으로 나란히."*
+
+옅은 선 하나가 병아리 한 마리이고, 검은 선은 그 사료의 평균입니다. 어느 사료에서나 다른 병아리보다 훨씬 빨리 자라는 병아리가 있습니다. 21일째가 되기 전에 끊긴 옅은 선은 끝까지 무게를 재지 않은 병아리입니다. 자세히 다루는 장: [범위를 칠한 band(ribbon)](../marks/ribbon.qmd#a-band-with-a-mean-line), [채널과 범례](../channels.qmd#group), [패싯](../faceting.qmd#panels-side-by-side).
+
+## 어느 차이가 유의할까요? {#which-differences-are-significant}
+
+논문에서는 두 집단의 차이를 별표로 표시할 때가 많습니다. 검정을 하면 p값(p-value)이 나옵니다. p값은 처리에 효과가 없을 때, 관측한 것만큼 크거나 그보다 큰 차이가 나올 확률입니다. 별표 하나(`*`)는 p < 0.05, 별표 두 개는 p < 0.01, 별표 세 개는 p < 0.001이라는 뜻입니다. `ns`는 유의하지 않다(not significant)는 뜻입니다. gog는 통계 검정을 하지 않습니다. 검정은 gog와 함께 쓰는 프로그래밍 언어에서 여러분이 직접 하고, 그 결과를 작은 데이터에 담으면 gog가 그 별표를 그래프에 적습니다. `plant_tests`에는 처리마다 처리군의 무게를 대조군의 무게와 비교한 t 검정(t-test)의 p값과 그 별표가 들어 있습니다. 검정에는 Welch의 t 검정을 썼는데, 이 방법은 두 집단의 분산(variance)이 같다고 가정하지 않습니다. 이 데이터에는 처리군에서 가장 무거운 식물의 무게도 들어 있으며, 별표는 그 무게의 위치에 적힙니다.
+
+```{r}
+#| echo: false
+peek(plant_tests)
+```
+
+별표는 `data(plant_tests)`로 데이터를 따로 정한 다음, 글자(text)로 적습니다. 이 데이터에도 `treatment` 열과 `weight` 열이 있으므로, 레이블(label)은 `x`와 `y`에 따라 저마다 그 처리군에서 가장 무거운 식물의 위치에 놓입니다. `style(nudge = "up")`은 레이블을 그 위치에서 위로 옮겨, 점보다 위에 적히게 합니다.
+
+```{r}
+data(plants) + x(treatment) + y(weight) +
+  point * jitter + style(opacity = 0.5) + interval * standard_error +
+  data(plant_tests) + text + label(stars) + style(nudge = "up") +
+  y_label("Dried weight") +
+  caption("Mean ± 1 standard error. Stars: a t-test of each treatment against the control")
+```
+
+*"plants에서: x는 treatment, y는 weight, jitter로 도출한 point, opacity는 0.5, 그리고 또 standard_error로 도출한 interval, 그리고 또 plant tests에서: text, label은 stars별, nudge는 up."*
+
+treatment 2와 control의 차이는 유의하므로(p = 0.048) 별표가 하나 붙습니다. treatment 1과 control의 차이는 유의하지 않으므로(p = 0.25) `ns`가 붙습니다. `plant_tests`에는 control의 행이 없으므로, control에는 레이블이 붙지 않습니다. 그림 설명을 직접 쓰면 gog가 쓰는 그림 설명 대신 그 글이 적히므로, 이 그림 설명에는 오차 막대가 나타내는 것도 적었습니다. 검정마다 비교한 두 집단을 괄호(bracket)로 이으려면 [유의성 검정 결과를 적은 별표](../coverage.qmd#stars-from-a-significance-test) 부분을 보십시오. 자세히 다루는 장: [인코딩 범위](../encoding-scope.qmd#data-a-second-table-in-one-sentence), [글자(text)](../marks/text.qmd#nudging-the-label-off-its-point).
+
+## 논문에 실을 그림이라면? {#what-if-the-figure-is-for-a-paper}
+
+학술지에 실을 그림은 흔히 흰 패널을 네 변의 선으로 둘러싸고, 색각 이상(color blindness)이 있는 사람도 구별할 수 있는 색으로 그립니다. 그림마다 패널의 크기를 똑같이 맞추고 싶어 하는 저자도 많습니다. 이런 일을 하는 기본 단위(atom)는 데이터 없이 `+`로 이어 변수(variable) 하나에 담아 두십시오. 이렇게 데이터 없이 이은 기본 단위를 **블록**(block)이라고 합니다. 그다음 그림마다 이 블록을 더합니다.
+
+```{r}
+paper <- theme("bw", panel_width = 260, panel_height = 200) + palette("okabe")
+
+(data(tooth_growth) + x(dose) + y(length) + color(supplement) +
+   line * mean + interval * standard_error + paper) |
+  (data(chicks) + x(day) + y(weight) + color(diet) + line * mean + paper)
+```
+
+*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, mean으로 도출한 line, 그리고 또 standard_error로 도출한 interval, paper 블록으로; 그 옆에 chicks에서: mean으로 도출한 line, x는 day, y는 weight, color는 diet별, paper 블록으로."*
+
+`theme("bw")`를 쓰면 패널이 흰색이 되고, 패널의 네 변에 선이 그어집니다. `palette("okabe")`의 색은 흔한 종류의 색각 이상이 있는 사람이 보아도 서로 구별됩니다. `panel_width`와 `panel_height`는 패널 자체의 크기를 픽셀 단위로 정합니다. 두 그래프는 범례가 서로 다르지만, 패널의 크기는 같습니다.
+
+블록에는 레이어(layer)도 담을 수 있습니다. 논문의 그림마다 평균을 오차 막대와 함께 그린다면, 이 두 레이어를 블록에 담아 두십시오.
+
+```{r}
+means <- line * mean + interval * standard_error
+data(tooth_growth) + x(dose) + y(length) + color(supplement) + means
+```
+
+*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, mean으로 도출한 line, 그리고 또 standard_error로 도출한 interval."*
+
+`+ means`를 쓰면, 블록에 담은 두 레이어를 하나하나 적었을 때와 같은 그래프가 그려집니다. 그래서 위 그래프는 앞의 [두 요인 사이에 교호작용이 있을까요?](#do-two-factors-interact) 레시피에서 그린 교호작용 그래프와 같고, 축 이름이 열 이름 그대로라는 점만 다릅니다. 자세히 다루는 장: [설정과 매핑](../style.qmd#one-style-for-every-figure), [합성](../composition.qmd#a-panel-of-a-stated-size).
+
+## 이 장에서 거부하는 문장 {#what-this-section-refuses}
+
+앞의 [용량에 따라 반응은 어떻게 달라질까요?](#how-does-the-response-change-with-the-dose) 레시피에서는 `point * dodge`로 용량의 자리를 둘로 나누어 보충제마다 절반씩 주고, 그대로 두면 서로 닿을 점들을 떼어 놓았습니다. 각 절반 안의 점을 퍼뜨리려고 `jitter`도 적고 싶을 수 있습니다. 하지만 둘을 함께 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(tooth_growth) + point * jitter * dodge + x(dose) + y(length) +
+  color(supplement)
+```
+
+거부 메시지에는 `jitter`와 `dodge`가 저마다 서로 겹치는 집단을 어디에 놓을지 정하는데, 마크(mark)는 한 곳에만 그려진다는 설명이 나옵니다. 그러니 둘 가운데 하나만 남기십시오. `point * dodge`를 쓰면 서로 닿을 점들이 보충제마다 그 절반 안에서 이미 퍼져 그려집니다. `point * jitter`를 쓰면 용량마다 점이 그 자리의 한가운데를 중심으로 옆으로 퍼집니다.
+
+```{r}
+data(tooth_growth) + point * jitter + x(dose) + y(length) +
+  color(supplement)
+```
+
+*"tooth growth 데이터에서: jitter로 도출한 point, x는 dose, y는 length, color는 supplement별."*
+
+용량마다 두 보충제의 점이 한데 섞여 있고, 어느 점이 어느 보충제인지는 색으로만 알 수 있습니다. 그래서 여기서는 `point * dodge`를 쓰는 편이 낫습니다. 자세히 다루는 장: [겹치는 마크](../overlap.qmd#jitter-spread-sideways-along-the-category).

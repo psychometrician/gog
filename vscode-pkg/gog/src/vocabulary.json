@@ -854,6 +854,12 @@
       "channel",
       "revenue"
     ],
+    "chicks": [
+      "chick",
+      "diet",
+      "day",
+      "weight"
+    ],
     "cities": [
       "city",
       "lon",
@@ -1323,6 +1329,16 @@
       "petal_length",
       "species"
     ],
+    "plant_tests": [
+      "treatment",
+      "p_value",
+      "stars",
+      "weight"
+    ],
+    "plants": [
+      "treatment",
+      "weight"
+    ],
     "policy_rates": [
       "year",
       "rate"
@@ -1432,6 +1448,11 @@
       "weekday",
       "week"
     ],
+    "sleep_trial": [
+      "patient",
+      "drug",
+      "extra"
+    ],
     "small_samples": [
       "sample",
       "value"
@@ -1517,6 +1538,11 @@
       "age",
       "survived",
       "n"
+    ],
+    "tooth_growth": [
+      "supplement",
+      "dose",
+      "length"
     ],
     "trade_countries": [
       "country",

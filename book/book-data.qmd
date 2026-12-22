@@ -78,7 +78,7 @@ how a legend and a palette spell them. Every other column stays text, apart from
 the dates described below. This rule gives
 the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
-`gog_table()` keeps them as text. Eleven columns in these tables are such labels,
+`gog_table()` keeps them as text. Fourteen columns in these tables are such labels,
 and the section [Labels that look like numbers](#labels-that-look-like-numbers)
 below names them. A date column comes back as dates ([A date](#a-date)). `gog_table()`
 decides types this way so that the book's examples run with
@@ -101,7 +101,7 @@ JavaScript.
 Read a file with a CSV reader of your own, and the rest of this chapter still
 applies, because `data()` takes any table already in memory. You then do two
 things yourself. First, check each column's type: your CSV reader decides it.
-Eleven columns need whatever that reader offers for keeping a column as text,
+Fourteen columns need whatever that reader offers for keeping a column as text,
 and they are listed in the section [Labels that look like
 numbers](#labels-that-look-like-numbers). Second, declare the category order, because a CSV never records
 one. You declare it with `factor()` in R, a pandas `Categorical` in Python, a
@@ -279,6 +279,7 @@ the declared order.
 | `gm_twelve_ends` | the same twelve countries as `gm_twelve`, in 1952 and 2007 | `year` | 1952, 2007 | yes |
 | `gm_four` | the Gapminder countries in 1952, 1972, 1992 and 2007 | `period` | 1952, 1972, 1992, 2007 | yes |
 | `mpg` | the fuel economy of 38 car models, from 1999 and 2008 | `cyl` | 4, 5, 6, 8 | no |
+| `tooth_growth` | the length of the odontoblasts of 60 guinea pigs, by dose of vitamin C and supplement | `dose` | 0.5, 1, 2 | yes |
 
 A file that already lists its values in order still needs the declaration.
 Without it, the plot keeps that order only until you sort the rows, as the example above
@@ -292,13 +293,15 @@ list, alphabetical order is also wrong: `10th` comes before `1st`, `10` comes be
 
 ### Labels that look like numbers {#labels-that-look-like-numbers}
 
-The second thing a CSV cannot record is which columns are text. Eleven columns in
-these tables hold labels written as numbers. A CSV reader reads them as numbers,
-so the book lists them beside its tables, and `gog_table()` keeps each one as
-text. Nine of their tables are in the list above. The other two are new: `eras`
-holds the outline of every country, with its life expectancy in 1957 and 2007.
-`ohio_turnout` holds the share of each Ohio county's citizens who voted in three
-elections. The list below names the eleven columns.
+The second thing a CSV cannot record is which columns are text. Fourteen
+columns in these tables hold labels written as numbers. A CSV reader reads them
+as numbers, so the book lists them beside its tables, and `gog_table()` keeps
+each one as text. Ten of their tables are in the list above. The other four are
+new: `eras` holds the outline of every country, with its life expectancy in
+1957 and 2007. `ohio_turnout` holds the share of each Ohio county's citizens who
+voted in three elections. `sleep_trial` holds the extra sleep of ten patients
+under two drugs, and `chicks` the weight of 50 chicks on four diets. The list
+below names the fourteen columns.
 
 | Table | Column | Example values | What the values name |
 |---|---|---|---|
@@ -313,6 +316,9 @@ elections. The list below names the eleven columns.
 | `thermal_moments` | `moment` | `0`, `2`, `4`, ..., `338` | the samples of a flight |
 | `storm_seasons` | `category` | `1` to `5` | the categories of a storm's strength |
 | `mpg` | `cyl` | `4`, `5`, `6`, `8` | four groups of engines, by number of cylinders |
+| `tooth_growth` | `dose` | `0.5`, `1`, `2` | three doses of vitamin C, in mg a day |
+| `sleep_trial` | `patient` | `1` to `10` | ten patients |
+| `chicks` | `chick` | `1` to `50` | fifty chicks |
 
 Each of these values is a name, not a quantity. The `0` in `census` names the
 youngest age band; it does not measure anything. `cyl` in `mpg` does count
@@ -440,7 +446,11 @@ from those figures.
 `relief`, `nyc_horizon`, `quakes_fiji` and `titanic` are reshaped from tables
 included with R, and carry R's own license [@rcore2026]. `nightingale` is Florence Nightingale's table
 of the British army's deaths in the Crimean War, 1854 to 1856 [@nightingale1858]. It comes from the
-HistData package [@friendly2026histdata], under the same license as R's tables. `lung_survival` and
+HistData package [@friendly2026histdata], under the same license as R's tables.
+`plants`, `tooth_growth`, `sleep_trial` and `chicks` come from four experiments
+whose results are included with R, under R's license [@dobson1983;
+@crampton1947; @cushny1905; @crowder1990]. `plant_tests` is computed from
+`plants`. `lung_survival` and
 `lung_at_risk` come from R's `survival` package [@therneau2026survival; @loprinzi1994], under that package's own
 license. `world_borders` is Natural Earth's
 public-domain outline of the countries [@naturalearth2022countries]. `cyclones` and `storm_seasons` are US
