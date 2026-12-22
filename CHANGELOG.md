@@ -17,6 +17,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `outside` is refused with no `limits`, on a position, on a channel for
   categories such as `shape`, and on a column of text. The message that counts
   the values left out now names it.
+- **`ticks` names the categories to label.** On a categorical axis,
+  `y(country, ticks = c("China", "India"))` labels only those categories, and
+  every other category keeps its place. One name is enough. With `free`, each
+  panel labels the names it holds. A name that is not on the axis is refused,
+  and the message suggests one that is close to it. `ticks` on a categorical
+  axis was refused before. When an axis has no room for all its names, the
+  message about it now says that `ticks` chooses which ones are drawn.
 - **`standard_error`, the mean and its standard error.** `interval *
   standard_error` draws each group's mean with one standard error on each
   side, and `standard_error(2)` draws two standard errors on each side. It draws on every mark
@@ -79,6 +86,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A misspelled category is answered only with a close one.** A refusal that
+  ends with "Did you mean" no longer suggests a short name that shares only a
+  letter or two, as `Cuba` for `USA`.
 - **A long title, subtitle or caption is written on two or more lines.**
   Before, a title, subtitle or caption wider than the plot went past the
   plot's edges, and the words outside them were not shown. This happened most

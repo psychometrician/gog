@@ -8707,6 +8707,27 @@ local({
   cat("PASS: `ticks` places the ticks, refuses what it cannot draw, and is sent only when set\n")
 })
 
+# On a categorical axis `ticks` names the categories to label (ruled 2026-12-22).
+# Every other category keeps its place, one name is enough, and a name the axis does
+# not hold is refused with the nearest one. The same block runs in all four bindings.
+local({
+  t <- data.frame(g = c("Asia", "Europe", "Africa"), v = 1:3)
+  svg <- render_svg(data(t) + bar + x(g, ticks = "Europe") + y(v))
+  if (!grepl(">Europe<", svg, fixed = TRUE) || grepl(">Asia<|>Africa<", svg))
+    stop("FAIL: only the category named in `ticks` should be labeled")
+  both <- render_svg(data(t) + bar + x(g, ticks = c("Asia", "Africa")) + y(v))
+  if (!grepl(">Asia<", both, fixed = TRUE) || !grepl(">Africa<", both, fixed = TRUE))
+    stop("FAIL: each category named in `ticks` should be labeled")
+  said <- function(expr) tryCatch({ force(expr); "" }, error = function(e) conditionMessage(e))
+  if (!grepl("Did you mean \"Asia\"?", fixed = TRUE,
+             said(render_svg(data(t) + bar + x(g, ticks = "Asai") + y(v)))) ||
+      !grepl("is not a column of text", fixed = TRUE,
+             said(render_svg(data(t) + bar + x(g) + y(v, ticks = c("low", "high"))))) ||
+      !grepl("holds a missing name", said(x(g, ticks = c("Asia", NA))), fixed = TRUE))
+    stop("FAIL: a name off the axis, on numbers, or missing should be refused")
+  cat("PASS: `ticks` on a categorical axis names the categories to label\n")
+})
+
 # ---------------------------------------------------------------------------
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto

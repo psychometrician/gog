@@ -2324,12 +2324,20 @@ const LIMITS_TWO_NUMBERS =
 # range are the engine's.
 const TICKS_SHAPE = "gog: `ticks` needs a vector of numbers, e.g. " *
     "`x(:year, ticks = [1952, 1972, 1992, 2007])`. On a date axis use dates: " *
-    "`x(:day, ticks = [Date(2024, 3, 1), Date(2024, 3, 15)])`."
+    "`x(:day, ticks = [Date(2024, 3, 1), Date(2024, 3, 15)])`. On a categorical axis " *
+    "list the categories to label: `x(:continent, ticks = [\"Asia\", \"Europe\"])`."
 function check_ticks(ticks)
     ticks === nothing && return nothing
     ticks isa Union{Tuple,AbstractVector} || throw(GogError(TICKS_SHAPE))
     isempty(ticks) && throw(GogError("gog: `ticks` is empty. State the places, e.g. " *
         "`x(:year, ticks = [1952, 1972, 1992, 2007])`, or leave `ticks` off."))
+    # The names of the categories to label, on a categorical axis (ruled 2026-12-22).
+    if any(e -> e isa AbstractString, ticks)
+        any(e -> e === nothing || e === missing, ticks) &&
+            throw(GogError("gog: `ticks` holds a missing name. Leave that one out."))
+        all(e -> e isa AbstractString, ticks) || throw(GogError(TICKS_SHAPE))
+        return String[String(e) for e in ticks]
+    end
     out = Float64[]
     for e in ticks
         if e === nothing || e === missing
@@ -2737,7 +2745,8 @@ $HELP_BASE
   such as `[1952, 1972, 1992, 2007]`, or dates on a date axis. Each tick is
   drawn and labeled the way the axis labels its own. The axis does not move to
   reach a tick, so widen it with `limits` if one falls outside. Not together
-  with `tick_count`.
+  with `tick_count`. On a categorical axis, the names of the categories to label,
+  as `["Asia", "Europe"]`: the other categories keep their places, with no name.
 - `free`: when the plot is faceted, `true` lets each panel fit this axis to its
   own rows instead of sharing one scale across all of them. `false` by default.
 - `legend`: not taken. A position is read off its axis rather than from a

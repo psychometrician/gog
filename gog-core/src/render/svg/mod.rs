@@ -2657,6 +2657,8 @@ impl SvgRenderer {
         let unbound = |field: &str, sides: &[(&DataFrame, &str)]| field.is_empty()
             && sides.is_empty()
             && eff.iter().all(|df| df.float_col("").is_none() && df.str_col("").is_none());
+        let x_ticks = keep_named(x_ticks, cat_x.as_deref(), spec.axis_def(&Channel::X));
+        let y_ticks = keep_named(y_ticks, cat_y.as_deref(), spec.axis_def(&Channel::Y));
         let x_ticks = if unbound(x_field, &x_sides) { TickSpec::empty() } else { x_ticks };
         // **A polar angle is ticked at the turn's even parts** (2026-11-29,
         // `ticks::turn_ticks`): a day reads 0, 6, 12, 18 rather than 0, 10, 20. Only
@@ -3091,6 +3093,8 @@ impl SvgRenderer {
             (Channel::Z, &z_ticks, zs, z_warp_of, if is_3d { detect_time(&ctx, z_field) } else { None }),
         ] {
             let Some(def) = spec.axis_def(&ch) else { continue };
+            let cats = match ch { Channel::X => cat_x.as_deref(), Channel::Y => cat_y.as_deref(), _ => None };
+            remarks.extend(refuse_unheld_names(&ch, def, cats, spec.hides_axis(&ch)));
             let Some(at) = scale::ticks_of(Some(def)) else { continue };
             let c = crate::legality::channel_name(&ch);
             let f = &def.field;
@@ -4088,32 +4092,37 @@ impl SvgRenderer {
         let nearest = |at: Vec<f64>| -> f64 {
             at.windows(2).map(|w| (w[1] - w[0]).abs()).fold(f64::INFINITY, f64::min)
         };
-        if x_too_wide > 0 {
+        // **A stated list is never thinned** (ruled 2026-12-03, and for names
+        // 2026-12-22). Every tick in it was asked for, so crowded labels are all
+        // drawn and a note says so, where the ticks gog chose give way and are
+        // thinned.
+        let stated_on = |ch: Channel, t: &TickSpec| {
+            let def = spec.axis_def(&ch);
+            scale::ticks_of(def).map(|t| t.len())
+                .or_else(|| scale::tick_names_of(def).map(|_| t.labels.len()))
+        };
+        let (x_stated, y_stated) = (stated_on(Channel::X, &x_ticks), stated_on(Channel::Y, &y_ticks));
+        if x_too_wide > 0 && x_stated.is_none() {
             remarks.push(too_wide_names(x_field, x_ticks.labels.len(), x_too_wide));
         }
-        if x_stride > 1 && x_names {
+        if x_stride > 1 && x_names && x_stated.is_none() {
             remarks.push(thinned_names('x', x_field, x_ticks.labels.len(), x_too_wide, x_stride,
                 nearest(x_at(&grid, grid_xt)), across, tick_angle, taller(xs.1 - xs.0)));
         }
-        if y_stride > 1 && y_names {
+        if y_stride > 1 && y_names && y_stated.is_none() {
             remarks.push(thinned_names('y', y_field, y_ticks.labels.len(), 0, y_stride,
                 nearest(y_at(&grid, grid_yt)), across, None, taller(ys.1 - ys.0)));
         }
         let x_asked = scale::tick_count_of(spec.axis_def(&Channel::X));
         let y_asked = scale::tick_count_of(spec.axis_def(&Channel::Y));
-        // **A stated list is never thinned** (ruled 2026-12-03). Every tick in it
-        // was asked for, so crowded labels are all drawn and a note says so, where
-        // the ticks gog chose give way and are thinned.
-        let x_stated = scale::ticks_of(spec.axis_def(&Channel::X)).map(|t| t.len());
-        let y_stated = scale::ticks_of(spec.axis_def(&Channel::Y)).map(|t| t.len());
         let (x_chosen, y_chosen) = (x_ticks.labels.len(), y_ticks.labels.len());
         let x_ticks = match (x_stride > 1 || x_too_wide > 0, &x_kept) {
-            (true, Some(k)) => pick_names(&x_ticks, &k.kept),
+            (true, Some(k)) if x_stated.is_none() => pick_names(&x_ticks, &k.kept),
             (true, None) if x_stated.is_none() => thin_numbers(&x_ticks, x_stride, x_linear),
             _ => x_ticks,
         };
         let y_ticks = match (y_stride > 1, y_names) {
-            (true, true) => thin_names(&y_ticks, y_stride),
+            (true, true) if y_stated.is_none() => thin_names(&y_ticks, y_stride),
             (true, false) if y_stated.is_none() => thin_numbers(&y_ticks, y_stride, y_linear),
             _ => y_ticks,
         };
@@ -4121,17 +4130,19 @@ impl SvgRenderer {
             (true, Some(p)) => space_mosaic(&x_ticks, &y_ticks, &p.rect, xs, ys, None),
             _ => (x_ticks, y_ticks),
         };
-        for (c, field, crowded, stated) in [('x', x_field, x_stride > 1 && x_numbers, x_stated),
-                                            ('y', y_field, y_stride > 1 && y_numbers, y_stated)] {
+        let stated_overlap = |c: char, field: &str, n: usize| Diagnostic {
+            kind: crate::legality::DiagnosticKind::Assumption,
+            message: format!(
+                "gog: `{c}({field}, ticks = …)`: at this size the labels of its {n} \
+                 ticks overlap. Every stated tick is drawn. Give the plot more room \
+                 with `theme(width = …)` or `theme(height = …)`, or state fewer \
+                 ticks."),
+        };
+        for (c, field, crowded, stated) in [
+            ('x', x_field, (x_stride > 1 && (x_numbers || x_names)) || x_too_wide > 0, x_stated),
+            ('y', y_field, y_stride > 1 && (y_numbers || y_names), y_stated)] {
             if let (true, Some(n)) = (crowded, stated) {
-                remarks.push(Diagnostic {
-                    kind: crate::legality::DiagnosticKind::Assumption,
-                    message: format!(
-                        "gog: `{c}({field}, ticks = …)`: at this size the labels of its {n} \
-                         ticks overlap. Every stated tick is drawn. Give the plot more room \
-                         with `theme(width = …)` or `theme(height = …)`, or state fewer \
-                         ticks."),
-                });
+                remarks.push(stated_overlap(c, field, n));
             }
         }
         // **A shared axis is thinned in every panel's copy too** (2026-11-22). Once
@@ -4178,6 +4189,8 @@ impl SvgRenderer {
             if kept < chosen { out[i].0 += 1; out[i].2 += chosen; out[i].3 += kept; }
             own_numbers_out.set(out);
         };
+        // Per axis: whether some panel's own stated names overlap, which are drawn.
+        let own_stated_crowded = std::cell::Cell::new((false, false));
         let first_panel: Option<&Layout> = grid.panels.first().map(|p| &p.rect);
         let per_panel: Vec<PanelAxes> = per_panel.into_iter().map(|mut a| {
             if !cell_x { a.x_ticks = x_ticks.clone(); }
@@ -4210,19 +4223,33 @@ impl SvgRenderer {
                 let k = crate::render::layout::names_kept(&own_x_at(r, &a), &widths(&a.x_ticks), across,
                     tick_angle.unwrap_or(0.0), inward(&grid));
                 let n = a.x_ticks.labels.len();
-                if k.kept.len() < n { a.x_ticks = pick_names(&a.x_ticks, &k.kept); }
-                out[0] = count(out[0], n, a.x_ticks.labels.len(), k.too_wide);
+                if k.kept.len() < n && x_stated.is_some() {
+                    own_stated_crowded.set((true, own_stated_crowded.get().1));
+                } else {
+                    if k.kept.len() < n { a.x_ticks = pick_names(&a.x_ticks, &k.kept); }
+                    out[0] = count(out[0], n, a.x_ticks.labels.len(), k.too_wide);
+                }
             }
             if let (true, true, Some(r)) = (own_y_names, a.cat_y.is_some(), first_panel) {
                 let at: Vec<f64> = a.y_ticks.values.iter().map(|&v| r.map_y(v, a.ys.0, a.ys.1)).collect();
                 let k = crate::render::layout::names_stride(&at, &widths(&a.y_ticks), across, 90.0, None);
                 let n = a.y_ticks.labels.len();
-                if k > 1 { a.y_ticks = thin_names(&a.y_ticks, k); }
-                out[1] = count(out[1], n, a.y_ticks.labels.len(), 0);
+                if k > 1 && y_stated.is_some() {
+                    own_stated_crowded.set((own_stated_crowded.get().0, true));
+                } else {
+                    if k > 1 { a.y_ticks = thin_names(&a.y_ticks, k); }
+                    out[1] = count(out[1], n, a.y_ticks.labels.len(), 0);
+                }
             }
             own_names_out.set(out);
             a
         }).collect();
+        for (c, field, crowded, stated) in [('x', x_field, own_stated_crowded.get().0, x_stated),
+                                            ('y', y_field, own_stated_crowded.get().1, y_stated)] {
+            if let (true, Some(n)) = (crowded, stated) {
+                remarks.push(stated_overlap(c, field, n));
+            }
+        }
         // Said at the angle drawn, as the shared axis's note says it: names left
         // out even turned to read upward need more room, and names a stated
         // angle keeps from turning could also be turned.

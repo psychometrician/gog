@@ -2658,20 +2658,31 @@ def _check_tick_count(tick_count: Any) -> Optional[int]:
 
 
 def _check_ticks(ticks: Any) -> Optional[list]:
-    """The tick positions the caller chooses (ruled 2026-12-03).
+    """The tick positions the caller chooses (ruled 2026-12-03), or, on a
+    categorical axis, the names of the categories to label (ruled 2026-12-22).
 
     Numbers, or dates on a date axis, converted to seconds the way `limits` is.
-    The binding checks the shape it can see, with none missing; how many, the
-    repeats, the scale and the axis's own range are the engine's to judge.
+    The binding checks the shape it can see, with none missing; the column's kind,
+    the repeats, the scale and the axis's own range are the engine's to judge.
     """
+    shape = (
+        "gog: `ticks=` needs a list of numbers, e.g. "
+        "`x(col.year, ticks=[1952, 1972, 1992, 2007])`. On a date axis use dates: "
+        "`x(col.day, ticks=[date(2024, 3, 1), date(2024, 3, 15)])`. On a categorical "
+        'axis list the categories to label: `x(col.continent, ticks=["Asia", "Europe"])`.'
+    )
     if ticks is None:
         return None
     if isinstance(ticks, (str, bytes, Mapping)) or not hasattr(ticks, "__iter__"):
-        raise GogError(
-            "gog: `ticks=` needs a list of numbers, e.g. "
-            "`x(col.year, ticks=[1952, 1972, 1992, 2007])`. On a date axis use dates: "
-            "`x(col.day, ticks=[date(2024, 3, 1), date(2024, 3, 15)])`."
-        )
+        raise GogError(shape)
+    ticks = list(ticks)
+    names = [isinstance(v, str) for v in ticks]
+    if any(names):
+        if any(v is None for v in ticks):
+            raise GogError("gog: `ticks=` holds a missing name. Leave that one out.")
+        if not all(names):
+            raise GogError(shape)
+        return [str(v) for v in ticks]
     out: list = []
     for v in ticks:
         if v is None:
@@ -2684,11 +2695,7 @@ def _check_ticks(ticks: Any) -> Optional[list]:
         if isinstance(v, (date, datetime)):
             out.append(_epoch_seconds(v))
         elif isinstance(v, bool) or not isinstance(v, (int, float)) and not hasattr(v, "__float__"):
-            raise GogError(
-                "gog: `ticks=` needs a list of numbers, e.g. "
-                "`x(col.year, ticks=[1952, 1972, 1992, 2007])`. On a date axis use dates: "
-                "`x(col.day, ticks=[date(2024, 3, 1), date(2024, 3, 15)])`."
-            )
+            raise GogError(shape)
         else:
             f = float(v)
             if not _math.isfinite(f):
@@ -3057,12 +3064,14 @@ _POSITION_PARAMETERS = dict(
             numbers.
     """,
     ticks="""
-        ticks : list of numbers or dates, optional
+        ticks : list of numbers, dates or names, optional
             Where the axis's ticks go, in the column's own units, such as
             `[1952, 1972, 1992, 2007]`, or dates on a date axis. Each tick is
             drawn and labeled the way the axis labels its own. The axis does
             not move to reach a tick, so widen it with `limits` if one falls
-            outside. Not together with `tick_count`.
+            outside. Not together with `tick_count`. On a categorical axis,
+            the names of the categories to label, as `["Asia", "Europe"]`: the
+            other categories keep their places, with no name.
     """,
     speed=_SPEED_NOT_TAKEN,
     free="""

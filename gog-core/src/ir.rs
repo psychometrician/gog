@@ -209,6 +209,16 @@ pub enum Channel {
 // Scales — auto-selected from column type, overridable
 // ---------------------------------------------------------------------------
 
+/// The ticks a binding states ([`ChannelDef::ticks`]): places on a measured axis, or
+/// the names of the categories to label. The wire holds one list, and which of the two
+/// it is follows from what the list holds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Ticks {
+    At(Vec<f64>),
+    Names(Vec<String>),
+}
+
 /// What becomes of a value outside a channel's `limits` ([`ChannelDef::outside`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -1719,8 +1729,11 @@ pub struct ChannelDef {
     /// never moves the axis, so one outside the range is refused with `limits`
     /// as the way to widen it. Only `x`, `y` and `z`, the channels with an axis,
     /// as `tick_count`. Omitted from the wire when unset, as `exponent` is.
+    ///
+    /// On a categorical axis the list holds category names, and only those are
+    /// labeled (ruled 2026-12-22). Every category keeps its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ticks: Option<Vec<f64>>,
+    pub ticks: Option<Ticks>,
     /// How fast a `play` sequence runs, as a multiplier on the default frame
     /// duration. `None` takes the default; `2.0` is twice as fast.
     ///
@@ -2134,7 +2147,13 @@ impl ChannelDef {
 
     /// Draw this axis's ticks at these positions, in the data's own units.
     pub fn with_ticks(mut self, at: Vec<f64>) -> Self {
-        self.ticks = Some(at);
+        self.ticks = Some(Ticks::At(at));
+        self
+    }
+
+    /// Label only these categories on a categorical axis.
+    pub fn with_tick_names(mut self, names: &[&str]) -> Self {
+        self.ticks = Some(Ticks::Names(names.iter().map(|n| n.to_string()).collect()));
         self
     }
 

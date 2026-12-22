@@ -5920,6 +5920,26 @@ with _tf.TemporaryDirectory() as _d:
     assert '"ticks"' not in open(_f).read(), "no stated ticks, no `ticks` key"
 ok("`ticks` places the ticks, refuses what it cannot draw, and is sent only when set")
 
+# On a categorical axis `ticks` names the categories to label (ruled 2026-12-22).
+# Every other category keeps its place, one name is enough, and a name the axis does
+# not hold is refused with the nearest one. The same block runs in all four bindings.
+_three = data({"g": ["Asia", "Europe", "Africa"], "v": [1, 2, 3]}, name="tn")
+_svg = render_svg(_three + bar + x(col.g, ticks=["Europe"]) + y(col.v))
+assert ">Europe<" in _svg and ">Asia<" not in _svg and ">Africa<" not in _svg
+_svg = render_svg(_three + bar + x(col.g, ticks=["Asia", "Africa"]) + y(col.v))
+assert ">Asia<" in _svg and ">Africa<" in _svg and ">Europe<" not in _svg
+for _call, _words in [
+        (lambda: render_svg(_three + bar + x(col.g, ticks=["Asai"]) + y(col.v)), 'Did you mean "Asia"?'),
+        (lambda: render_svg(_three + bar + x(col.g) + y(col.v, ticks=["low", "high"])),
+         "is not a column of text"),
+        (lambda: x(col.g, ticks=["Asia", None]), "holds a missing name")]:
+    try:
+        _call()
+        raise AssertionError(f"should be refused: {_words}")
+    except GogError as refusal:
+        assert _words in str(refusal), refusal
+ok("`ticks` on a categorical axis names the categories to label")
+
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
 # points and refused there. With only points it is still refused. The same block

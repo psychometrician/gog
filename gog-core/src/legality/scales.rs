@@ -957,8 +957,9 @@ pub(super) fn check_tick_count(
             message: format!(
                 "gog: `{c}({field}, tick_count = {n})` — `{field}` is text, and a categorical \
                  axis has one tick per category, so the count is the data's rather than \
-                 yours. To change which categories appear, filter the table before plotting; \
-                 to change their order, use `order({field})`."
+                 yours. To label only some of them, list their names as `ticks`. To change \
+                 which categories appear, filter the table before plotting; to change their \
+                 order, use `order({field})`."
             ),
         });
         return;
@@ -1008,7 +1009,7 @@ pub(super) fn check_ticks(
     channel: &Channel,
     layer: &crate::ir::Layer,
 ) {
-    let Some(at) = def.ticks.as_ref() else { return };
+    let Some(stated) = def.ticks.as_ref() else { return };
     let mut refuse = |message: String| out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 
     // The channels `tick_count` reaches, for its reason: only a position draws an
@@ -1019,14 +1020,40 @@ pub(super) fn check_ticks(
              place. Put `ticks` on a position, `x`, `y` or `z`, or drop it."));
         return;
     }
-    if actual == VarType::Discrete {
-        refuse(format!(
-            "gog: `{c}({field}, ticks = …)` — `{field}` is text, and a categorical axis has \
-             one tick per category, so its ticks are the data's rather than yours. To \
-             change their order, use `order({field})` or declare the order of the \
-             categories; to change which appear, filter the table before plotting."));
-        return;
-    }
+    // On a categorical axis the list names the categories to label (ruled
+    // 2026-12-22). Where the ticks go is still the data's: each category keeps its
+    // place, and the list says which of them are written. Whether each name is on
+    // the axis is asked where the axis is drawn, since layers with tables of their
+    // own can each hold some of its categories.
+    let at = match (stated, actual == VarType::Discrete) {
+        (crate::ir::Ticks::At(at), false) => at,
+        (crate::ir::Ticks::Names(names), true) => {
+            let mut sorted = names.clone();
+            sorted.sort();
+            if let Some(w) = sorted.windows(2).find(|w| w[0] == w[1]) {
+                refuse(format!(
+                    "gog: `{c}({field}, ticks = …)` names \"{}\" twice. One category takes one \
+                     tick, so leave the second one out.", w[0]));
+            }
+            refuse_ticks_on_built_cells(out, c, field, layer);
+            return;
+        }
+        (crate::ir::Ticks::At(_), true) => {
+            refuse(format!(
+                "gog: `{c}({field}, ticks = …)` — `{field}` is text, so the ticks of its axis \
+                 are its categories. List the names of the categories to label, as text. To \
+                 change their order, use `order({field})` or declare the order of the \
+                 categories; to change which appear, filter the table before plotting."));
+            return;
+        }
+        (crate::ir::Ticks::Names(_), false) => {
+            refuse(format!(
+                "gog: `{c}({field}, ticks = …)` lists text, and `{field}` is not a column of \
+                 text, so its ticks are places on the axis: numbers, or dates on a date axis. \
+                 Names are for a categorical axis."));
+            return;
+        }
+    };
     if def.tick_count.is_some() {
         refuse(format!(
             "gog: `{c}({field})` states both `ticks` and `tick_count`. `tick_count` sets \
@@ -1078,8 +1105,12 @@ pub(super) fn check_ticks(
             crate::render::number::fmt_label_num(sorted[0]))),
         _ => {}
     }
-    // A partition's and a flow's axes are measured over the cells they build, and
-    // re-ticked there, so a stated list has no place to keep yet.
+    refuse_ticks_on_built_cells(out, c, field, layer);
+}
+
+/// A partition's and a flow's axes are measured over the cells they build, and
+/// re-ticked there, so a stated list has no place to keep yet.
+fn refuse_ticks_on_built_cells(out: &mut Vec<Diagnostic>, c: &str, field: &str, layer: &Layer) {
     if layer.transforms.iter().any(|t| matches!(t, crate::ir::Transform::Partition | crate::ir::Transform::Flow)) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,

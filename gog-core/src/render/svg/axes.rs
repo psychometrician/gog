@@ -1320,6 +1320,38 @@ pub(super) fn channel_range_eff(eff: &[&DataFrame], field: &str) -> Option<(f64,
 // knows, forever, and it is wrong in the window before it is. So it is gone rather
 // than corrected a fourth time: one question, one answer, in `legality`.
 
+/// A categorical axis with only the categories its binding names labeled (ruled
+/// 2026-12-22, `ticks = c("Asia", "Europe")`). The others keep their places and lose
+/// their tick marks and gridlines with their names, as a crowded axis's do
+/// ([`thin_names`](super::crowding::thin_names)). Any other axis comes back as it is.
+pub(super) fn keep_named(t: TickSpec, cats: Option<&[String]>, def: Option<&crate::ir::ChannelDef>) -> TickSpec {
+    let (Some(_), Some(names)) = (cats, scale::tick_names_of(def)) else { return t };
+    let kept: Vec<usize> = (0..t.labels.len()).filter(|&i| names.contains(&t.labels[i])).collect();
+    super::crowding::pick_names(&t, &kept)
+}
+
+/// Refuse a stated name the axis does not hold (spec §12), or a list of names on an
+/// axis that writes none. Asked of the axis as drawn, because its categories come
+/// from every layer's table and from the rows the limits kept.
+pub(super) fn refuse_unheld_names(
+    channel: &Channel, def: &crate::ir::ChannelDef, cats: Option<&[String]>, hidden: bool,
+) -> Vec<Diagnostic> {
+    let Some(names) = scale::tick_names_of(Some(def)) else { return Vec::new() };
+    let (c, f) = (crate::legality::channel_name(channel), &def.field);
+    let refusal = |message: String| Diagnostic { kind: crate::legality::DiagnosticKind::Illegal, message };
+    let Some(cats) = cats.filter(|_| !hidden) else {
+        return vec![refusal(format!(
+            "gog: `{c}({f}, ticks = …)` names categories to label on an axis that this plot \
+             draws without names, so there is nowhere to write them. Drop `ticks`."))];
+    };
+    names.iter().filter(|n| !cats.contains(n)).map(|name| {
+        let near = crate::legality::near_category(name, cats.iter().filter(|k| !names.contains(k)));
+        refusal(format!(
+            "gog: `{c}({f}, ticks = …)` names \"{name}\", and the {c} axis has no category \
+             called that.{near} Its categories are {}.", crate::legality::quoted_levels(cats)))
+    }).collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn bar_x_ticks_eff(
     bar_frames: &[&DataFrame],

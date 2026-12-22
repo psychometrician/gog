@@ -2723,7 +2723,8 @@ function checkTicks(ticks) {
   if (ticks === undefined || ticks === null) return null;
   const shape = "gog: `ticks` needs an array of numbers, e.g. " +
     "`x(col.year, { ticks: [1952, 1972, 1992, 2007] })`. On a date axis use dates: " +
-    "`x(col.day, { ticks: [new Date(2024, 2, 1), new Date(2024, 2, 15)] })`.";
+    "`x(col.day, { ticks: [new Date(2024, 2, 1), new Date(2024, 2, 15)] })`. On a " +
+    'categorical axis list the categories to label: `x(col.continent, { ticks: ["Asia", "Europe"] })`.';
   if (!Array.isArray(ticks)) throw new GogError(shape);
   if (ticks.length === 0) {
     throw new GogError("gog: `ticks` is empty. State the places, e.g. " +
@@ -2731,6 +2732,14 @@ function checkTicks(ticks) {
   }
   const missing = "gog: `ticks` holds a missing or infinite value. Every tick is a place " +
     "on the axis, so leave that one out.";
+  // The names of the categories to label, on a categorical axis (ruled 2026-12-22).
+  if (ticks.some((v) => typeof v === "string")) {
+    if (ticks.some((v) => v === null || v === undefined)) {
+      throw new GogError("gog: `ticks` holds a missing name. Leave that one out.");
+    }
+    if (!ticks.every((v) => typeof v === "string")) throw new GogError(shape);
+    return [...ticks];
+  }
   return ticks.map((v) => {
     if (v === null || v === undefined) throw new GogError(missing);
     if (v instanceof Date) {
@@ -2971,11 +2980,13 @@ function positionAtom(kind, name, raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
- * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
- *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
- *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ * @param {Array<(number|Date|string)>} [options.ticks] Where the axis's ticks go,
+ *   in the column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a
+ *   date axis. Each tick is drawn and labeled the way the axis labels its own. The
  *   axis does not move to reach a tick, so widen it with `limits` if one falls
- *   outside. Not together with `tick_count`.
+ *   outside. Not together with `tick_count`. On a categorical axis, the names of
+ *   the categories to label, as `["Asia", "Europe"]`: the other categories keep
+ *   their places, with no name.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3077,11 +3088,13 @@ export function x(...raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
- * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
- *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
- *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ * @param {Array<(number|Date|string)>} [options.ticks] Where the axis's ticks go,
+ *   in the column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a
+ *   date axis. Each tick is drawn and labeled the way the axis labels its own. The
  *   axis does not move to reach a tick, so widen it with `limits` if one falls
- *   outside. Not together with `tick_count`.
+ *   outside. Not together with `tick_count`. On a categorical axis, the names of
+ *   the categories to label, as `["Asia", "Europe"]`: the other categories keep
+ *   their places, with no name.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3180,11 +3193,13 @@ export function y(...raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
- * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
- *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
- *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ * @param {Array<(number|Date|string)>} [options.ticks] Where the axis's ticks go,
+ *   in the column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a
+ *   date axis. Each tick is drawn and labeled the way the axis labels its own. The
  *   axis does not move to reach a tick, so widen it with `limits` if one falls
- *   outside. Not together with `tick_count`.
+ *   outside. Not together with `tick_count`. On a categorical axis, the names of
+ *   the categories to label, as `["Asia", "Europe"]`: the other categories keep
+ *   their places, with no name.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3671,8 +3686,8 @@ function checkSpeed(speed) {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -3819,8 +3834,8 @@ export function colour() {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -3902,8 +3917,8 @@ export const size = scaledChannel("size");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -3976,8 +3991,8 @@ export const opacity = scaledChannel("opacity");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -4041,8 +4056,8 @@ export const group = plainChannel("group");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -4124,8 +4139,8 @@ export const shape = plainChannel("shape");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -4203,8 +4218,8 @@ export const pattern = plainChannel("pattern");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -4307,8 +4322,8 @@ export const label = plainChannel("label");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
- * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
- *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ * @param {Array<(number|Date|string)>} [options.ticks] Not taken: only a position,
+ *   `x`, `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog

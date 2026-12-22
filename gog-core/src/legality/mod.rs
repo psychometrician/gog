@@ -29,7 +29,7 @@
 //! scales. This file holds the gate, [`check`], which runs them in order, and the
 //! [`Diagnostic`] it returns.
 
-use crate::color::{css_rgb, edit_distance, is_valid_color, nearest_color, numbered_shade};
+use crate::color::{css_rgb, is_valid_color, nearest_color, numbered_shade};
 use crate::data::DataFrame;
 use crate::ir::{
     BinSpec, Channel, ChannelDef, CoordSpace, Figure, Layer, LevelColors, Mark, PageSpec, PaletteDef,

@@ -14128,10 +14128,25 @@ fn stated_ticks_are_refused_where_they_cannot_describe_an_axis() {
     assert!(has(&said(ChannelDef::field("gdp").with_scale(ScaleType::Log).with_ticks(vec![0.0, 1.0])),
                 "undefined at zero"));
     assert!(has(&said(ChannelDef::field("continent").with_ticks(vec![1.0, 2.0])), "is text"));
+    // Names are for a categorical axis (ruled 2026-12-22), where one is enough.
+    let named = |field: &str, names: &[&str]| said(ChannelDef::field(field).with_tick_names(names));
+    assert!(!has(&named("continent", &["Asia"]), "ticks"));
+    assert!(has(&named("continent", &["Asia", "Asia"]), "twice"));
+    assert!(has(&named("gdp", &["low"]), "is not a column of text"));
     let many: Vec<f64> = (0..30).map(|k| k as f64).collect();
     assert!(has(&said(ChannelDef::field("gdp").with_ticks(many)), "draws at most"));
     // And a list that can describe the axis is accepted.
     assert!(!has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0, 3.0])), "ticks"));
+}
+
+#[test]
+fn a_misspelled_category_is_answered_only_with_a_close_one() {
+    let known: Vec<String> = ["Asia", "Cuba", "Mali", "Norway", "Rwanda"].map(String::from).to_vec();
+    let near = |name: &str| super::near_category(name, known.iter());
+    for (name, meant) in [("Asai", "Asia"), ("asia", "Asia"), ("Cubaa", "Cuba"), ("Norwey", "Norway"), ("Ruanada", "Rwanda")] {
+        assert_eq!(near(name), format!(" Did you mean \"{meant}\"?"), "{name}");
+    }
+    for name in ["USA", "Mars", "Oslo"] { assert_eq!(near(name), "", "{name}") }
 }
 
 #[test]

@@ -2239,16 +2239,26 @@ epoch_seconds <- function(v) {
   }
 }
 
-# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). The binding
-# checks the shape it can see, numbers or dates with none missing; how many, the
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03), or, on a
+# categorical axis, the names of the categories to label (ruled 2026-12-22). The
+# binding checks the shape it can see, with none missing; the column's kind, the
 # repeats, the scale and the axis's own range are the engine's to judge.
 check_ticks <- function(ticks) {
   if (is.null(ticks)) return(NULL)
+  if (is.factor(ticks)) ticks <- as.character(ticks)
+  if (is.character(ticks) && length(ticks)) {
+    if (anyNA(ticks)) {
+      stop("gog: `ticks = ` holds a missing name. Leave that one out.", call. = FALSE)
+    }
+    return(ticks)
+  }
   ticks <- epoch_seconds(ticks)
   if (!is.numeric(ticks) || !length(ticks)) {
     stop("gog: `ticks = ` needs numbers, e.g. `x(year, ticks = c(1952, 1972, 1992, 2007))`. ",
          "On a date axis use dates: ",
-         "`x(day, ticks = as.Date(c(\"2024-03-01\", \"2024-03-15\")))`.", call. = FALSE)
+         "`x(day, ticks = as.Date(c(\"2024-03-01\", \"2024-03-15\")))`. On a categorical axis ",
+         "list the categories to label: `x(continent, ticks = c(\"Asia\", \"Europe\"))`.",
+         call. = FALSE)
   }
   if (any(!is.finite(ticks))) {
     stop("gog: `ticks = ` holds a missing or infinite value. Every tick is a place on ",
@@ -2419,7 +2429,9 @@ check_values <- function(values) {
 #'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
 #'   labeled the way the axis labels its own. The axis does not move to reach a
 #'   tick, so widen it with `limits` if one falls outside. Not together with
-#'   `tick_count`.
+#'   `tick_count`. On a categorical axis, the names of the categories to label,
+#'   as `c("Asia", "Europe")`: the other categories keep their places, with no
+#'   name.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather
@@ -2492,7 +2504,9 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
 #'   labeled the way the axis labels its own. The axis does not move to reach a
 #'   tick, so widen it with `limits` if one falls outside. Not together with
-#'   `tick_count`.
+#'   `tick_count`. On a categorical axis, the names of the categories to label,
+#'   as `c("Asia", "Europe")`: the other categories keep their places, with no
+#'   name.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather
@@ -2558,7 +2572,9 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
 #'   labeled the way the axis labels its own. The axis does not move to reach a
 #'   tick, so widen it with `limits` if one falls outside. Not together with
-#'   `tick_count`.
+#'   `tick_count`. On a categorical axis, the names of the categories to label,
+#'   as `c("Asia", "Europe")`: the other categories keep their places, with no
+#'   name.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather

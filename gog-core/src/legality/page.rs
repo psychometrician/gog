@@ -257,6 +257,8 @@ pub(crate) struct AxisReading {
     /// drawn once cannot carry two plots' different ticks, so plots that state
     /// different ones each keep their own axis.
     ticks: Option<Vec<f64>>,
+    /// And the categories stated to be labeled, for the same reason (2026-12-22).
+    tick_names: Option<Vec<String>>,
     /// So is the stated count, for the same reason (ruled 2026-12-03): an axis
     /// drawn once by one plot kept that plot's count while the other plot drew
     /// gridlines for its own, so the labels and the gridlines disagreed and one
@@ -272,6 +274,7 @@ impl AxisReading {
             limits: def.limits.filter(|l| l[0].is_some() || l[1].is_some()),
             reverse: def.reverses(),
             ticks: crate::scale::ticks_of(Some(def)),
+            tick_names: crate::scale::tick_names_of(Some(def)),
             tick_count: crate::scale::tick_count_of(Some(def)),
         }
     }

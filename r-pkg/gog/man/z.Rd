@@ -89,7 +89,9 @@ has none.}
 \code{c(1952, 1972, 1992, 2007)}, or dates on a date axis. Each tick is drawn and
 labeled the way the axis labels its own. The axis does not move to reach a
 tick, so widen it with \code{limits} if one falls outside. Not together with
-\code{tick_count}.}
+\code{tick_count}. On a categorical axis, the names of the categories to label,
+as \code{c("Asia", "Europe")}: the other categories keep their places, with no
+name.}
 
 \item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
 pattern for each category. gog refuses it here, and on \code{color} it points

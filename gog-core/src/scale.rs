@@ -314,12 +314,21 @@ pub fn tick_count_of(def: Option<&ChannelDef>) -> Option<usize> {
 /// had before the mistake. A stated `tick_count` beside the list is refused too;
 /// the list is read first.
 pub fn ticks_of(def: Option<&ChannelDef>) -> Option<Vec<f64>> {
-    let mut at: Vec<f64> = def?.ticks.clone()?;
+    let Some(crate::ir::Ticks::At(mut at)) = def?.ticks.clone() else { return None };
     if at.len() < 2 || at.iter().any(|v| !v.is_finite()) {
         return None;
     }
     at.sort_by(|a, b| a.total_cmp(b));
     at.windows(2).all(|w| w[0] < w[1]).then_some(at)
+}
+
+/// The categories this binding names to be labeled, if it names any (ruled
+/// 2026-12-22), sorted, so two bindings that list them in another order agree. The
+/// axis keeps its own order.
+pub fn tick_names_of(def: Option<&ChannelDef>) -> Option<Vec<String>> {
+    let Some(crate::ir::Ticks::Names(mut names)) = def?.ticks.clone() else { return None };
+    names.sort();
+    Some(names)
 }
 
 /// Is `v` inside the domain this binding states? True when it states none.

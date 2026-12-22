@@ -7456,7 +7456,7 @@ fn stated_ticks_reach_a_polar_angle_bars_at_values_and_the_cube() {
     assert!(!at.contains(&"2021".to_string()), "a bar kept its own tick: {at:?}");
 
     let mut cube = sheet_spec(SpaceView::default());
-    cube.z.as_mut().expect("the sheet binds z").ticks = Some(vec![105.0, 115.0]);
+    cube.z.as_mut().expect("the sheet binds z").ticks = Some(crate::ir::Ticks::At(vec![105.0, 115.0]));
     let z: Vec<String> = frame_labels_of(&SvgRenderer::default().render(&cube, &sheet()))
         .into_iter().map(|(_, _, t)| t).collect();
     assert!(z.contains(&"105".to_string()) && z.contains(&"115".to_string()), "{z:?}");
@@ -19563,4 +19563,71 @@ fn a_value_past_the_limits_takes_the_end_it_passed_and_the_legend_says_so() {
     let plain = words(left.clone());
     left.outside = Some(Outside::Drop);
     assert_eq!(plain, words(left));
+}
+
+/// **On a categorical axis `ticks` names the categories to label** (ruled
+/// 2026-12-22): those are written, every other keeps its place, and the list is
+/// drawn whole however crowded. A name the axis does not hold is refused.
+#[test]
+fn stated_names_are_the_ones_labeled_and_no_category_moves() {
+    let names: Vec<String> = (0..200).map(|i| format!("place{i:03}")).collect();
+    let half = |i: usize| if i < 100 { "low" } else { "high" }.to_string();
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", names.clone()).with_str("h", (0..200).map(half).collect())
+        .with_float("v", (0..200).map(f64::from).collect()))]);
+    let plot = |on_y: bool, def: ChannelDef| {
+        let mut s = PlotSpec::new().data("t").layer(Layer::new(Mark::Point));
+        (s.x, s.y) = if on_y { (Some(ChannelDef::field("v")), Some(def)) } else { (Some(def), Some(ChannelDef::field("v"))) };
+        s
+    };
+    let written = |svg: &str| text_of(svg).into_iter().filter(|w| w.starts_with("place")).collect::<Vec<_>>();
+    let across = |svg: &str, tag: &str| -> Vec<f64> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<circle"))
+            .filter_map(|l| l.split(&format!(" {tag}=\"")).nth(1)?.split('"').next()?.parse().ok()).collect()
+    };
+    for on_y in [true, false] {
+        let all = SvgRenderer::default().draw(&plot(on_y, ChannelDef::field("g")), &t);
+        let two = SvgRenderer::default().draw(&plot(on_y, ChannelDef::field("g").with_tick_names(&["place061", "place007"])), &t);
+        let mut got = written(&two.svg);
+        got.sort();
+        assert_eq!(got, ["place007", "place061"], "on_y {on_y}");
+        assert!(two.remarks.is_empty(), "{:?}", two.remarks);
+        assert!(all.remarks.iter().any(|d| d.message.contains("list them as `ticks`")), "{:?}", all.remarks);
+        // The names left out move no category: 200 marks, evenly apart, as before.
+        let tag = if on_y { "cy" } else { "cx" };
+        let (a, b) = (across(&all.svg, tag), across(&two.svg, tag));
+        assert_eq!(b.len(), 200);
+        let step = (b[199] - b[0]) / 199.0;
+        assert!(b.windows(2).all(|w| (w[1] - w[0] - step).abs() < 0.02), "evenly apart");
+        if on_y { assert_eq!(a, b, "the same rows") }
+        // A crowded list is drawn whole, and said.
+        let every: Vec<&str> = names.iter().map(String::as_str).collect();
+        let whole = SvgRenderer::default().draw(&plot(on_y, ChannelDef::field("g").with_tick_names(&every)), &t);
+        assert_eq!(written(&whole.svg).len(), 200);
+        assert!(whole.remarks.iter().any(|d| d.message.contains("Every stated tick is drawn")), "{:?}", whole.remarks);
+    }
+    let refused = |def: ChannelDef| SvgRenderer::default().draw(&plot(true, def), &t).remarks.into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join("\n");
+    assert!(refused(ChannelDef::field("g").with_tick_names(&["plce007"])).contains("Did you mean \"place007\"?"));
+    let mut hidden = ChannelDef::field("g").with_tick_names(&["place007"]);
+    hidden.axis = Some(false);
+    assert!(refused(hidden).contains("nowhere to write them"));
+
+    // Each panel of a freed axis labels the names it holds.
+    let mut freed = plot(true, ChannelDef { free: true, ..ChannelDef::field("g").with_tick_names(&["place007", "place061"]) });
+    freed.facet = Some(crate::ir::FacetSpec { col: Some("h".into()), ..Default::default() });
+    let drawn = SvgRenderer::default().draw(&freed, &t);
+    let mut got = written(&drawn.svg);
+    got.sort();
+    assert_eq!(got, ["place007", "place061"], "{:?}", drawn.remarks);
+
+    // Plots that name the same categories, in any order, share one axis.
+    let page = |a: &[&str], b: &[&str]| {
+        let cell = |n: &[&str]| crate::ir::Figure::Plot(Box::new(plot(false, ChannelDef::field("g").with_tick_names(n))));
+        let f = crate::ir::Figure::Page(crate::ir::PageSpec {
+            arrange: crate::ir::Arrange::Below, cells: vec![cell(a), cell(b)], theme: Default::default() });
+        written(&crate::plot::render_figure(&f, &t).expect("draws").svg).len()
+    };
+    assert_eq!(page(&["place007", "place061"], &["place061", "place007"]), 2);
+    assert_eq!(page(&["place007", "place061"], &["place061"]), 3);
 }

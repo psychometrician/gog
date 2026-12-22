@@ -600,10 +600,36 @@ fn layer_levels(spec: &PlotSpec, data: &HashMap<String, DataFrame>, channel: &Ch
     }
 }
 
+/// The category a misspelled name was reaching for, as the question a refusal ends
+/// with, or nothing when none is close.
+///
+/// One edit is close. Two are close when they swap letters (`Asai` for `Asia`) or
+/// when the name is long enough that two leave most of it: in a name of four letters
+/// two edits are half of it, and "USA" was answered with "Did you mean "Cuba"?".
+pub(crate) fn near_category<'a>(name: &str, categories: impl Iterator<Item = &'a String>) -> String {
+    let letters = |s: &str| { let mut c: Vec<char> = s.chars().collect(); c.sort_unstable(); c };
+    let name = name.to_lowercase();
+    categories
+        .filter_map(|k| {
+            let lower = k.to_lowercase();
+            let edits = crate::color::edit_distance(&name, &lower);
+            let short = name.chars().count().min(lower.chars().count());
+            let close = match edits {
+                0 | 1 => short > 1,
+                2 => short >= 6 || letters(&name) == letters(&lower),
+                _ => false,
+            };
+            close.then_some((edits, k))
+        })
+        .min_by_key(|(edits, _)| *edits)
+        .map(|(_, k)| format!(" Did you mean \"{k}\"?"))
+        .unwrap_or_default()
+}
+
 /// A level list for a refusal: each level quoted, since a level can hold a
 /// comma (`"Korea, Rep."`), and cut off past thirty with a count of the rest,
 /// since a column of every country would otherwise be a paragraph of names.
-pub(super) fn quoted_levels(levels: &[String]) -> String {
+pub(crate) fn quoted_levels(levels: &[String]) -> String {
     const SHOWN: usize = 30;
     let mut items: Vec<String> = levels.iter().take(SHOWN).map(|l| format!("\"{l}\"")).collect();
     if levels.len() > SHOWN {
@@ -741,13 +767,7 @@ pub(super) fn check_named_palette(
         unknown = true;
         // A near miss, and only one no other name already claims — suggesting a
         // level that already has its color would send the reader to write it twice.
-        let near = drawn.iter()
-            .filter(|d| !seen.contains(&d.as_str()))
-            .map(|d| (d, edit_distance(&level.to_lowercase(), &d.to_lowercase())))
-            .filter(|(d, dist)| *dist <= 2 && *dist < d.chars().count())
-            .min_by_key(|(_, dist)| *dist)
-            .map(|(d, _)| format!(" Did you mean \"{d}\"?"))
-            .unwrap_or_default();
+        let near = near_category(level, drawn.iter().filter(|d| !seen.contains(&d.as_str())));
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
@@ -1038,13 +1058,7 @@ pub(super) fn check_values(
             let mut unknown = false;
             for level in seen.iter().filter(|l| !known.iter().any(|k| k == *l)) {
                 unknown = true;
-                let near = drawn.iter()
-                    .filter(|d| !seen.contains(&d.as_str()))
-                    .map(|d| (d, edit_distance(&level.to_lowercase(), &d.to_lowercase())))
-                    .filter(|(d, dist)| *dist <= 2 && *dist < d.chars().count())
-                    .min_by_key(|(_, dist)| *dist)
-                    .map(|(d, _)| format!(" Did you mean \"{d}\"?"))
-                    .unwrap_or_default();
+                let near = near_category(level, drawn.iter().filter(|d| !seen.contains(&d.as_str())));
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(

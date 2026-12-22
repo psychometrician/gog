@@ -1106,7 +1106,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 ```
 
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
-population from 0 to 200000000, with the values outside kept at the ends."*
+population from 0 to 2e8, with the values outside kept at the ends."*
 
 Now you can see differences among the 138 countries: the more people a country
 has, the darker its point. The smallest ones still look alike. The legend writes `≥` before the high limit when a value is above it,
@@ -1116,17 +1116,17 @@ countries have that color: China, India, Indonesia and the United States. Brazil
 with 190 million, is almost as dark. No population is below 0, so the legend
 writes 0 with no sign.
 
-A log scale on `color` also separates these countries, and it still shows that
-China is larger than Indonesia. The narrower limits keep the scale linear: from 0
+A log scale on `color` also gives the 138 countries different colors, and it still
+shows that China has more people than Indonesia. The narrower limits keep the scale linear: from 0
 to 200 million, equal differences in population are equal differences in color.
 
-`size` and `opacity` take `outside` too. A value above the limits is drawn at the
-size, or at the opacity, of the high limit. The default is `outside = "drop"`,
+`size` and `opacity` take `outside` too. A value outside the limits is drawn at the
+size, or at the opacity, of the nearer limit. The default is `outside = "drop"`,
 which leaves out the values outside the limits, so you never have to write it.
 
 gog refuses `outside` without `limits`, because then no value is outside. It also
-refuses `outside` on `x`, `y` and `z`, because a mark at the end of an axis shows a
-value that its row does not have:
+refuses `outside` on `x`, `y` and `z`, because a mark moved to the end of an axis
+shows a value that its row does not have:
 
 ```{r}
 #| error: true
@@ -1258,16 +1258,18 @@ data(six_weeks) + line + x(day, tick_count = 3) + y(orders) +
 By default these six weeks get a tick every Monday, six in all. Asked for three,
 the axis steps two weeks at a time, still on Mondays.
 
-A categorical axis has one tick per category, so the data sets the count and you
-do not. gog refuses a tick count there:
+By default, a categorical axis has one tick per category, so there is no target
+number to set. gog refuses a tick count there:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * mean + x(continent, tick_count = 3) + y(life)
 ```
 
-The message names two fixes: filter the table before plotting to change which
-categories appear, or use `order(continent)` to change their order.
+The message names three things you can do instead. To label only some of the
+categories, list their names as `ticks` ([Labeling some of the categories](#labeling-some-of-the-categories)).
+To change which categories appear, filter the table before plotting. To change
+their order, use `order(continent)`.
 
 A legend is not an axis, and it takes no tick count. `limits` reaches every
 channel that measures, because every one of them has a range of values; `tick_count`
@@ -1338,7 +1340,9 @@ data(gapminder_2007) + bar + x(country) + y(life)
 
 Every bar is still drawn, and a bar without a name keeps its place between two
 named ones. The message gives two ways to name every country: put `country` on
-the y axis in a taller plot, or draw fewer rows.
+the y axis in a taller plot, or draw fewer rows. You can also choose which countries
+are named, by listing them as `ticks`
+([Labeling some of the categories](#labeling-some-of-the-categories)).
 
 ## `ticks`: ticks where you choose {#ticks-ticks-where-you-choose}
 
@@ -1424,9 +1428,8 @@ data(gapminder_2007) + point + x(gdp, ticks = c(0, 50000), tick_count = 3) +
   y(life)
 ```
 
-gog refuses `ticks` on a categorical axis, as it refuses `tick_count`. On
-`color`, `size` and `opacity` it refuses `ticks` too, because they have no axis,
-so there are no ticks to place.
+`color`, `size` and `opacity` have no axis, so there are no ticks to place, and gog
+refuses `ticks` on them.
 
 On a flat axis, every tick you state is drawn, even when two labels are printed
 over each other, and gog prints a message. Here five ticks between 1K and 3K
@@ -1448,6 +1451,49 @@ ticks. In a cube, a label with no room is left out, and a message names it.
 and `percent`, `short` and `decimals`, in the next section, change how. To write
 a word at one value, such as a threshold, draw a `rule` and a `text` mark there
 ([A note is a layer](marks/text.qmd#a-note-is-a-layer)).
+
+### Labeling some of the categories {#labeling-some-of-the-categories}
+
+On a categorical axis, `ticks` takes the names of the categories to label. The
+`gm_all` table holds all twelve years of gapminder, one row for each of the 142
+countries in each year:
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+At its usual size, a heatmap of all the countries has no room for 142 names.
+Without `ticks`, gog labels one country in every three. China and Japan are among
+them, but Brazil, India, Norway and Rwanda are not. List the countries you want to
+label:
+
+```{r}
+data(gm_all) + zone + x(year) +
+  y(country, ticks = c("Brazil", "China", "India", "Japan", "Norway", "Rwanda")) +
+  color(life) + title("142 countries, six of them labeled")
+```
+
+*"Given all the gapminder years: zones, x is year, y is country with ticks at
+Brazil, China, India, Japan, Norway and Rwanda, color by life."*
+
+Every country still has its row, in the same order as without `ticks`. Only the
+labels are different. The lightest cell is in the row labeled Rwanda: its life
+expectancy in 1992 was 23.6 years, the lowest value in the table.
+
+A list of one name is accepted. gog refuses a name that is not on the axis. Here
+the message suggests `Asia` for `Asai`, and lists the five categories:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * mean + x(continent, ticks = c("Asai", "Europe")) + y(life)
+```
+
+With `free = TRUE`, each panel of a faceted plot has its own axis. A panel then
+labels only the listed categories that are on its axis.
+
+As with numbers, a flat axis draws every name you list. When two names overlap, gog
+still draws both and prints a message.
 
 ## `percent`, `short` and `decimals`: writing the numbers {#percent-short-and-decimals-writing-the-numbers}
 

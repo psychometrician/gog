@@ -5120,6 +5120,22 @@ end
     end
 end
 
+# On a categorical axis `ticks` names the categories to label (ruled 2026-12-22).
+# Every other category keeps its place, one name is enough, and a name the axis does
+# not hold is refused with the nearest one. The same block runs in all four bindings.
+@testset "`ticks` on a categorical axis names the categories to label" begin
+    three = data((g = ["Asia", "Europe", "Africa"], v = [1, 2, 3]))
+    drawn(names) = render_svg(three + bar + x(:g, ticks = names) + y(:v))
+    one = drawn(["Europe"])
+    @test occursin(">Europe<", one) && !occursin(">Asia<", one) && !occursin(">Africa<", one)
+    both = drawn(["Asia", "Africa"])
+    @test occursin(">Asia<", both) && occursin(">Africa<", both) && !occursin(">Europe<", both)
+    @test occursin("Did you mean \"Asia\"?", refusal_of(() -> drawn(["Asai"])))
+    @test occursin("is not a column of text", refusal_of(
+        () -> render_svg(three + bar + x(:g) + y(:v, ticks = ["low", "high"]))))
+    @test occursin("holds a missing name", refusal_of(() -> x(:g, ticks = ["Asia", nothing])))
+end
+
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
 # points and refused there. With only points it is still refused. The same block

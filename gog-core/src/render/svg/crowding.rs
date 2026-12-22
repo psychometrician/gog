@@ -253,7 +253,7 @@ pub(super) fn thinned_names(axis: char, field: &str, n: usize, too_wide: usize, 
             "gog: the {n} names of `{field}` on the {axis} axis {how}: they are {pitch:.digits$}px \
              apart, {need}. {which} {stride} is drawn ({kept} of {n}), with its tick; \
              the rest keep their places, unnamed. To name every one, {fix}, or draw fewer \
-             rows."
+             rows. To choose which ones are named, list them as `ticks`."
         ),
     }
 }
