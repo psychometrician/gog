@@ -93,8 +93,10 @@ pub fn synthesizes_measure(mark: &Mark, transforms: &[Transform]) -> bool {
 /// axis, and a name there can be a real input, a flow's weight, so they are not
 /// asked either.
 pub(super) fn synth_axis_names_a_column(
-    spec: &PlotSpec, layer: &Layer, df: &DataFrame, channel: &Channel, field: &str,
+    spec: &PlotSpec, data: &HashMap<String, DataFrame>, li: usize, df: &DataFrame,
+    channel: &Channel, field: &str,
 ) -> Option<String> {
+    let layer = &spec.layers[li];
     let ts = &layer.transforms;
     // A `surface` outside the cube and the globe is refused by `check_surface`,
     // toward the space it needs; read as flat here, it was told its `y` is a
@@ -233,7 +235,8 @@ pub(super) fn synth_axis_names_a_column(
         ),
         (_, Transform::Proportion) => format!(
             "For each slot's share of the total `{field}`, `{m} * sum * proportion` adds \
-             it up first."
+             it up first.{}",
+            lone_series_note(spec, data, li, &[Transform::Sum, Transform::Proportion])
         ),
         (_, Transform::Density) => match key {
             // The contour estimates over the plane, so it needs two numbers. With a
@@ -282,7 +285,8 @@ pub(super) fn synth_axis_names_a_column(
         },
         _ => format!(
             "To summarize `{field}` in each slot instead of counting rows, name a \
-             statistic that reads it, such as `{m} * mean`."
+             statistic that reads it, such as `{m} * mean`.{}",
+            lone_series_note(spec, data, li, &[Transform::Mean])
         ),
     };
     Some(format!(

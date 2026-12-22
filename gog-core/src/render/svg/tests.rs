@@ -16826,6 +16826,49 @@ fn a_path_whose_every_series_has_one_position_is_refused() {
     assert!(anyway.is_ok_and(|d| d.diagnostics.iter().any(Diagnostic::is_fatal)));
 }
 
+/// **A trial and the drawing agree on which strokes draw nothing** (2026-12-21). The
+/// check asks before an offer is made, reading each panel and frame from the table;
+/// the drawing asks as it draws them. Every stroke, statistic, split, facet and
+/// `play()` below that the check passes is drawn, and the two answers are the same.
+#[test]
+fn a_trial_and_the_drawing_agree_on_a_stroke_that_draws_nothing() {
+    use crate::legality::DiagnosticKind;
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    // `g` crosses every slot, `h` holds one slot to a value, `w` plays both.
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("k", s(&["a", "a", "a", "a", "b", "b", "b", "b"]))
+        .with_str("g", s(&["p", "p", "q", "q", "p", "p", "q", "q"]))
+        .with_str("h", s(&["m", "m", "n", "n", "o", "o", "r", "r"]))
+        .with_float("n", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+        .with_float("w", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0]))]);
+    let marks = [Mark::Line, Mark::Step, Mark::Area, Mark::Path, Mark::Ribbon];
+    let chains: [&[Transform]; 8] = [&[], &[Transform::Mean], &[Transform::Sum, Transform::Stack],
+        &[Transform::Count], &[Transform::Proportion], &[Transform::Range],
+        &[Transform::Cumulative], &[Transform::Mean, Transform::Cumulative]];
+    let (mut empty, mut drawn) = (0, 0);
+    for mark in &marks { for chain in chains { for x in ["k", "n"] { for y in [None, Some("v")] {
+    for split in [None, Some((Channel::Color, "g")), Some((Channel::Color, "h")),
+                  Some((Channel::Group, "h")), Some((Channel::Pattern, "k"))] {
+    for facet in [None, Some("g"), Some("h")] { for play in [None, Some("w"), Some("h"), Some("n")] {
+        let mut l = Layer::new(mark.clone());
+        for t in chain { l = l.transform(t.clone()); }
+        if let Some((ch, f)) = &split { l = l.encode(ch.clone(), *f); }
+        if let Some(f) = play { l = l.encode(Channel::Play, f); }
+        let mut spec = PlotSpec::new().data("t").x(x).layer(l);
+        if let Some(f) = y { spec = spec.y(f); }
+        if let Some(f) = facet { spec = spec.facet_col(f); }
+        if crate::legality::check(&spec, &t).iter().any(Diagnostic::is_fatal) { continue }
+        let said = crate::plot::render_with(&spec, &t, crate::plot::Strictness::Permissive)
+            .expect("drawn").diagnostics.iter()
+            .any(|d| d.kind == DiagnosticKind::Illegal && d.message.contains("at least two positions"));
+        let trial = crate::legality::draws_no_series(&crate::legality::resolve_scopes(&spec), &t);
+        assert_eq!(trial, said, "{mark:?} {chain:?} x({x}) {y:?} {split:?} facet {facet:?} play {play:?}");
+        if said { empty += 1 } else { drawn += 1 }
+    } } } } } } }
+    assert!(empty > 100 && drawn > 100, "{empty} draw nothing, {drawn} draw");
+}
+
 /// **A series of one among many is left out and named**, and the rest draw. One
 /// short series is a fact about the data, not a fault in the sentence, so it is
 /// said the way a dropped row with a missing value is said.

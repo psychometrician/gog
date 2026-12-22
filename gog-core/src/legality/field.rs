@@ -497,6 +497,11 @@ fn crowded_offer(
         let Some(l) = t.layers.get_mut(li) else { return false };
         l.mark = m.clone();
         l.transforms = if on_floor { vec![Transform::Density, Transform::Floor] } else { vec![Transform::Density] };
+        // A zone is offered `density(levels = 6)`, so that is what is tried (ruled
+        // 2026-12-21, from the 0.6.7 test round): its cells, without the levels,
+        // take no `color(<category>)` written for the whole plot, and its bands do.
+        l.density = (*m == Mark::Zone)
+            .then(|| crate::ir::DensitySpec { levels: Some(6), ..Default::default() });
         l.encodings.remove(&Channel::Color);
         if !on_floor {
             // The measure's height goes, from the layer and from the plot.

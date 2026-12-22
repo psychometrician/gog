@@ -454,17 +454,21 @@ pub(super) fn check_floor(
                 // `color(count)`, the column `bin` writes: the value the rows carry
                 // is refused on a zone the cells cut (ruled 2026-12-13, from the
                 // 0.6.6 test round, where "with a `color()`" left the reader to guess).
+                // `color(density)` beside it, and both for a filled region too (ruled
+                // 2026-12-21, from the 0.6.7 test round): a `color()` written for the
+                // whole plot reaches the zone, which has nowhere to put it.
                 Mark::Surface => (DiagnosticKind::Illegal,
                     "A sheet laid flat is a colored floor, which `zone` draws: \
-                     `zone * density * floor`, or `zone * bin * floor + color(count)`."
-                        .to_string()),
+                     `zone * density * floor + color(density)`, or \
+                     `zone * bin * floor + color(count)`.".to_string()),
                 Mark::Line | Mark::Step => (DiagnosticKind::Illegal, format!(
                     "A `{m}` reads a domain left to right, and a cube has none, on its floor \
                      as anywhere else in it. `path * floor` joins the rows in the order they \
                      come.")),
                 Mark::Area | Mark::Ribbon => (DiagnosticKind::Illegal,
-                    "A filled region on the floor is a `zone`: `zone * density * floor`, or \
-                     `zone * bin * floor`.".to_string()),
+                    "A filled region on the floor is a `zone`: \
+                     `zone * density * floor + color(density)`, or \
+                     `zone * bin * floor + color(count)`.".to_string()),
                 _ => (DiagnosticKind::Illegal, format!(
                     "{} `{m}` has no place on the cube's floor. Remove `* floor`.",
                     capital_article(m))),
@@ -559,6 +563,48 @@ pub(super) fn check_floor(
     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 }
 
+/// What an offered `bar` in the cube takes so that the groups of this layer do not
+/// stand inside one another: the `* dodge(along = "x")` to add to its chain, and the
+/// words that say what it does. Both empty where the bars draw without it, and `None`
+/// where they draw with neither, as a density's do, which takes no `dodge`.
+///
+/// **A split the layer carries stays in the offer** (ruled 2026-12-21, from the 0.6.7
+/// test round). Under `color(glider)`, `bar * bin * mean` stood the gliders' solids
+/// inside one another in each cell and was refused in its turn, wherever a message
+/// offered it. Side by side and not piled, since a pile of means adds averages up.
+pub(super) fn side_by_side_in_cells(
+    spec: &PlotSpec, data: &HashMap<String, DataFrame>, li: usize, chain: &[Transform],
+) -> Option<(&'static str, &'static str)> {
+    let mut bars = Layer { mark: Mark::Bar, ..spec.layers[li].clone() };
+    bars.transforms = chain.to_vec();
+    bars.encodings.retain(|ch, _| rule_for(&Mark::Bar, ch).obligation != Obligation::Cannot);
+    bars.style = Default::default();
+    // A summary needs its column, which the offer writes as `z(<column>)`, and a tally
+    // names none, so its offer leaves the reader's out and keeps `space()`.
+    let mut base = spec.clone();
+    if !crate::transform::has_reduction(chain) {
+        bars.encodings.remove(&Channel::Z);
+        base.z = None;
+        if !matches!(base.coord, CoordSpace::Space(_)) {
+            base.coord = CoordSpace::Space(crate::ir::SpaceView::default());
+        }
+    } else if spec.position_for(&bars, &Channel::Z).is_none() {
+        if let Some(column) = a_number_for(spec, data, &bars) {
+            bars.encodings.insert(Channel::Z, ChannelDef::field(column));
+        }
+    }
+    let draws = |l: Layer| {
+        let mut trial = base.clone();
+        trial.layers[li] = l;
+        trial_draws(&trial, data)
+    };
+    if draws(bars.clone()) {
+        return Some(("", ""));
+    }
+    draws(bars.transform(Transform::Dodge).dodge_along("x"))
+        .then_some((" * dodge(along = \"x\")", ", with the groups side by side"))
+}
+
 pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
     // Whether this plot has a third dimension at all — asked of `space_of`, the one
     // source the renderer's own `is_3d` reads, so the report and the picture cannot
@@ -633,7 +679,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     // 2026-11-29 a point reads the floor as a bar does (`cuts_both_positions`), so
     // the direction names the point's own summary, one dot per cell.
     if projects {
-        for layer in &spec.layers {
+        for (li, layer) in spec.layers.iter().enumerate() {
             let cuts = cuts_both_positions(&layer.mark, SpaceKind::Space);
             if !cuts && layer.mark != Mark::Point {
                 continue;
@@ -670,16 +716,25 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                 .is_some_and(|df| [Channel::X, Channel::Y].iter().any(|ch| {
                     spec.position_for(layer, ch).is_some_and(|d| df.float_col(&d.field).is_some())
                 }));
+            let mut chain = vec![Transform::Mean];
+            if numeric {
+                chain.insert(0, Transform::Bin);
+            }
+            let (dodge, beside) = match reducer {
+                "bar" => side_by_side_in_cells(spec, data, li, &chain).unwrap_or_default(),
+                _ => ("", ""),
+            };
+            let chain = format!("{reducer} * {}mean{dodge}", if numeric { "bin * " } else { "" });
             let summary = if numeric {
                 format!("To summarize a column within each cell of the floor instead, `bin` \
                          cuts the floor into cells and the six reductions (`sum`, `mean`, \
                          `median`, `max`, `min`, `quantile`) read them: \
-                         `{reducer} * bin * mean + x(<a>) + y(<b>) + z(<column>) + space()`.")
+                         `{chain} + x(<a>) + y(<b>) + z(<column>) + space()`{beside}.")
             } else {
                 format!("To summarize a column within each pair of categories instead, the \
                          six reductions (`sum`, `mean`, `median`, `max`, `min`, `quantile`) \
                          do read a floor: \
-                         `{reducer} * mean + x(<a>) + y(<b>) + z(<column>) + space()`.")
+                         `{chain} + x(<a>) + y(<b>) + z(<column>) + space()`{beside}.")
             };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
@@ -706,7 +761,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     // the reading `point * mean` has flat, and its pile stays refused as `stack`
     // above. A text still has no `z` to stand a summary on.
     if projects {
-        for layer in &spec.layers {
+        for (li, layer) in spec.layers.iter().enumerate() {
             let m = mark_name(&layer.mark);
             let z = spec.position_for(layer, &Channel::Z).map(|d| d.field.as_str());
             if let Some(o) = layer.transforms.iter()
@@ -837,9 +892,20 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                         | Transform::Sum | Transform::Mean | Transform::Median
                         | Transform::Max | Transform::Min | Transform::Quantile))
                 {
+                    let bars = side_by_side_in_cells(spec, data, li, std::slice::from_ref(t));
                     let t = transform_name(t);
                     let reads = crate::transform::has_reduction(&layer.transforms);
                     let column = if reads { " + z(<column>)" } else { "" };
+                    // A split bar that draws neither way is not offered; the dot is.
+                    let split = [Channel::Color, Channel::Group].iter()
+                        .any(|ch| layer.encodings.contains_key(ch));
+                    let bar = if bars.is_none() && split {
+                        String::new()
+                    } else {
+                        let (dodge, beside) = bars.unwrap_or_default();
+                        format!(", and `bar * {t}{dodge} + x(<a>) + y(<b>){column} + space()` \
+                                 as a bar{beside}")
+                    };
                     // No flat offer (ruled 2026-12-07): "drop `z()` and `space()`"
                     // left a `text * mean` whose measured column had no axis, and a
                     // `label` naming a column the mean replaces, so it was refused flat.
@@ -854,8 +920,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                              each cell of the floor and draws the answer along `z`, and of \
                              the marks the cube draws, `bar`, `point`, `box` and `interval` \
                              read the floor that way. `point * {t} + x(<a>) + y(<b>){column} + \
-                             space()` draws it as a dot in each cell, and `bar * {t} + \
-                             x(<a>) + y(<b>){column} + space()` as a bar."
+                             space()` draws it as a dot in each cell{bar}."
                         ),
                     });
                     continue;

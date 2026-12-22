@@ -4399,6 +4399,34 @@ render_svg(data(_drift) + point + zone * density(levels=6) * floor + x(col.g) + 
 ok("an offered sentence draws beside the rest of the sentence")
 
 
+# --- an offered sentence draws under the reader's own split ------------------
+# An offered sentence draws under the reader's own split (0.6.7's second test
+# round). A color written for the whole plot stays when an offer is followed, so a
+# `line` with one position to a series, a cube's bars inside one another and a
+# floor with nothing to read the color were offered and then refused; and a
+# `play()` took `line * count` away from a line it draws. The same block runs in
+# all four bindings.
+_slots = {"k": ["a"] * 4 + ["b"] * 4, "w": [1.0, 2.0] * 4, "v": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]}
+_pairs = {"g": [1.5, 1.6, 3.1, 3.2, 5.3, 5.4], "h": [1.1, 1.2, 4.1, 4.2, 9.1, 9.2],
+          "n": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], "s": ["m", "f"] * 3}
+assert "so use `point * mean + y(<column>)`, which draws each position on its own" in _refusal(
+    lambda: render_svg(data(_slots) + color(col.k) + x(col.k) + path * mean))
+render_svg(data(_slots) + color(col.k) + x(col.k) + point * mean + y(col.v))
+assert "write `line * count`" in _refusal(
+    lambda: render_svg(data(_slots) + line * mean + x(col.k) + play(col.w)))
+render_svg(data(_slots) + line * count + x(col.k) + play(col.w))
+assert '`bar * bin * mean * dodge(along = "x") + x(<a>) + y(<b>) + z(<column>) + space()`' in _refusal(
+    lambda: render_svg(data(_pairs) + color(col.s) + bar * straight + x(col.g) + y(col.h) + z(col.n)))
+render_svg(data(_pairs) + color(col.s) + bar * bin * mean * dodge(along="x") + x(col.g) + y(col.h) + z(col.n) + space())
+assert "`zone * density * floor + color(density)`" in _refusal(
+    lambda: render_svg(data(_pairs) + color(col.s) + point + surface * floor + x(col.g) + y(col.h) + z(col.n)))
+render_svg(data(_pairs) + color(col.s) + point + zone * density * floor + color(col.density)
+           + x(col.g) + y(col.h) + z(col.n))
+assert "`box + x(<category>) + y(<measure>)`" in _refusal(
+    lambda: render_svg(data(_slots) + box * count + x(col.k) + y(col.v)))
+ok("an offered sentence draws under the reader's own split")
+
+
 # --- a flow stage named twice ------------------------------------------------
 # Stages are placed by their column's name, so a second `class` fell on the
 # first, with no message. The same block runs in all four bindings.
@@ -6133,8 +6161,14 @@ def _feature(p):
     except GogError as refusal:
         return str(refusal)
     raise AssertionError("drew")
-assert "use a mark that maps it: `line`, `area`, `bar`" in _feature(_ft + text + x(col.v) + y(col.w) + label(col.g)
-                                                             + pattern(col.g))
+# Two rows to a group, since a line split into series of one draws nothing and is
+# not named (ruled 2026-12-21).
+_twice_each = data({"g": ["a", "a", "b", "b", "c", "c"], "v": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+                    "w": [3.0, 5.0, 4.0, 6.0, 2.0, 1.0]}, name="t")
+assert "use a mark that maps it: `line`, `area`, `bar`" in _feature(
+    _twice_each + text + x(col.v) + y(col.w) + label(col.g) + pattern(col.g))
+assert "use a mark that maps it: `bar`" in _feature(
+    _ft + text + x(col.v) + y(col.w) + label(col.g) + pattern(col.g))
 assert "use a mark that has one: `point`, `line`" in _feature(_ft + area + x(col.v) + y(col.w) + style(size=3))
 # A bar takes a width only as a spike, so a solid one is told that rather than
 # offered other marks (ruled 2026-12-12).

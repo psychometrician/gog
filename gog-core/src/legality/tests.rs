@@ -4753,8 +4753,14 @@ fn a_missing_feature_is_refused_toward_the_marks_that_have_it() {
     // one position and a zone a slot or a pair, so none of them draws `x(gdp) +
     // y(life)` as it stands (a scatter; a grid's numbers would give the zone cells).
     assert!(d.iter().any(|x| x.message.contains("cannot be bound to `text`")
-        && x.message.contains("use a mark that maps it: `line`, `area`, `bar`, `step`, \
-        `box` or `path`.")), "{:?}", msgs(&d));
+        && x.message.contains("use a mark that maps it: `bar` or `box`.")), "{:?}", msgs(&d));
+    // That table holds one row to a continent, where a stroke split by it draws
+    // nothing (2026-12-21). With two, the strokes are named too.
+    let d = check(&base().layer(Layer::new(Mark::Text).encode(Channel::Label, "continent")
+        .encode(Channel::Pattern, "continent")), &two_per_continent());
+    assert!(d.iter().any(|x| x.message.contains("cannot be bound to `text`")
+        && ["`line`", "`area`", "`step`", "`path`"].iter().all(|m| x.message.contains(m))),
+        "{:?}", msgs(&d));
     let mut sized = Layer::new(Mark::Area);
     sized.style.size = Some(3.0);
     let d = check(&PlotSpec::new().data("t").x("gdp").y("life").layer(sized), &data());
@@ -7084,7 +7090,8 @@ fn one_pile_can_be_horizontal() {
 /// draw nothing, and `bar * bin * mean + x(continent)` to drop `mean`, leaving a
 /// `bin` that cuts no category. A sweep of 672 sentences found 82 such
 /// suggestions. Each is now checked alone in the plot first, as the
-/// missing-position hint is, and a split series mark is not offered the count.
+/// missing-position hint is, and a series mark is offered the count only when some
+/// series holds two slots.
 #[test]
 fn a_statistic_short_of_its_column_offers_only_a_count_that_draws() {
     let d = data();
@@ -8992,7 +8999,9 @@ fn dodge_needs_a_width_bearing_mark_and_refuses_the_rest_with_direction() {
     let d = check(&split(Mark::Area, "gdp"), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("accumulating* (`stack`)")), "{:?}", msgs(&d));
-    let d = check(&split(Mark::Line, "gdp"), &data());
+    // Two rows to a continent, so each band has a width: with one, the bands draw
+    // nothing and are not offered (2026-12-21).
+    let d = check(&split(Mark::Line, "gdp"), &two_per_continent());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("cross rather than cover each other")
         && x.message.contains("`area * stack`")
@@ -9206,7 +9215,7 @@ fn stack_needs_an_accumulating_mark_and_refuses_the_rest_with_direction() {
 
     // A path joins its rows in table order, so it has no position to pile at; the
     // refusal sends it to the band and to the line that edges it.
-    let d = check(&split(Mark::Path, "gdp", &[]), &data());
+    let d = check(&split(Mark::Path, "gdp", &[]), &two_per_continent());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
             && x.message.contains("area * stack") && x.message.contains("line * stack")),
         "path * stack should be refused toward area * stack and line * stack: {:?}", msgs(&d));
@@ -9864,15 +9873,17 @@ fn a_bare_span_mark_suggests_only_sentences_the_engine_accepts() {
         .with_float("lo",    vec![1.0, 2.0, 3.0, 4.0])
         .with_float("hi",    vec![4.0, 5.0, 6.0, 7.0]));
     let msgs = |d: &[Diagnostic]| d.iter().map(|x| x.message.clone()).collect::<Vec<_>>();
-    for (m, x) in [(Mark::Interval, "group"), (Mark::Ribbon, "t")] {
+    // The offers write placeholders (2026-12-21): `x(group)` read as a column the
+    // reader's table does not have.
+    for (m, x, slot) in [(Mark::Interval, "group", "<category>"), (Mark::Ribbon, "t", "<a>")] {
         let name = mark_name(&m);
         let bare = PlotSpec::new().data("t").x(x).y("value").layer(Layer::new(m.clone()));
         let d = check(&bare, &data);
         let refusal = d.iter().find(|x| x.message.contains("nothing here produces"))
             .map(|x| x.message.clone())
             .unwrap_or_else(|| panic!("a bare `{name}` should be refused: {:?}", msgs(&d)));
-        let range = format!("`{name} * range + x({x}) + y(value)`");
-        let bounds = format!("`{name} * bounds(lo, hi) + x({x})`");
+        let range = format!("`{name} * range + x({slot}) + y(<measure>)`");
+        let bounds = format!("`{name} * bounds(<low>, <high>) + x({slot})`");
         assert!(refusal.contains(&range) && refusal.contains(&bounds),
             "the refusal should offer {range} and {bounds}: {refusal}");
 
@@ -10618,21 +10629,22 @@ fn an_offer_does_not_carry_a_mistake_another_refusal_names() {
         }
     };
     for (spec, offer, drawn) in [
-        (reduced(Mark::Zone, &[Transform::Mean], false), "`zone * count + x(<a>) + y(<b>)`",
+        (reduced(Mark::Zone, &[Transform::Mean], false),
+            "without `color(region)`: `zone * count + x(<a>) + y(<b>)`",
             PlotSpec::new().data("t").x("continent").y("region")
                 .layer(Layer::new(Mark::Zone).transform(Transform::Count))),
         (reduced(Mark::Point, &[Transform::Mean], true),
-            "`point * count + x(<a>) + y(<b>) + space()`",
+            "without `z(region)`: `point * count + x(<a>) + y(<b>) + space()`",
             PlotSpec::new().data("t").x("continent").y("region").coord(cube())
                 .layer(Layer::new(Mark::Point).transform(Transform::Count))),
         (PlotSpec::new().data("t").x("gdp").y("life").z("region").coord(cube())
             .layer(Layer::new(Mark::Surface).transform(Transform::Bin).transform(Transform::Sum)),
-            "`surface * bin + x(<a>) + y(<b>) + space()`",
+            "without `z(region)`: `surface * bin + x(<a>) + y(<b>) + space()`",
             PlotSpec::new().data("t").x("gdp").y("life").coord(cube())
                 .layer(Layer::new(Mark::Surface).transform(Transform::Bin))),
     ] {
         let m = said(&spec);
-        assert!(m.iter().any(|x| x.contains(&format!("count the rows in each cell instead: {offer}"))),
+        assert!(m.iter().any(|x| x.contains(&format!("count the rows in each cell instead, {offer}"))),
             "{offer}: {m:?}");
         assert!(draws(&drawn), "{offer}: {:?}", said(&drawn));
     }
@@ -16225,7 +16237,8 @@ fn a_floor_layer_with_a_height_or_a_standing_mark_is_refused() {
     // A mark that cannot lie flat names the four that can, and where to go.
     for (mark, direction) in [
         (Mark::Bar, "`bar`"),
-        (Mark::Surface, "`zone * density * floor`"),
+        (Mark::Surface, "`zone * density * floor + color(density)`"),
+        (Mark::Area, "`zone * bin * floor + color(count)`"),
         (Mark::Line, "`path * floor`"),
     ] {
         let r = check(&on_floor(Layer::new(mark.clone()), cube()), &d);
@@ -17165,4 +17178,248 @@ fn a_box_is_named_once_beside_a_point_with_no_height() {
     let all = msgs(&check(&spec, &data())).join(" ");
     assert!(all.contains("`box * count` draws counts on `z`"), "{all}");
     assert!(!all.contains("box * count * box"), "{all}");
+}
+
+/// **A `line` is offered only where a series of it holds two positions** (ruled
+/// 2026-12-21, from the 0.6.7 test round). The drawing refuses a stroke whose every
+/// series holds one, after the check has passed it, so `path * mean + x(continent) +
+/// color(continent)` was offered a `line * mean` that drew nothing. Each offer below
+/// is put where the reader's layer stood, and draws.
+#[test]
+fn a_path_statistic_is_not_offered_a_line_that_joins_nothing() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let d = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("k", s(&["a", "a", "a", "a", "b", "b", "b", "b"]))
+        .with_str("g", s(&["p", "p", "q", "q", "p", "p", "q", "q"]))
+        .with_float("w", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]))]);
+    let plot = |y: bool| {
+        let p = PlotSpec::new().data("t").x("k");
+        if y { p.y("v") } else { p }
+    };
+    let said = |spec: &PlotSpec, needle: &str| {
+        let m = check(spec, &d);
+        assert!(m.iter().any(|x| x.is_fatal() && x.message.contains(needle)),
+            "expected `{needle}`: {:?}", msgs(&m));
+    };
+    let draws = |spec: &PlotSpec| {
+        let m = check(spec, &d);
+        assert!(!m.iter().any(Diagnostic::is_fatal) && !draws_no_series(&resolve_scopes(spec), &d),
+            "expected to draw: {:?}", msgs(&m));
+    };
+    let mean = |m: Mark| Layer::new(m).transform(Transform::Mean);
+    // The split written for the whole plot and after the mark, with and without `y`.
+    let mut whole = plot(false).layer(mean(Mark::Path));
+    whole.channels.insert(Channel::Color, ChannelDef::field("k"));
+    said(&whole, "Split by `color(k)`, each `line` would then hold one position and draw nothing, \
+                  so use `point * mean + y(<column>)`");
+    said(&plot(true).layer(mean(Mark::Path).encode(Channel::Color, "k")), "so use `point * mean`,");
+    draws(&plot(true).layer(mean(Mark::Point).encode(Channel::Color, "k")));
+    // A point beside it keeps the plot from being empty, and the line is still one
+    // that joins nothing.
+    said(&plot(true).layer(Layer::new(Mark::Point))
+        .layer(mean(Mark::Path).encode(Channel::Color, "k")), "so use `point * mean`,");
+    // A pair of ends is drawn alone by an `interval`.
+    said(&plot(true).layer(Layer::new(Mark::Path).transform(Transform::Range)
+        .encode(Channel::Color, "k")), "so use `interval * range`,");
+    draws(&plot(true).layer(Layer::new(Mark::Interval).transform(Transform::Range)
+        .encode(Channel::Color, "k")));
+    // A point takes no `pattern`, so there the split is what goes.
+    said(&plot(true).layer(mean(Mark::Path).encode(Channel::Pattern, "k")),
+        "so use `line * mean` and leave out `pattern(k)`.");
+    draws(&plot(true).layer(mean(Mark::Line)));
+    // A split whose series cross both slots leaves the line as it was offered.
+    said(&plot(true).layer(mean(Mark::Path).encode(Channel::Color, "g")),
+        "Use `line * mean`, which sorts by `x`");
+    draws(&plot(true).layer(mean(Mark::Line).encode(Channel::Color, "g")));
+}
+
+/// **A `play()` or a facet takes the count away only where the count draws
+/// nothing** (ruled 2026-12-21, from the 0.6.7 test round). Any split did, so
+/// `line * mean + x(continent) + play(year)` lost `line * count`, which draws a line
+/// in every frame.
+#[test]
+fn a_played_or_faceted_line_is_offered_the_count_where_it_draws() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    // Each `w` and each `g` holds both slots of `k`; each `m` holds one.
+    let d = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("k", s(&["a", "a", "a", "a", "b", "b", "b", "b"]))
+        .with_str("g", s(&["p", "p", "q", "q", "p", "p", "q", "q"]))
+        .with_float("w", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("m", vec![1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0]))]);
+    let said = |spec: &PlotSpec| msgs(&check(spec, &d)).join(" / ");
+    for mark in [Mark::Line, Mark::Step, Mark::Area] {
+        let name = mark_name(&mark);
+        let layer = || Layer::new(mark.clone()).transform(Transform::Mean);
+        let count = format!("write `{name} * count`.");
+        let on = |l: Layer| PlotSpec::new().data("t").x("k").layer(l);
+        assert!(said(&on(layer())).contains(&count), "{name}");
+        assert!(said(&on(layer().encode(Channel::Play, "w"))).contains(&count), "{name}, played");
+        assert!(said(&on(layer().encode(Channel::Color, "g"))).contains(&count), "{name}, split");
+        assert!(said(&on(layer()).facet_col("g")).contains(&count), "{name}, faceted");
+        // One slot to a frame: the count draws nothing, and the message says why.
+        let m = said(&on(layer().encode(Channel::Play, "m")));
+        assert!(!m.contains("count the rows") && m.contains(&format!(
+            "Split by `play(m)`, each `{name}` would then hold one position")), "{name}: {m}");
+    }
+}
+
+/// **A fit in the cube is offered a summary that draws under the reader's split**
+/// (ruled 2026-12-21, from the 0.6.7 test round). `bar * bin * mean` beside a
+/// whole-plot `color()` stands the groups' bars inside one another in each cell and
+/// is refused, so the bars are offered side by side.
+#[test]
+fn a_cube_fit_under_a_split_is_offered_bars_that_draw() {
+    let d = grouped_scatter();
+    let cube = |l: Layer, split: Option<&str>| {
+        let mut p = PlotSpec::new().data("t").x("x").y("y").z("h")
+            .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+            .layer(Layer::new(Mark::Point)).layer(l);
+        if let Some(c) = split {
+            p.channels.insert(Channel::Color, ChannelDef::field(c));
+        }
+        p
+    };
+    let fit = |m: Mark| Layer::new(m).transform(Transform::Straight);
+    let bars = || Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Mean);
+    let said = |spec: &PlotSpec| msgs(&check(spec, &d)).join(" / ");
+    // No split, and a measured color, which splits nothing: the bars as they were.
+    for split in [None, Some("h")] {
+        assert!(said(&cube(fit(Mark::Bar), split)).contains("read them: `bar * bin * mean + x(<a>)"));
+        assert!(!check(&cube(bars(), split), &d).iter().any(Diagnostic::is_fatal));
+    }
+    let m = said(&cube(fit(Mark::Bar), Some("g")));
+    assert!(m.contains("read them: `bar * bin * mean * dodge(along = \"x\") + x(<a>)")
+        && m.contains("space()`, with the groups side by side."), "{m}");
+    assert!(check(&cube(bars(), Some("g")), &d).iter().any(Diagnostic::is_fatal));
+    let offered = check(&cube(bars().transform(Transform::Dodge).dodge_along("x"), Some("g")), &d);
+    assert!(!offered.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&offered));
+    // The two messages that send a bar on numbers to `bin` keep the split as well.
+    let numbers = |t: Transform, split: Option<&str>| {
+        let mut p = PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Space(crate::ir::SpaceView::default()));
+        if t == Transform::Mean { p = p.z("h"); }
+        if let Some(c) = split { p.channels.insert(Channel::Color, ChannelDef::field(c)); }
+        said(&p.layer(Layer::new(Mark::Bar).transform(t)))
+    };
+    for (t, plain, split) in [
+        (Transform::Mean, "`bar * bin * mean + x(<a>)", "`bar * bin * mean * dodge(along = \"x\") + x(<a>)"),
+        (Transform::Count, "`bar * bin` counts", "`bar * bin * dodge(along = \"x\")` counts"),
+    ] {
+        let m = numbers(t.clone(), None);
+        assert!(m.contains(plain) && !m.contains("side by side"), "{m}");
+        let m = numbers(t, Some("g"));
+        assert!(m.contains(split) && m.contains(", with the groups side by side."), "{m}");
+    }
+    let mut counted = PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+        .layer(Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Dodge).dodge_along("x"));
+    counted.channels.insert(Channel::Color, ChannelDef::field("g"));
+    assert!(!check(&counted, &d).iter().any(Diagnostic::is_fatal), "{:?}", msgs(&check(&counted, &d)));
+    // A point draws a group's dot in its cell, beside or over another's.
+    let m = said(&cube(fit(Mark::Point), Some("g")));
+    assert!(m.contains("read them: `point * bin * mean + x(<a>)"), "{m}");
+}
+
+/// A scatter of forty rows in two groups, every `x` and `y` its own.
+fn grouped_scatter() -> HashMap<String, DataFrame> {
+    let n = 40;
+    HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", (0..n).map(|i| ((i * 37) % 101) as f64 + 0.5).collect())
+        .with_float("y", (0..n).map(|i| ((i * 53) % 97) as f64 + 0.25).collect())
+        .with_float("h", (0..n).map(|i| ((i * 29) % 89) as f64 + 1.0).collect())
+        .with_str("g", (0..n).map(|i| if i % 2 == 0 { "p" } else { "q" }.to_string()).collect()))])
+}
+
+/// **A floor offered beside a whole-plot `color()` is one that draws** (ruled
+/// 2026-12-21, from the 0.6.7 test round). A colored floor paints its own
+/// measurement, so a category written for the plot has nowhere to go on it: the
+/// floor's message names `color(density)`, and the contour's offer is tried with the
+/// levels it is written with.
+#[test]
+fn a_floor_offer_draws_beside_a_whole_plot_color() {
+    let d = grouped_scatter();
+    let cube = |l: Layer| {
+        let mut p = PlotSpec::new().data("t").x("x").y("y").z("h")
+            .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+            .layer(Layer::new(Mark::Point)).layer(l);
+        p.channels.insert(Channel::Color, ChannelDef::field("g"));
+        p
+    };
+    let sheet = cube(Layer::new(Mark::Surface).transform(Transform::Contour).transform(Transform::Floor));
+    let m = msgs(&check(&sheet, &d)).join(" / ");
+    assert!(m.contains("`zone * density(levels = 6) * floor` estimates a field"), "{m}");
+    assert!(m.contains("`zone * density * floor + color(density)`, or `zone * bin * floor + color(count)`"), "{m}");
+    let zone = |t: Transform| Layer::new(Mark::Zone).transform(t).transform(Transform::Floor);
+    let mut bands = zone(Transform::Density);
+    bands.density = Some(crate::ir::DensitySpec { levels: Some(6), ..Default::default() });
+    for offered in [bands, zone(Transform::Density).encode(Channel::Color, "density"),
+                    zone(Transform::Bin).encode(Channel::Color, "count")] {
+        let r = check(&cube(offered), &d);
+        assert!(!r.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&r));
+    }
+}
+
+/// **The share offered in place of a density over categories draws with the
+/// reader's other bindings** (ruled 2026-12-21). `bar * proportion` was offered to a
+/// `text` with its `label` and to a `point` with its `shape`, which a bar has no
+/// feature for, so the offer was refused.
+#[test]
+fn a_density_over_categories_is_offered_a_share_that_draws() {
+    let d = data();
+    let plot = |m: Mark, t: Transform, extra: &[(Channel, &str)]| {
+        let l = extra.iter().fold(Layer::new(m).transform(t), |l, (ch, f)| l.encode(ch.clone(), *f));
+        PlotSpec::new().data("t").x("region").layer(l)
+    };
+    let said = |m: Mark, extra: &[(Channel, &str)]| msgs(&check(&plot(m, Transform::Density, extra), &d)).join(" / ");
+    let draws = |m: Mark, extra: &[(Channel, &str)]| {
+        let r = check(&plot(m, Transform::Proportion, extra), &d);
+        assert!(!r.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&r));
+    };
+    assert!(said(Mark::Line, &[]).contains("that is `bar * proportion`."));
+    draws(Mark::Bar, &[]);
+    assert!(said(Mark::Text, &[(Channel::Label, "region")])
+        .contains("that is `text * proportion`, with `label(proportion)` to print each share."));
+    draws(Mark::Text, &[(Channel::Label, "proportion")]);
+    assert!(said(Mark::Point, &[(Channel::Shape, "region")]).contains("that is `point * proportion`."));
+    draws(Mark::Point, &[(Channel::Shape, "region")]);
+}
+
+/// **A chain offered on the reader's own `line` says when it would draw nothing**
+/// (ruled 2026-12-21, found by the offer sweep once it wrote a color for the whole
+/// plot). `line * count + x(k) + y(v)` is told to use `line * mean`, a category under
+/// `bin` to use `line * count`, and a share of a total `line * sum * proportion`;
+/// split by the slot's own column, each series of those holds one position. And a
+/// `text` counted in the cube is offered a bar with its groups side by side.
+#[test]
+fn a_chain_offered_on_the_readers_line_says_when_it_joins_nothing() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let d = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("k", s(&["a", "a", "a", "a", "b", "b", "b", "b"]))
+        .with_str("g", s(&["p", "p", "q", "q", "p", "p", "q", "q"]))
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]))]);
+    let said = |t: Transform, y: bool, split: &str| {
+        let mut p = PlotSpec::new().data("t").x("k").layer(Layer::new(Mark::Line).transform(t));
+        if y { p = p.y("v"); }
+        p.channels.insert(Channel::Color, ChannelDef::field(split));
+        msgs(&check(&p, &d)).join(" / ")
+    };
+    for (t, y, offer, instead) in [
+        (Transform::Count, true, "such as `line * mean`.", "use `point * mean`,"),
+        (Transform::Proportion, true, "`line * sum * proportion` adds it up first.", "use `point * sum * proportion`,"),
+        (Transform::Bin, false, "that does it: `line * count`.", "use `point * count`,"),
+    ] {
+        let m = said(t.clone(), y, "k");
+        assert!(m.contains(offer) && m.contains("Split by `color(k)`, each `line` would then hold one position")
+            && m.contains(instead), "{t:?}: {m}");
+        // A split that crosses the slots leaves the offer as it was.
+        let m = said(t.clone(), y, "g");
+        assert!(m.contains(offer) && !m.contains("Split by"), "{t:?}: {m}");
+    }
+    let d = grouped_scatter();
+    let mut text = PlotSpec::new().data("t").x("x").y("y").z("h")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+        .layer(Layer::new(Mark::Text).transform(Transform::Bin).encode(Channel::Label, "g"));
+    assert!(msgs(&check(&text, &d)).join(" ").contains("`bar * bin + x(<a>) + y(<b>) + space()` as a bar."));
+    text.channels.insert(Channel::Color, ChannelDef::field("g"));
+    assert!(msgs(&check(&text, &d)).join(" ").contains(
+        "`bar * bin * dodge(along = \"x\") + x(<a>) + y(<b>) + space()` as a bar, with the groups side by side."));
 }

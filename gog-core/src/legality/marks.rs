@@ -182,12 +182,17 @@ pub(super) fn check_span_needs_range(out: &mut Vec<Diagnostic>, spec: &PlotSpec,
     if !mark_draws_in_space(&layer.mark, space_of(spec)) {
         return;
     }
+    // The columns are placeholders, written as every other offer writes them: a bare
+    // `x(group)` names a column the reader's table does not have (ruled 2026-12-21,
+    // from the 0.6.7 test round, where `box + x(group) + y(value)` was drawn as
+    // written and refused twice for its spelling).
+    //
     // Each suggestion is a whole sentence the engine accepts. Both `bounds` forms
     // once left out `x()`, so the fix the message offered was refused in turn for
     // the missing position: `bounds` names the low and the high, not where they sit.
     let example = match layer.mark {
-        Mark::Interval => "`interval * range + x(group) + y(value)` draws the min–max range per group, or `interval * bounds(lo, hi) + x(group)` a pre-computed one",
-        Mark::Ribbon => "`ribbon * range + x(t) + y(value)` draws a band between the min and max at each x, or `ribbon * bounds(lo, hi) + x(t)` a pre-computed one",
+        Mark::Interval => "`interval * range + x(<category>) + y(<measure>)` draws the min–max range per group, or `interval * bounds(<low>, <high>) + x(<category>)` a pre-computed one",
+        Mark::Ribbon => "`ribbon * range + x(<a>) + y(<measure>)` draws a band between the min and max at each x, or `ribbon * bounds(<low>, <high>) + x(<a>)` a pre-computed one",
         _ => return,
     };
     // `range`/`confidence` compute the extents; `bounds` supplies pre-computed ones.
@@ -824,7 +829,7 @@ pub(super) fn check_box(out: &mut Vec<Diagnostic>, layer: &Layer) {
             message: format!(
                 "gog: `box` already summarizes each group into a box — quartiles, median, \
                  whiskers — so the only transform it takes is `dodge`, but `{}` {} added. Drop \
-                 {}: `box + x(group) + y(value)` draws the box-and-whisker on its own.",
+                 {}: `box + x(<category>) + y(<measure>)` draws the box-and-whisker on its own.",
                 extra.join("`, `"),
                 if extra.len() > 1 { "were" } else { "was" },
                 if extra.len() > 1 { "them" } else { "it" },

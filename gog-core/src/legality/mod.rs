@@ -70,6 +70,7 @@ mod order;
 mod facets;
 mod scales;
 mod palette;
+mod series;
 
 pub use self::rules::*;
 pub(crate) use self::words::*;
@@ -100,6 +101,7 @@ pub(crate) use self::facets::splits_its_domain;
 pub(crate) use self::scales::legend_name;
 pub use self::scales::*;
 pub(crate) use self::palette::*;
+pub(crate) use self::series::*;
 
 // ---------------------------------------------------------------------------
 // Diagnostics
@@ -220,60 +222,6 @@ thread_local! {
     static CANNOT_CARRY: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// **Would this suggested sentence draw?** The one way a refusal offers a sentence
-/// it has not written (the count hint, a ribbon's edge line, an interval's center,
-/// a pile's summary, a surface's cells): it is checked first, alone in the plot,
-/// and offered only when nothing fatal comes back, since a suggestion the engine
-/// refuses sends the reader from one refusal to the next.
-///
-/// **Two deep at most** (2026-10-14). A suggestion is checked by the same rules that
-/// made it, so a rule whose suggestion meets the same rule recursed without end:
-/// `bar * count + x(continent) + space()` offered `bar * count * count`, whose check
-/// offered three, until the engine's stack overflowed. That rule is fixed where it
-/// stood; this keeps the next one from crashing. A suggestion three trials deep is
-/// not offered, which costs a hint and never a plot.
-/// The channel splits that leave every series of a layer one position along
-/// `domain`, as the sentence writes them (`` `color(continent)` ``), or `None`.
-///
-/// Read from the table's rows: two rows of one series at the same value of the
-/// domain are one position once a summary has reduced them. A measured color
-/// splits nothing (it is a ramp along the stroke), so it is not counted.
-fn one_position_per_series(
-    spec: &PlotSpec,
-    layer: &Layer,
-    df: Option<&DataFrame>,
-    domain: &Channel,
-) -> Option<String> {
-    let df = df?;
-    let x = &spec.position_for(layer, domain)?.field;
-    let xs: Vec<String> = match df.str_col(x) {
-        Some(c) => c.clone(),
-        None => df.float_col(x)?.iter().map(|v| v.to_bits().to_string()).collect(),
-    };
-    let mut written = Vec::new();
-    let mut cols = Vec::new();
-    for ch in [Channel::Color, Channel::Group, Channel::Pattern] {
-        let Some(d) = layer.encodings.get(&ch).or(spec.channels.get(&ch)) else { continue };
-        let Some(col) = df.str_col(&d.field) else { continue };
-        written.push(format!("`{}({})`", channel_name(&ch), d.field));
-        cols.push(col);
-    }
-    if cols.is_empty() || xs.is_empty() {
-        return None;
-    }
-    let mut first: HashMap<String, &str> = HashMap::new();
-    for (i, xv) in xs.iter().enumerate() {
-        let key = cols.iter().map(|c| c.get(i).map_or("", String::as_str))
-            .collect::<Vec<_>>().join("\u{1f}");
-        match first.get(&key) {
-            Some(seen) if *seen != xv.as_str() => return None,
-            Some(_) => {}
-            None => { first.insert(key, xv.as_str()); }
-        }
-    }
-    Some(and_list(&written))
-}
-
 /// The marks that map `channel` and would draw this layer's rows in its place: each
 /// candidate is put in the layer's place, with the layer's own table, transforms and
 /// the bindings it can take at all, and offered only when a trial `check()` of it
@@ -303,6 +251,24 @@ pub(super) fn marks_that_draw_instead(
         .collect()
 }
 
+/// **Would this suggested sentence draw?** The one way a refusal offers a sentence
+/// it has not written (the count hint, a ribbon's edge line, an interval's center,
+/// a pile's summary, a surface's cells): it is checked first, alone in the plot,
+/// and offered only when nothing fatal comes back, since a suggestion the engine
+/// refuses sends the reader from one refusal to the next.
+///
+/// **Two deep at most** (2026-10-14). A suggestion is checked by the same rules that
+/// made it, so a rule whose suggestion meets the same rule recursed without end:
+/// `bar * count + x(continent) + space()` offered `bar * count * count`, whose check
+/// offered three, until the engine's stack overflowed. That rule is fixed where it
+/// stood; this keeps the next one from crashing. A suggestion three trials deep is
+/// not offered, which costs a hint and never a plot.
+///
+/// **And judged by the drawing's own refusal** (ruled 2026-12-21, from the 0.6.7
+/// test round). A `line` whose every series holds one position is refused by the
+/// drawing, after this check has passed it, so a trial counts the series too
+/// ([`draws_no_series`]).
+///
 /// **An offer is judged on what it draws, without the reader's `card()`,
 /// `brush()` and `play()` labels** (ruled 2026-12-20, widening the same day's
 /// card-only rule after the 0.6.7 test round). A trial is the reader's whole
@@ -330,7 +296,10 @@ pub(super) fn trial_draws(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -
         return false;
     }
     TRIAL_DEPTH.with(|d| d.set(depth + 1));
-    let refused = |spec: &PlotSpec| check_inner(spec, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal);
+    let refused = |spec: &PlotSpec| {
+        check_inner(spec, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal)
+            || draws_no_series(&resolve_scopes(spec), data)
+    };
     let mut draws = !refused(&as_written(trial));
     if !draws {
         let bare = READER.with(|r| r.borrow().as_ref().and_then(|reader| without_interaction(trial, reader)));
@@ -468,21 +437,35 @@ pub(super) fn layer_frame<'a>(
     transforms: &[Transform],
     group_fields: &[&str],
 ) -> (DataFrame, &'a str, &'a str) {
+    let (key_field, out_field) = layer_axes(spec, data, layer, df);
+    (apply_to(df, layer, transforms, key_field, out_field, group_fields), key_field, out_field)
+}
+
+/// The columns a layer's transforms group by and measure into, in that order, as
+/// the renderer reads them; an empty name for a position nothing binds.
+pub(super) fn layer_axes<'a>(
+    spec: &'a PlotSpec, data: &HashMap<String, DataFrame>, layer: &'a Layer, df: &DataFrame,
+) -> (&'a str, &'a str) {
     let field = |c: Channel| spec.position_for(layer, &c).map(|e| e.field.as_str()).unwrap_or("");
     let (x_field, y_field) = (field(Channel::X), field(Channel::Y));
-    let horizontal = plot_orient(spec, data) == Orient::Horizontal;
-    let (key_field, out_field) = match horizontal && orients(spec, layer, df) {
+    match plot_orient(spec, data) == Orient::Horizontal && orients(spec, layer, df) {
         false => (x_field, y_field),
         true => (y_field, x_field),
-    };
-    let frame = crate::transform::apply(
+    }
+}
+
+/// `transforms` applied to these rows, with the layer's own settings for each.
+pub(super) fn apply_to(
+    df: &DataFrame, layer: &Layer, transforms: &[Transform],
+    key_field: &str, out_field: &str, group_fields: &[&str],
+) -> DataFrame {
+    crate::transform::apply(
         df, transforms, key_field, out_field,
         layer.bin.as_ref(), None, layer.density.as_ref(), layer.range.as_ref(),
         layer.level_spec(), layer.spread_spec(), layer.quantile.as_ref(),
         layer.r#box.as_ref(), layer.bounds.as_ref(), None, layer.cumulative.as_ref(),
         layer.fit_spec(), group_fields,
-    );
-    (frame, key_field, out_field)
+    )
 }
 
 fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFacts) -> Vec<Diagnostic> {
@@ -727,11 +710,11 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // needs its measure channel bound to a numeric column, and both
             // positions categorical. Data-aware for the same reason `check_zone_extent`
             // is, and placed after it because it takes over that refusal for the five.
-            check_pair_summary(&mut out, spec, df, layer);
+            check_pair_summary(&mut out, spec, data, df, li, layer);
             // `bin`/`density`/`smooth` describe a spread along an axis, so the axis
             // they read must carry a number. Answered here rather than in
             // `transform.rs`, which could only warn and then draw anyway (§12).
-            check_distribution_axis(&mut out, spec, df, layer);
+            check_distribution_axis(&mut out, spec, data, df, li, layer);
             // A width cuts in the axis's own units, and a time axis's are seconds
             // that a plain number cannot name.
             check_bin_width_on_time(&mut out, spec, df, layer);
@@ -1024,7 +1007,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                     continue;
                 }
                 if let Some(message) =
-                    df.and_then(|d| synth_axis_names_a_column(spec, layer, d, channel, field))
+                    df.and_then(|d| synth_axis_names_a_column(spec, data, li, d, channel, field))
                 {
                     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
                 }
@@ -1601,21 +1584,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                     } else {
                         ""
                     };
-                    // A `line`, `step` or `area` joins the counts into series, and
-                    // whether each series keeps two slots is counted by the renderer,
-                    // after this check, so the trial cannot see it. Counting by slot
-                    // is offered to them only when nothing splits the layer, where
-                    // the one series runs through every slot.
-                    let joins = matches!(layer.mark, Mark::Line | Mark::Step | Mark::Area);
-                    let split = [Channel::Color, Channel::Group, Channel::Pattern].iter().any(|ch| {
-                        layer.encodings.get(ch).or(spec.channels.get(ch)).is_some_and(|d| {
-                            *ch != Channel::Color || df.is_some_and(|df| df.str_col(&d.field).is_some())
-                        })
-                    }) || spec.facet.is_some()
-                        || layer.encodings.contains_key(&Channel::Play)
-                        || spec.channels.contains_key(&Channel::Play);
+                    // A `line`, `step` or `area` joins the counts into series, and the
+                    // trial counts what each series, panel and frame keeps (ruled
+                    // 2026-12-21, from the 0.6.7 test round): any split, a `play()`
+                    // among them, used to take the count away, though `line * count +
+                    // x(continent) + play(year)` draws.
                     let count = offer
-                        .filter(|(_, ts)| !(joins && split && ts.contains(&Transform::Count)))
                         .filter(|(_, ts)| {
                             let mut l = layer.clone();
                             l.transforms = ts.clone();
@@ -1635,26 +1609,17 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                     // **A split that leaves each series one position** (2026-10-14, the
                     // 0.6.1 round's A32): with `y()` added as asked, `line * mean +
                     // x(continent) + color(continent)` was refused in turn, since each
-                    // line then held one continent. A summary makes one position per
-                    // value of the other axis in each series, so the table's rows
-                    // already say how many each series will hold. The renderer still
-                    // counts them for the refusal; this only words the direction.
-                    let other = if channel == Channel::Y { Channel::X } else { Channel::Y };
-                    let lone = (summary && matches!(layer.mark, Mark::Line | Mark::Step | Mark::Area))
-                        .then(|| one_position_per_series(spec, layer, df, &other))
-                        .flatten()
-                        .map(|split| {
-                            let alone = std::iter::once("point")
-                                .chain(layer.transforms.iter()
-                                    .filter(|t| **t != Transform::Stack)
-                                    .map(transform_name))
-                                .collect::<Vec<_>>().join(" * ");
-                            format!(
-                                " Split by {split}, each `{m}` would then hold one position and \
-                                 draw nothing, so use `{alone}`, which draws each position on its own."
-                            )
+                    // line then held one continent. The sentence is tried with a number
+                    // of the table's in the missing position, as a reader would fill it,
+                    // so a facet and a `play()` are counted as the channels are.
+                    let lone = a_number_for(spec, data, layer)
+                        .and_then(|column| {
+                            let mut trial = spec.clone();
+                            trial.layers = vec![layer.clone()];
+                            trial.layers[0].encodings.insert(channel.clone(), ChannelDef::field(column));
+                            instead_of_lone_series(&trial, data, 0, "")
                         })
-                        .unwrap_or_default();
+                        .map_or(String::new(), |way| format!(" {way}"));
                     format!(
                         "gog: `{chain}` needs `{c}()`, because `{tn}` {does} the column named \
                          there, and none is set. Add `{c}(<column>)` with that column.{lone}{count}"

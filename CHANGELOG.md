@@ -92,6 +92,34 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   now extends past such a label, leaving a space half as wide as the axis's
   margin. A plot whose labels are farther from the edge than that is drawn
   exactly as before.
+- **A refusal's suggestion draws with the rest of your plot.** Some refusals
+  suggested a sentence that was refused in its turn when the plot had a
+  `color()` of its own:
+  - `path * mean + x(continent) + color(continent)` was sent to a `line` that
+    joins nothing, since each color has one position. It is now sent to
+    `point * mean + y(<column>)`, and a pair such as `range` to an `interval`.
+    The messages for `line * count + y(life)`, `line * proportion + y(life)` and
+    `line * bin` over a category name the `point` that draws, too.
+  - In the cube, bars are suggested in place of a fit, of `bar * mean` or
+    `bar * count` over two numbers, and of a `text` that counts. When a
+    `color()` splits them, the suggestion now has `* dodge(along = "x")`, which
+    draws the groups side by side.
+  - The colored floor suggested for `surface * floor` is `zone * density * floor
+    + color(density)`, and `zone * count` is suggested without the `color()` it
+    cannot read.
+  - `density` over categories suggests `text * proportion` to a `text` with a
+    `label()`, and `point * proportion` to a `point` with a `shape()`, where
+    `bar * proportion` cannot draw them.
+  - "Use a mark that maps it" no longer names a `line` that would have one
+    position for each group.
+- **`line * mean + x(continent) + play(year)`, with no `y()`, is told about
+  `line * count`.** A `play()`, a facet or a color removed that suggestion
+  for `line`, `step` and `area`, also where the count draws. It is now left out
+  only where it would draw nothing, and the message then names the mark that
+  draws.
+- **Suggestions for `box`, `interval` and `ribbon` show where your columns go.**
+  `box + x(group) + y(value)` read as columns of your table; it is now
+  `box + x(<category>) + y(<measure>)`.
 
 ## 0.6.7 (2026-12-20)
 

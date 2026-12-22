@@ -3772,6 +3772,28 @@ end
     @test occursin("<svg", render_svg(data(drift) + point + zone * density(levels = 6) * floor + x(:g) + y(:h) + z(:n)))
 end
 
+# An offered sentence draws under the reader's own split (0.6.7's second test
+# round). A color written for the whole plot stays when an offer is followed, so a
+# `line` with one position to a series, a cube's bars inside one another and a
+# floor with nothing to read the color were offered and then refused; and a
+# `play()` took `line * count` away from a line it draws. The same block runs in
+# all four bindings.
+@testset "an offered sentence draws under the reader's own split" begin
+    slots = (k = ["a", "a", "a", "a", "b", "b", "b", "b"], w = repeat([1.0, 2.0], 4),
+             v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+    pairs = (g = [1.5, 1.6, 3.1, 3.2, 5.3, 5.4], h = [1.1, 1.2, 4.1, 4.2, 9.1, 9.2],
+             n = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], s = repeat(["m", "f"], 3))
+    @refuses render_svg(data(slots) + color(:k) + x(:k) + path * mean) "so use `point * mean + y(<column>)`, which draws each position on its own"
+    @test occursin("<svg", render_svg(data(slots) + color(:k) + x(:k) + point * mean + y(:v)))
+    @refuses render_svg(data(slots) + line * mean + x(:k) + play(:w)) "write `line * count`"
+    @test occursin("<svg", render_svg(data(slots) + line * count + x(:k) + play(:w)))
+    @refuses render_svg(data(pairs) + color(:s) + bar * straight + x(:g) + y(:h) + z(:n)) "`bar * bin * mean * dodge(along = \"x\") + x(<a>) + y(<b>) + z(<column>) + space()`"
+    @test occursin("<svg", render_svg(data(pairs) + color(:s) + bar * bin * mean * dodge(along = "x") + x(:g) + y(:h) + z(:n) + space()))
+    @refuses render_svg(data(pairs) + color(:s) + point + surface * floor + x(:g) + y(:h) + z(:n)) "`zone * density * floor + color(density)`"
+    @test occursin("<svg", render_svg(data(pairs) + color(:s) + point + zone * density * floor + color(:density) + x(:g) + y(:h) + z(:n)))
+    @refuses render_svg(data(slots) + box * count + x(:k) + y(:v)) "`box + x(<category>) + y(<measure>)`"
+end
+
 # Stages are placed by their column's name, so a second `class` fell on the first,
 # with no message. The same block runs in all four bindings.
 @testset "a flow stage named twice is refused" begin
@@ -5350,7 +5372,13 @@ end
     catch e
         sprint(showerror, e)
     end
+    # Two rows to a group, since a line split into series of one draws nothing and is
+    # not named (ruled 2026-12-21).
+    twice = (g = ["a", "a", "b", "b", "c", "c"], v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+             w = [3.0, 5.0, 4.0, 6.0, 2.0, 1.0])
     @test occursin("use a mark that maps it: `line`, `area`, `bar`",
+                   said(data(twice) + text + x(:v) + y(:w) + label(:g) + pattern(:g)))
+    @test occursin("use a mark that maps it: `bar`",
                    said(data(t) + text + x(:v) + y(:w) + label(:g) + pattern(:g)))
     @test occursin("use a mark that has one: `point`, `line`",
                    said(data(t) + area + x(:v) + y(:w) + style(size = 3)))

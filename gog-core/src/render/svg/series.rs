@@ -2,6 +2,7 @@
 //! through its positions, so a series that holds one draws nothing (§12).
 
 use super::*;
+use crate::legality::{alone, written_splits};
 
 /// What a path layer drew and left out, counted in every panel and at every
 /// moment it plays, and said once after the loop.
@@ -11,6 +12,9 @@ use super::*;
 /// layer's transforms, split by every channel that splits. A count made anywhere
 /// else would be a second copy of all three, free to disagree with the picture.
 /// The drawing has refused before, for the panel left no room (ruled 2026-09-29).
+/// How one such cell is read is `legality::positions_by_series`, which a trial of
+/// an offered sentence reads too (ruled 2026-12-21), so an offer is not a sentence
+/// this refuses.
 ///
 /// **One condition, whatever reached it.** A one-row table, one row per color, one
 /// per facet panel, one per frame of a line laid on its side: each drew an empty
@@ -43,29 +47,10 @@ struct Short {
     moments: Vec<String>,
 }
 
-/// Whether a layer reads its rows two at a time, as the low and high ends of one
-/// position: a `ribbon`, and a `line` or `step` drawing a pair transform's two
-/// boundary curves.
-fn reads_pairs(layer: &Layer) -> bool {
-    layer.mark == Mark::Ribbon
-        || (matches!(layer.mark, Mark::Line | Mark::Step)
-            && layer.transforms.iter().any(|t| matches!(t,
-                Transform::Range | Transform::Confidence | Transform::Deviation | Transform::StandardError
-                | Transform::SmoothBand | Transform::StraightBand | Transform::Bounds)))
-}
-
 impl SeriesTally {
     /// A tally for a layer whose series need two positions, or `None` for any other.
-    ///
-    /// The path family, read as a path. A layer cut by its own domain column has its
-    /// refusal already, and the hierarchy, flow, network and cluster readings lay
-    /// their rows out in ways of their own.
     pub(super) fn for_layer(spec: &PlotSpec, layer: &Layer, data: &HashMap<String, DataFrame>) -> Option<Self> {
-        let path = matches!(layer.mark,
-            Mark::Line | Mark::Area | Mark::Step | Mark::Path | Mark::Ribbon);
-        let laid_out = layer.transforms.iter().any(|t| matches!(t,
-            Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster));
-        (path && !laid_out && !crate::legality::splits_its_domain(spec, layer, data)).then(Self::default)
+        crate::legality::strokes_series(spec, layer, data).then(Self::default)
     }
 
     /// Count the series of one cell: this layer's rows in one panel at one moment.
@@ -77,65 +62,13 @@ impl SeriesTally {
         if df.is_empty() {
             return;
         }
-        // A violin is drawn along its slot by a routine of its own.
-        if crate::legality::slot_density(spec, layer, Some(df)).is_some() {
-            self.unsure = true;
-            return;
-        }
-        // A row has a place when its number is finite, or when it names a category.
-        let placed = |field: &str| -> Option<Vec<bool>> {
-            if let Some(v) = df.float_col(field) {
-                return Some(v.iter().map(|v| v.is_finite()).collect());
-            }
-            df.str_col(field).map(|s| vec![true; s.len()])
-        };
-        let (Some(xs), Some(ys)) = (placed(x_field), placed(y_field)) else {
+        let Some(series) = crate::legality::positions_by_series(
+            spec, layer, df, x_field, y_field, &mut self.splits,
+        ) else {
             self.unsure = true;
             return;
         };
-        // Every channel that splits, splits, as `marks::split_series` reads them: a
-        // categorical `color`, `group` and a mapped `pattern`. A measured color is a
-        // ramp along the stroke and splits nothing.
-        let mut fields: Vec<&str> = Vec::new();
-        for ch in [Channel::Color, Channel::Group, Channel::Pattern] {
-            let Some(d) = layer.encodings.get(&ch) else { continue };
-            if df.str_col(&d.field).is_none() {
-                if ch == Channel::Color { continue }
-                self.unsure = true;
-                return;
-            }
-            let written = format!("`{}({})`", crate::legality::channel_name(&ch), d.field);
-            if !self.splits.contains(&written) { self.splits.push(written) }
-            if !fields.contains(&d.field.as_str()) { fields.push(&d.field) }
-        }
-        let cols: Vec<&Vec<String>> = fields.iter().filter_map(|f| df.str_col(f)).collect();
-
-        // The rows of each series, in the order the table first shows each one.
-        let n = xs.len().min(ys.len());
-        let mut index: HashMap<String, usize> = HashMap::new();
-        let mut series: Vec<(String, Vec<usize>)> = Vec::new();
-        for i in 0..n {
-            let key = cols.iter()
-                .map(|c| c.get(i).map_or("", String::as_str))
-                .collect::<Vec<_>>()
-                .join(", ");
-            match index.get(&key) {
-                Some(&at) => series[at].1.push(i),
-                None => {
-                    index.insert(key.clone(), series.len());
-                    series.push((key, vec![i]));
-                }
-            }
-        }
-
-        let ok = |i: usize| xs[i] && ys[i];
-        let pairs = reads_pairs(layer);
-        for (key, rows) in series {
-            let positions = if pairs {
-                rows.chunks_exact(2).filter(|p| ok(p[0]) && ok(p[1])).count()
-            } else {
-                rows.iter().filter(|&&i| ok(i)).count()
-            };
+        for (key, positions) in series {
             self.seen += 1;
             match positions {
                 0 => self.unsure = true,
@@ -177,18 +110,6 @@ impl Short {
     }
 }
 
-/// The mark that draws a lone position of this layer, with the layer's own
-/// transforms: `point`, or for a pair of ends, the whisker an `interval` draws.
-fn alone(layer: &Layer) -> String {
-    let mark = if reads_pairs(layer) { "interval" } else { "point" };
-    std::iter::once(mark)
-        .chain(layer.transforms.iter()
-            .filter(|t| **t != Transform::Stack)
-            .map(crate::legality::transform_name))
-        .collect::<Vec<_>>()
-        .join(" * ")
-}
-
 /// Whether another layer already draws this one's positions on their own: a
 /// `point` or `text` on the same two position columns, reading them through the
 /// same transforms. `line + point` is how a series of one is drawn on purpose,
@@ -228,19 +149,6 @@ fn shown_elsewhere(spec: &PlotSpec, li: usize) -> bool {
 /// left out is named, as a dropped row with a missing value is. A plot with nothing
 /// drawn is the empty panel §12 forbids, the reason the domain refusals exist.
 pub(super) fn one_position(spec: &PlotSpec, tallies: &[Option<SeriesTally>]) -> Vec<Diagnostic> {
-    // The written splits that cut every layer, for the refusal: the channels each
-    // tally saw, the facet, and `play` on a layer that plays.
-    let written_splits = |li: usize, t: &SeriesTally| -> Vec<String> {
-        let mut out = t.splits.clone();
-        if let Some(f) = &spec.facet {
-            out.extend(f.col.as_ref().map(|c| format!("`| facet({c})`")));
-            out.extend(f.row.as_ref().map(|r| format!("`/ facet({r})`")));
-        }
-        out.extend(spec.layers[li].encodings.get(&Channel::Play)
-            .map(|d| format!("`play({})`", d.field)));
-        out
-    };
-
     let empty = !tallies.is_empty() && tallies.iter().all(|t| {
         t.as_ref().is_some_and(|t| !t.unsure && t.seen > 0 && t.drawn == 0)
     });
@@ -251,7 +159,7 @@ pub(super) fn one_position(spec: &PlotSpec, tallies: &[Option<SeriesTally>]) -> 
             let Some(t) = t else { continue };
             let m = format!("`{}`", crate::legality::mark_name(&spec.layers[li].mark));
             if !marks.contains(&m) { marks.push(m) }
-            for s in written_splits(li, t) {
+            for s in written_splits(spec, &spec.layers[li], &t.splits) {
                 if !splits.contains(&s) { splits.push(s) }
             }
         }

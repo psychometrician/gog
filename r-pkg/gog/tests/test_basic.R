@@ -6978,6 +6978,35 @@ local({
   cat("PASS: an offered sentence draws beside the rest of the sentence\n")
 })
 
+# An offered sentence draws under the reader's own split (0.6.7's second test
+# round). A color written for the whole plot stays when an offer is followed, so a
+# `line` with one position to a series, a cube's bars inside one another and a
+# floor with nothing to read the color were offered and then refused; and a
+# `play()` took `line * count` away from a line it draws. The same block runs in
+# all four bindings.
+local({
+  p <- data.frame(k = rep(c("a", "b"), each = 4), w = rep(c(1, 2), 4), v = c(1, 2, 3, 4, 5, 6, 7, 8))
+  pairs <- data.frame(g = c(1.5, 1.6, 3.1, 3.2, 5.3, 5.4), h = c(1.1, 1.2, 4.1, 4.2, 9.1, 9.2),
+                      n = c(1, 2, 3, 4, 5, 6), s = rep(c("m", "f"), 3))
+  refuses("a path statistic colored by its own slot", render_svg(data(p) + color(k) + x(k) + path * mean),
+          "so use `point * mean + y(<column>)`, which draws each position on its own")
+  render_svg(data(p) + color(k) + x(k) + point * mean + y(v))
+  refuses("a played line with no y", render_svg(data(p) + line * mean + x(k) + play(w)),
+          "write `line * count`")
+  render_svg(data(p) + line * count + x(k) + play(w))
+  refuses("a fit in the cube under a color",
+          render_svg(data(pairs) + color(s) + bar * straight + x(g) + y(h) + z(n)),
+          "`bar * bin * mean * dodge(along = \"x\") + x(<a>) + y(<b>) + z(<column>) + space()`")
+  render_svg(data(pairs) + color(s) + bar * bin * mean * dodge(along = "x") + x(g) + y(h) + z(n) + space())
+  refuses("a sheet laid flat under a color",
+          render_svg(data(pairs) + color(s) + point + surface * floor + x(g) + y(h) + z(n)),
+          "`zone * density * floor + color(density)`")
+  render_svg(data(pairs) + color(s) + point + zone * density * floor + color(density) + x(g) + y(h) + z(n))
+  refuses("a box with a transform", render_svg(data(p) + box * count + x(k) + y(v)),
+          "`box + x(<category>) + y(<measure>)`")
+  cat("PASS: an offered sentence draws under the reader's own split\n")
+})
+
 # A stage named twice in `flow()` fell on the first, since stages are placed by
 # their column's name: every slot drew at the first stage, with no message. The
 # same block runs in all four bindings.
@@ -8942,7 +8971,11 @@ local({
 local({
   t <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 3), w = c(3, 5, 4))
   said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
-  grouped <- said(data(t) + text + x(v) + y(w) + label(g) + pattern(g))
+  # Two rows to a group, since a line split into series of one draws nothing and is
+  # not named (ruled 2026-12-21).
+  twice <- data.frame(g = rep(c("a", "b", "c"), each = 2), v = 1:6, w = c(3, 5, 4, 6, 2, 1))
+  grouped <- said(data(twice) + text + x(v) + y(w) + label(g) + pattern(g))
+  alone <- said(data(t) + text + x(v) + y(w) + label(g) + pattern(g))
   sized <- said(data(t) + area + x(v) + y(w) + style(size = 3))
   # A bar takes a width only as a spike, so a solid one is told that rather than
   # offered other marks (ruled 2026-12-12).
@@ -8950,10 +8983,11 @@ local({
   # An edge's positions come from the layout, and the network says so alone.
   edged <- said(data(t) + edge + x(v) + y(w) + network())
   if (!grepl("use a mark that maps it: `line`, `area`, `bar`", grouped, fixed = TRUE) ||
+      !grepl("use a mark that maps it: `bar`", alone, fixed = TRUE) ||
       !grepl("use a mark that has one: `point`, `line`", sized, fixed = TRUE) ||
       !grepl("a bar is a line only where it is a spike", solid, fixed = TRUE) ||
       grepl("cannot be bound to `edge`", edged, fixed = TRUE))
-    stop("FAIL: a missing feature should name the marks that have it: ", grouped, "\n", sized,
+    stop("FAIL: a missing feature should name the marks that have it: ", grouped, "\n", alone, "\n", sized,
          "\n", solid, "\n", edged)
   cat("PASS: a missing feature is refused toward the marks that have it\n")
 })

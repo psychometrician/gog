@@ -4193,6 +4193,32 @@ test("an offered sentence draws beside the rest of the sentence", () => {
     x(col.g), y(col.h), z(col.n))).includes("<svg"));
 });
 
+// An offered sentence draws under the reader's own split (0.6.7's second test
+// round). A color written for the whole plot stays when an offer is followed, so a
+// `line` with one position to a series, a cube's bars inside one another and a
+// floor with nothing to read the color were offered and then refused; and a
+// `play()` took `line * count` away from a line it draws. The same block runs in
+// all four bindings.
+test("an offered sentence draws under the reader's own split", () => {
+  const slots = { k: ["a", "a", "a", "a", "b", "b", "b", "b"], w: [1, 2, 1, 2, 1, 2, 1, 2], v: [1, 2, 3, 4, 5, 6, 7, 8] };
+  const pairs = { g: [1.5, 1.6, 3.1, 3.2, 5.3, 5.4], h: [1.1, 1.2, 4.1, 4.2, 9.1, 9.2],
+    n: [1, 2, 3, 4, 5, 6], s: ["m", "f", "m", "f", "m", "f"] };
+  const draws = (...words) => assert.ok(render_svg(plot(...words)).includes("<svg"));
+  const said = (...words) => refusalOf(() => render_svg(plot(...words)));
+  assert.match(said(data(slots), color(col.k), x(col.k), layer(path, mean)),
+    /so use `point \* mean \+ y\(<column>\)`, which draws each position on its own/);
+  draws(data(slots), color(col.k), x(col.k), layer(point, mean), y(col.v));
+  assert.match(said(data(slots), layer(line, mean), x(col.k), play(col.w)), /write `line \* count`/);
+  draws(data(slots), layer(line, count), x(col.k), play(col.w));
+  assert.match(said(data(pairs), color(col.s), layer(bar, straight), x(col.g), y(col.h), z(col.n)),
+    /`bar \* bin \* mean \* dodge\(along = "x"\) \+ x\(<a>\) \+ y\(<b>\) \+ z\(<column>\) \+ space\(\)`/);
+  draws(data(pairs), color(col.s), layer(bar, bin, mean, dodge({ along: "x" })), x(col.g), y(col.h), z(col.n), space());
+  assert.match(said(data(pairs), color(col.s), point, layer(surface, floor), x(col.g), y(col.h), z(col.n)),
+    /`zone \* density \* floor \+ color\(density\)`/);
+  draws(data(pairs), color(col.s), point, layer(zone, density, floor), color(col.density), x(col.g), y(col.h), z(col.n));
+  assert.match(said(data(slots), layer(box, count), x(col.k), y(col.v)), /`box \+ x\(<category>\) \+ y\(<measure>\)`/);
+});
+
 // Stages are placed by their column's name, so a second `class` fell on the first,
 // with no message. The same block runs in all four bindings.
 test("a flow stage named twice is refused", () => {
@@ -5816,9 +5842,16 @@ test("a type refusal offers only the channels the mark takes", () => {
 // same block runs in all four bindings.
 test("a missing feature is refused toward the marks that have it", () => {
   const t = { g: ["a", "b", "c"], v: [1, 2, 3], w: [3, 5, 4] };
+  // Two rows to a group, since a line split into series of one draws nothing and is
+  // not named (ruled 2026-12-21).
+  const twice = { g: ["a", "a", "b", "b", "c", "c"], v: [1, 2, 3, 4, 5, 6], w: [3, 5, 4, 6, 2, 1] };
+  assert.throws(
+    () => render_svg(plot(data(twice), text, x(col.v), y(col.w), label(col.g), pattern(col.g))),
+    (e) => e.message.includes("use a mark that maps it: `line`, `area`, `bar`")
+  );
   assert.throws(
     () => render_svg(plot(data(t), text, x(col.v), y(col.w), label(col.g), pattern(col.g))),
-    (e) => e.message.includes("use a mark that maps it: `line`, `area`, `bar`")
+    (e) => e.message.includes("use a mark that maps it: `bar`")
   );
   assert.throws(
     () => render_svg(plot(data(t), area, x(col.v), y(col.w), style({ size: 3 }))),

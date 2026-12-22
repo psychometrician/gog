@@ -28,14 +28,17 @@ use super::*;
 /// defers its own "where are the sides?" refusal to this one for the reason a tally
 /// does: a transform that measures into cells it did not cut can only mean slots, and
 /// two refusals for one mistake is worse than the right one.
-pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+pub(super) fn check_pair_summary(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>, df: &DataFrame,
+    li: usize, layer: &Layer,
+) {
     let space = space_of(spec);
     // Not a two-dimensional reading, or not one of the five — the one-key form, which
     // `check_slot_shape` and `check_summary` between them already judge.
     if !cuts_both_positions(&layer.mark, space) {
         return;
     }
-    let Some(t) = layer.transforms.iter().find(|t| {
+    let Some(reduction) = layer.transforms.iter().find(|t| {
         crate::transform::has_reduction(std::slice::from_ref(*t))
     }) else { return };
     // **A mark that refuses the transform has already said so**, in words about
@@ -43,10 +46,10 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
     // after that answered a sentence the reader had been told to rewrite: `path *
     // mean` printed a second refusal asking for a `color()` to reduce, and directed
     // the reader to `path * count`, which is refused too. One mistake, one refusal.
-    if mark_takes_transform(&layer.mark, t) == TransformLegality::None {
+    if mark_takes_transform(&layer.mark, reduction) == TransformLegality::None {
         return;
     }
-    let (m, t) = (mark_name(&layer.mark), transform_name(t));
+    let (m, t) = (mark_name(&layer.mark), transform_name(reduction));
     // Which channel this mark measures with, so the message names the binding the
     // reader must write rather than a generic "the measure". `Some` because
     // `cuts_both_positions` is true above.
@@ -127,7 +130,8 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
             message: format!(
                 "gog: `{m} * {t}` reduces `{c}({field})` within each cell, and `{field}` is \
                  not a continuous column — there is no {t} of a category. Name the column you \
-                 want summarized, or count the rows in each cell instead: {counting}."
+                 want summarized, or count the rows in each cell instead, without \
+                 `{c}({field})`: {counting}."
             ),
         });
         return;
@@ -187,14 +191,20 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
         } else {
             "Either put a category on both positions, or cut the continuous axis into cells first"
         };
+        let (dodge, beside) = match (&layer.mark, space) {
+            (Mark::Bar, SpaceKind::Space) =>
+                side_by_side_in_cells(spec, data, li, &[Transform::Bin, reduction.clone()])
+                    .unwrap_or_default(),
+            _ => ("", ""),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{m} * {t}` summarizes `{field}` inside {owner}, and `{}` {} \
                  {numbers} — such a number is a point, so it owns no cell to summarize \
-                 into. {either}: `{m} * bin * {t} + x(<a>) + \
+                 into. {either}: `{m} * bin * {t}{dodge} + x(<a>) + \
                  y(<b>) + {c}({field})` bins where your data lives and {t}s `{field}` \
-                 inside each cell.",
+                 inside each cell{beside}.",
                 loose.join("` and `"),
                 if loose.len() > 1 { "both carry" } else { "carries" },
             ),
@@ -1516,7 +1526,9 @@ fn note_unfitted(
 pub(super) fn check_distribution_axis(
     out: &mut Vec<Diagnostic>,
     spec: &PlotSpec,
+    data: &HashMap<String, DataFrame>,
     df: &DataFrame,
+    li: usize,
     layer: &Layer,
 ) {
     let xd = spec.position_for(layer, &Channel::X);
@@ -1716,14 +1728,22 @@ pub(super) fn check_distribution_axis(
                  each, which is the heatmap.",
                 transform_name(t),
             ),
-            Transform::Count | Transform::Proportion => format!(
-                "gog: `{m} * {}` tallies rows into the cells that two *categorical* axes \
-                 already make, and `{binding}` {is} continuous — a number is a point, and a \
-                 point owns no cell. To cut a continuous axis into cells first, `bin` is the \
-                 transform that does it: `{m} * bin` counts the rows in each{}.",
-                transform_name(t),
-                if layer.mark == Mark::Zone { ", which is the heatmap" } else { " cell" },
-            ),
+            Transform::Count | Transform::Proportion => {
+                let (dodge, beside) = match (&layer.mark, space_of(spec)) {
+                    (Mark::Bar, SpaceKind::Space) =>
+                        side_by_side_in_cells(spec, data, li, &[Transform::Bin])
+                            .unwrap_or_default(),
+                    _ => ("", ""),
+                };
+                format!(
+                    "gog: `{m} * {}` tallies rows into the cells that two *categorical* axes \
+                     already make, and `{binding}` {is} continuous — a number is a point, and a \
+                     point owns no cell. To cut a continuous axis into cells first, `bin` is the \
+                     transform that does it: `{m} * bin{dodge}` counts the rows in each{}{beside}.",
+                    transform_name(t),
+                    if layer.mark == Mark::Zone { ", which is the heatmap" } else { " cell" },
+                )
+            }
             // The same sentence for a field, whose plane is the two axes rather than a
             // mesh cut across them: an estimate needs somewhere to spread, and a
             // category is one slot with no room to spread in.
@@ -1787,7 +1807,8 @@ pub(super) fn check_distribution_axis(
                 format!(
                     "gog: `bin` cuts a continuous axis into intervals, and `{binding}` {is} \
                      categorical — a category is one slot, with no width to cut. To tally rows \
-                     per category, `count` is the transform that does it: `{m} * count`.{split}"
+                     per category, `count` is the transform that does it: `{m} * count`.{}{split}",
+                    lone_series_note(spec, data, li, &[Transform::Count])
                 )
             }
             // **A number on the other axis is the violin's sentence**, written on a
@@ -1819,11 +1840,32 @@ pub(super) fn check_distribution_axis(
                      `{first_field}`, `line * density + x({num}) + color({first_field})`."
                 )
             }
-            Transform::Density => format!(
-                "gog: `density` estimates a continuous distribution, and `{binding}` {is} \
-                 categorical — there is no number line for the curve to spread along. For \
-                 the share of rows in each category, that is `bar * proportion`."
-            ),
+            // The share is tried with the reader's other bindings (ruled 2026-12-21): a
+            // `text` has its `label` and a `point` its `shape`, which no bar takes, so
+            // there the reader's own mark is offered where it draws the share.
+            Transform::Density => {
+                let draws = |mark: Mark| {
+                    let mut trial = spec.clone();
+                    let l = &mut trial.layers[li];
+                    if mark == Mark::Text {
+                        l.encodings.insert(Channel::Label, ChannelDef::field(crate::transform::CELL_SHARE));
+                    }
+                    l.mark = mark;
+                    l.transforms = vec![Transform::Proportion];
+                    trial_draws(&trial, data)
+                };
+                let share = match &layer.mark {
+                    Mark::Bar => "`bar * proportion`".to_string(),
+                    mark if draws(Mark::Bar) || !draws(mark.clone()) => "`bar * proportion`".to_string(),
+                    Mark::Text => "`text * proportion`, with `label(proportion)` to print each share".to_string(),
+                    _ => format!("`{m} * proportion`"),
+                };
+                format!(
+                    "gog: `density` estimates a continuous distribution, and `{binding}` {is} \
+                     categorical — there is no number line for the curve to spread along. For \
+                     the share of rows in each category, that is {share}."
+                )
+            }
             // The band's direction is the band per category, as the line's is the
             // value per category: `smooth_band` is to `smooth` what `confidence` is
             // to `mean`, so the pair answers the pair.
@@ -2203,7 +2245,7 @@ fn path_statistic_offer(
     // refusal sank every offer here, so `path * quantile + x(east)` was told "Use
     // `line * quantile`" without the `y()` it also needs. The trial is given the
     // middle probability, and the offer is judged on the rest of the sentence.
-    let draws = |l: &Layer| {
+    let with = |l: &Layer| {
         let mut t = spec.clone();
         let mut l = l.clone();
         if l.transforms.contains(&Transform::Quantile) {
@@ -2213,8 +2255,16 @@ fn path_statistic_offer(
             }
         }
         t.layers[li] = l;
-        trial_draws(&t, data)
+        t
     };
+    let draws = |l: &Layer| trial_draws(&with(l), data);
+    // **A split that leaves each series one position** (ruled 2026-12-21, from the
+    // 0.6.7 test round): `path * mean + x(continent) + color(continent)` was sent to
+    // a `line` that joins nothing. The layer is asked by itself, so a `point` beside
+    // it, which would keep the plot from being empty, does not hide it.
+    if let Some(way) = instead_of_lone_series(&with(&line), data, li, "") {
+        return way;
+    }
     if draws(&line) {
         return plain;
     }
@@ -2223,15 +2273,12 @@ fn path_statistic_offer(
     // the same missing `y()`. So the offer names the axis, once a numeric column of
     // the layer's own table on `y` is tried and draws, as a reader would fill it.
     if spec.position_for(layer, &Channel::Y).is_none() {
-        let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str());
-        let filled = layer.data.as_ref().or(spec.data.as_ref())
-            .and_then(|name| data.get(name))
-            .and_then(|df| df.column_names()
-                .find(|c| df.float_col(c).is_some() && Some(*c) != x)
-                .map(str::to_string));
-        if let Some(column) = filled {
+        if let Some(column) = a_number_for(spec, data, layer) {
             let mut with_y = line.clone();
             with_y.encodings.insert(Channel::Y, ChannelDef::field(column));
+            if let Some(way) = instead_of_lone_series(&with(&with_y), data, li, " + y(<column>)") {
+                return format!("{way} `{listed}` reads the column on `y`, and this plot names none.");
+            }
             if draws(&with_y) {
                 return format!("Use `{} + y(<column>)`, which sorts by `x` and is the mark a \
                                 statistic is drawn on. `{listed}` reads the column on `y`, and \
