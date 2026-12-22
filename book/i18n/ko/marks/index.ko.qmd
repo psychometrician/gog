@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/index.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: marks/index.qmd, commit: a2f7c398}
 ---
 
 # 마크 선택하기

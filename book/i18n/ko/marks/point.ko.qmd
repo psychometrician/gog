@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/point.qmd, commit: aef6c909}
+gog-translation: {lang: ko, source: marks/point.qmd, commit: a2f7c398}
 ---
 
 # 점(point)

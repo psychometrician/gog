@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/step.qmd, commit: 4dec18e5}
+gog-translation: {lang: ko, source: marks/step.qmd, commit: a2f7c398}
 ---
 
 # 계단(step)

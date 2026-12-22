@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: data.qmd, commit: e1516484}
+gog-translation: {lang: ko, source: data.qmd, commit: a2f7c398}
 ---
 
 # 데이터
