@@ -97,17 +97,24 @@ spells the operators as words, so there is no order to remember. The
 ## A column two plots share {#a-column-two-plots-share}
 
 The two plots in those figures share no column. One shared column changes what
-the arrangement draws. When two composed plots name the same column on the same axis
-and read it the same way, with the same `scale` (and its `base`), the same
-`limits` and `reverse`, and the same `tick_count` or `ticks`, gog fits one scale
-to both. The arrangement decides whether they also
-share one drawn axis. Plots one above the other align their `x` axes, and plots
-side by side align their `y` axes. A shared column on the aligned axis is not
-drawn twice:
+the arrangement draws. Two composed plots can name the same column on the same
+axis, with the same `scale` (and the same `base` or `exponent`) and the same
+`limits`. gog then fits one scale to both, so the axis covers the same range in
+both plots. The arrangement decides whether they also share one drawn axis.
+Plots one above the other align their `x` axes, and plots side by side align
+their `y` axes. A shared column on the aligned axis is not drawn twice:
 
 > When two composed plots read the same column the same way on the axis the
 > arrangement aligns, they share one axis. It has one scale, the panels are the
 > same length along it, and it is drawn once.
+
+Two plots read a column the same way when they write the same `scale`, `limits`
+and `reverse` for it, and the same `tick_count` or `ticks`. Two axes that run in
+opposite directions, or that mark different ticks, cannot be drawn as one. So two plots that
+differ only in `reverse` or in their ticks share one scale, and each draws its
+own axis. The two halves of a [population
+pyramid](cookbook/groups.qmd#where-does-a-population-pyramid-come-from) are such
+plots: the left one has `reverse = TRUE`.
 
 The shared column may be on the other axis instead, such as `gdp` on x in two
 plots side by side. Each plot then draws its own copy of that axis from the one
@@ -182,7 +189,8 @@ two panels.
 
 gog cannot know what a column measures, so in an arrangement it compares column names.
 Two plots built from different tables share a scale whenever both name a column
-spelled the same way on the same axis, and read it the same way. That is correct when the two columns
+spelled the same way on the same axis, with the same `scale` and the same
+`limits`. That is correct when the two columns
 measure the same thing, such as `gdp` in two tables of countries. When they
 measure different things, rename one of them before you compose. Otherwise the
 two plots share one axis. If one table's `score` runs from 0 to 10 and the other

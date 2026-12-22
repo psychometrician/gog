@@ -97,6 +97,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   to read on what is under it: a shape, the panel, or the label's own halo. A
   label partly on a dark bar and partly on a light panel stays dark.
   `style(color = )` and a mapped `color` are used as before.
+- **Plots that run one axis in opposite directions share its scale.** In two
+  plots of an arrangement that name the same column on the same axis, where one
+  has `reverse = TRUE`, each axis was fitted to its own plot. So in a population
+  pyramid, a bar of 38,900 people and a bar of 45,800 had the same length unless
+  you wrote the same `limits` in both. Both axes now cover one range, and each
+  is still drawn. The same holds for two plots that differ in `ticks` or
+  `tick_count`. Two plots with different `limits`, or a different `scale`, keep
+  a scale each, as before.
 - **A misspelled category is answered only with a close one.** A refusal that
   ends with "Did you mean" no longer suggests a short name that shares only a
   letter or two, as `Cuba` for `USA`.

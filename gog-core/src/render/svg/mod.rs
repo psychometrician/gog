@@ -49,7 +49,7 @@ use self::crowding::*;
 use self::series::*;
 pub(crate) use self::play::*;
 pub(crate) use self::ids::*;
-// The page widens a shared range with every composed plot's labels (`page::share`),
+// The page widens a shared range with every composed plot's labels (`page::share_scale`),
 // the same fit a plot alone makes for its own free ends.
 pub(crate) use self::axes::room_for_labels;
 

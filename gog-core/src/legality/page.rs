@@ -57,7 +57,7 @@ fn selects_beside(
 /// Asked only of plots that share the axis, which name the column and read it the
 /// same way ([`AxisReading`]). The page
 /// draws a shared axis once, by the plot nearest the edge it lives on, so one plot
-/// saying `axis = FALSE` leaves it out for all of them (`render::page::share`), as
+/// saying `axis = FALSE` leaves it out for all of them (`render::page::share_axis`), as
 /// one binding does inside a plot. A plot saying `axis = TRUE` beside it is the
 /// contradiction [`check_axis`] refuses inside one plot, and which of the two won
 /// would depend on where the plots sat. Only flat plots share an axis this way.
@@ -110,7 +110,7 @@ pub(super) fn check_page_axes(out: &mut Vec<Diagnostic>, figure: &Figure) {
 }
 
 /// **A shared axis writes its numbers one way** (2026-10-15). The page draws a
-/// shared axis once, by the plot nearest its edge (`render::page::share`), with
+/// shared axis once, by the plot nearest its edge (`render::page::share_axis`), with
 /// that plot's `decimals`, `short` and `percent`; a different statement in the
 /// other plot would be left out without a word. So the plots sharing an axis
 /// state the same, or none of them states any.
@@ -229,9 +229,17 @@ pub(super) fn check_page_facets(out: &mut Vec<Diagnostic>, figure: &Figure) {
 }
 
 /// How one plot reads a column on an axis: the stated options that change where a
-/// value lands. Two flat plots on a page share an axis when they name the same
-/// column on it **and** read it the same way (`render::page::groups`), so this is
-/// the second half of the test the whole of composition rests on.
+/// value lands, or which ticks the axis draws. Two flat plots on a page share an
+/// axis when they name the same column on it **and** read it the same way
+/// (`render::page::groups`), so this is the second half of the test the whole of
+/// composition rests on.
+///
+/// **One scale asks for less than one axis** (ruled 2026-12-22,
+/// [`scale`](Self::scale)). The direction and the ticks are how an axis is drawn,
+/// and neither changes what a length on it is worth. Two plots that differ only in
+/// them each draw their own axis, over one range. Before, the range was lost with
+/// the axis: in two bar plots back to back, one with `reverse = TRUE`, a bar of
+/// 38,900 people and one of 45,800 came out the same length, with no message.
 ///
 /// The page once shared by name alone. Two plots that read `gdp` differently were
 /// then refused, because sharing them had drawn one axis from 10⁵⁸³¹ with every
@@ -277,6 +285,22 @@ impl AxisReading {
             tick_names: crate::scale::tick_names_of(Some(def)),
             tick_count: crate::scale::tick_count_of(Some(def)),
         }
+    }
+
+    /// The part of the reading that decides where a value lands: the scale (log,
+    /// power, category) and the limits. Plots that agree on this share one range.
+    pub(crate) fn scale(&self) -> Self {
+        AxisReading {
+            warp: self.warp,
+            category: self.category,
+            limits: self.limits,
+            ..AxisReading::default()
+        }
+    }
+
+    /// Whether the axis runs from its high end to its low end.
+    pub(crate) fn reversed(&self) -> bool {
+        self.reverse
     }
 }
 

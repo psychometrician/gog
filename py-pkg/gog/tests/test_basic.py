@@ -8379,3 +8379,18 @@ assert _inks(_cells) == ["#28283a", "#ffffff"], _inks(_cells)
 assert _inks(_cells + style(color="gold")) == ["gold", "gold"]
 assert _inks(_cells + style(border_color="white")) == ["#28283a", "#28283a"]
 ok("a label is dark or white, whichever reads on the shape under it")
+
+# Two plots that read one column on one scale share its range, whichever way each runs
+# it and whichever ticks it draws (ruled 2026-12-22). So bars of equal length show equal
+# amounts in two plots back to back. The same block runs in all four bindings.
+_left = {"age": ["a", "b"], "people": [10, 40]}
+_right = {"age": ["a", "b"], "people": [20, 80]}
+def _longest(svg, fill):
+    bars = re.findall(rf'<rect[^>]*fill="{fill}"[^>]*>', svg)
+    return sorted(float(re.search(r' width="([0-9.]+)"', b).group(1)) for b in bars)[-1]
+for _bound in (x(col.people, reverse=True), x(col.people, ticks=[0, 50]), x(col.people, tick_count=3)):
+    _svg = render_svg((data(_left) + bar + y(col.age) + _bound + style(color="tomato"))
+                      | (data(_right) + bar + y(col.age) + x(col.people) + style(color="navy")))
+    # The two panels may differ by a pixel or two, for the ticks' own margins.
+    assert abs(_longest(_svg, "navy") / _longest(_svg, "tomato") - 2) < 0.05, _bound
+ok("two plots that run one column in opposite directions share its scale")

@@ -146,20 +146,20 @@ peek(census_seoul)
 
 ```{r}
 (data(census_busan) + bar + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    order(age, desc = TRUE) + style(color = "steelblue") + title("Busan")) |
   (data(census_seoul) + bar + y(age) +
-     x(population, limits = c(0, 50000)) +
+     x(population) +
      order(age, desc = TRUE) + style(color = "darkorange") + title("Seoul"))
 ```
 
-*"census Busan에서: bar, y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: bar, y는 age, x는 0부터 50000까지의 population, age의 정해 둔 순서를 거꾸로 정렬."*
+*"census Busan에서: bar, y는 age, x는 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: bar, y는 age, x는 population, age의 정해 둔 순서를 거꾸로 정렬."*
 
 두 도시 모두 연령대 25의 막대가 가장 길고, 연령대 0부터 10까지는 막대가 짧습니다. Seoul의 막대는 15와 20을 뺀 모든 연령대에서 Busan의 막대보다 깁니다. 연령대 60부터는 Seoul의 막대가 Busan의 막대보다 두 배 이상 깁니다.
 
 옆으로 나란히 놓은 두 그래프가 `y`축에 같은 열을 적고 같은 방식으로 읽으면, 두 그래프는 이 축 하나를 함께 씁니다. 그래서 연령대는 왼쪽에 한 번만 적힙니다. 인구 축은 그래프마다 따로 그려집니다. 두 인구 축은 모두 그림 한가운데에서 0으로 시작하며, 어느 축에도 빼기 부호가 없습니다.
 
-두 그래프에는 같은 `limits`를 적으십시오. 방향이 서로 반대인 두 축은 척도(scale)를 함께 쓰지 않습니다([두 그래프가 함께 쓰는 열](../composition.qmd#a-column-two-plots-share)). `limits`를 적지 않으면 gog는 축의 범위를 도시마다 그 도시의 인구에 맞추며, 아무 메시지도 출력하지 않습니다. 그러면 연령대 25의 인구가 Busan은 38,900명이고 Seoul은 45,800명인데도, 두 막대의 길이가 같아집니다. 같은 `limits`를 적으면, 길이가 같은 두 막대가 같은 인구를 나타냅니다. 여기서는 두 축의 범위를 모두 0부터 50,000까지로 정했습니다. 가장 긴 막대의 값도 50,000보다 작습니다.
+두 인구 축은 방향이 서로 반대이지만 척도(scale) 하나를 함께 씁니다([두 그래프가 함께 쓰는 열](../composition.qmd#a-column-two-plots-share)). gog가 두 도시의 인구에 모두 맞춘 범위 하나를 정하므로, 길이가 같은 두 막대는 같은 인구를 나타냅니다. 연령대 25의 인구는 Busan이 38,900명, Seoul이 45,800명이고, 막대도 Seoul 쪽이 더 깁니다. `limits`를 적으려면 두 그래프에 똑같이 적으십시오. `limits`가 서로 다른 두 그래프는 척도를 함께 쓰지 않습니다.
 
 새 기본 단위(atom)는 필요하지 않았습니다. pyramid는 문법에 이미 있는 규칙만으로 그릴 수 있습니다. `y`에 범주형 열을 놓으면 막대가 가로로 그려집니다. 막대는 0에서 그 값까지 그려집니다. 거꾸로 놓은 축에서는 왼쪽으로 갈수록 값이 커지므로, 막대도 왼쪽으로 그려집니다. matplotlib에서는 가로 막대를 그릴 때 `barh()`라는 함수를 따로 씁니다. gog에서는 가로 막대도 `bar`로 그립니다.
 
@@ -169,29 +169,29 @@ peek(census_seoul)
 
 ```{r}
 (data(census_busan) + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    bar + style(color = "steelblue") + step + style(color = "black") +
    order(age, desc = TRUE) + title("Busan")) |
-  (data(census_seoul) + y(age) + x(population, limits = c(0, 50000)) +
+  (data(census_seoul) + y(age) + x(population) +
      bar + style(color = "darkorange") + step + style(color = "black") +
      order(age, desc = TRUE) + title("Seoul"))
 ```
 
-*"census Busan에서: y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, bar, steelblue 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: y는 age, x는 0부터 50000까지의 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬."*
+*"census Busan에서: y는 age, x는 거꾸로 놓은 population, bar, steelblue 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: y는 age, x는 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬."*
 
 `bar`를 빼면 윤곽선만 그려집니다. 안을 칠하지 않으면 pyramid 안쪽에도 눈금선(gridline)이 보여서, 인구가 몇 명인지 축에서 읽기가 더 쉽습니다.
 
 ```{r}
 (data(census_busan) + step + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    order(age, desc = TRUE) + style(color = "steelblue", size = 2) +
    title("Busan")) |
-  (data(census_seoul) + step + y(age) + x(population, limits = c(0, 50000)) +
+  (data(census_seoul) + step + y(age) + x(population) +
      order(age, desc = TRUE) + style(color = "darkorange", size = 2) +
      title("Seoul"))
 ```
 
-*"census Busan에서: step 윤곽선, y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬, steelblue 색으로 칠하고 size는 2; 그 옆에 census Seoul에서: step 윤곽선, y는 age, x는 0부터 50000까지의 population, age의 정해 둔 순서를 거꾸로 정렬, darkorange 색으로 칠하고 size는 2."*
+*"census Busan에서: step 윤곽선, y는 age, x는 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬, steelblue 색으로 칠하고 size는 2; 그 옆에 census Seoul에서: step 윤곽선, y는 age, x는 population, age의 정해 둔 순서를 거꾸로 정렬, darkorange 색으로 칠하고 size는 2."*
 
 두 도시 모두 윤곽선이 연령대 25에서 가장 멀리 뻗어 있습니다.
 

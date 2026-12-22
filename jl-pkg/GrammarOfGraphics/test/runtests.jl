@@ -7221,3 +7221,18 @@ end
     @test inks(cells + style(color = "gold")) == ["gold", "gold"]
     @test inks(cells + style(border_color = "white")) == ["#28283a", "#28283a"]
 end
+
+# Two plots that read one column on one scale share its range, whichever way each runs
+# it and whichever ticks it draws (ruled 2026-12-22). So bars of equal length show equal
+# amounts in two plots back to back. The same block runs in all four bindings.
+@testset "two plots that run one column in opposite directions share its scale" begin
+    left = data((age = ["a", "b"], people = [10, 40])) + bar + y(:age) + style(color = "tomato")
+    right = data((age = ["a", "b"], people = [20, 80])) + bar + y(:age) + x(:people) + style(color = "navy")
+    longest(svg, fill) = maximum(parse(Float64, match(r" width=\"([0-9.]+)\"", m.match)[1])
+                                 for m in eachmatch(Regex("<rect[^>]*fill=\"$(fill)\"[^>]*>"), svg))
+    for bound in (x(:people, reverse = true), x(:people, ticks = [0, 50]), x(:people, tick_count = 3))
+        svg = render_svg((left + bound) | right)
+        # The two panels may differ by a pixel or two, for the ticks' own margins.
+        @test abs(longest(svg, "navy") / longest(svg, "tomato") - 2) < 0.05
+    end
+end

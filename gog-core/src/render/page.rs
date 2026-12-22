@@ -7,7 +7,13 @@
 //! > **The same column on the same axis in two composed plots is one axis** —
 //! > one scale, one panel extent, drawn once.
 //!
-//! That is the whole of the marginal plot. `top / (main | right)` puts a
+//! **And one scale asks for less than one axis** (ruled 2026-12-22). Two plots
+//! that read a column in opposite directions, or write different ticks for it,
+//! cannot draw one axis, but a length still means the same number in both. They
+//! share the range (`share_scale`), and each draws its own axis over it. That is
+//! a population pyramid: two bar plots back to back, one of them reversed.
+//!
+//! The rule is the whole of the marginal plot. `top / (main | right)` puts a
 //! histogram of `speed` above a scatter of `speed` against `dist`, and a
 //! histogram of `dist` beside it: `top` and `main` share `speed` on x, so the
 //! histogram's panel is squeezed to the scatter's panel and the `speed` axis is
@@ -57,7 +63,7 @@ use std::collections::HashMap;
 
 use crate::data::DataFrame;
 use crate::ir::{Arrange, Channel, Figure, PageSpec, PlotSpec};
-use crate::legality::{Diagnostic, DiagnosticKind};
+use crate::legality::{AxisReading, Diagnostic, DiagnosticKind};
 use crate::render::layout::Fit;
 use crate::render::svg::SvgRenderer;
 use crate::render::{Drawn, Layout};
@@ -322,7 +328,8 @@ fn height_of(cell: &Cell) -> f64 {
     (cell.rect.h() * 100.0).round() / 100.0
 }
 
-/// The one rule, applied to every group of plots that read one column on one axis.
+/// The one rule: one range for the plots that read a column on one scale, then one
+/// extent and one drawn axis for those of them that also read it the same way.
 fn sharing(
     cells: &[Cell],
     measured: &[Drawn],
@@ -331,8 +338,11 @@ fn sharing(
     let mut fits: Vec<Fit> = vec![Fit::free(); cells.len()];
     let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
     for channel in [Channel::X, Channel::Y] {
+        for group in on_one_scale(measured, &channel) {
+            share_scale(&group, measured, &channel, &mut fits, &mut specs, diagnostics);
+        }
         for group in groups(measured, &channel) {
-            share(&group, cells, measured, &channel, &mut fits, &mut specs, diagnostics);
+            share_axis(&group, cells, measured, &channel, &mut fits);
         }
     }
     (fits, specs)
@@ -593,15 +603,29 @@ fn divide(cells: &[Figure], horizontal: bool, total: f64, gap: Option<f64>) -> V
 /// a measurement each plot made for itself, and two of them are not one axis
 /// however alike they look. A column read two ways joins nothing either: a
 /// linear `gdp` and a log `gdp` are two scales the sentence states, so each plot
-/// keeps its own and draws its own axis ([`crate::legality::AxisReading`]).
+/// keeps its own and draws its own axis ([`AxisReading`]).
 fn groups(measured: &[Drawn], channel: &Channel) -> Vec<Vec<usize>> {
-    let mut out: Vec<((String, crate::legality::AxisReading), Vec<usize>)> = Vec::new();
+    grouped(measured, channel, |r| r.clone())
+}
+
+/// The cells that bind the same column to `channel` on the same scale, whatever
+/// their directions and ticks: the plots that share one range.
+fn on_one_scale(measured: &[Drawn], channel: &Channel) -> Vec<Vec<usize>> {
+    grouped(measured, channel, AxisReading::scale)
+}
+
+fn grouped(
+    measured: &[Drawn],
+    channel: &Channel,
+    key_of: impl Fn(&AxisReading) -> AxisReading,
+) -> Vec<Vec<usize>> {
+    let mut out: Vec<((String, AxisReading), Vec<usize>)> = Vec::new();
     for (i, drawn) in measured.iter().enumerate() {
         let facts = axis(drawn, channel);
         if facts.field.is_empty() {
             continue;
         }
-        let key = (facts.field.clone(), facts.reading.clone());
+        let key = (facts.field.clone(), key_of(&facts.reading));
         match out.iter_mut().find(|(k, _)| *k == key) {
             Some((_, members)) => members.push(i),
             None => out.push((key, vec![i])),
@@ -617,10 +641,10 @@ fn axis<'a>(drawn: &'a Drawn, channel: &Channel) -> &'a crate::render::AxisFacts
     }
 }
 
-/// Apply the rule to one group: one scale, one extent, drawn once.
-fn share(
+/// One scale for the plots that read one column on it: one list of slots, or one
+/// range, whichever way each plot runs it and whichever ticks it draws.
+fn share_scale(
     group: &[usize],
-    cells: &[Cell],
     measured: &[Drawn],
     channel: &Channel,
     fits: &mut [Fit],
@@ -632,7 +656,6 @@ fn share(
         group.iter().map(|&i| axis(&measured[i], channel)).collect();
     let field = facts[0].field.clone();
 
-    // --- one scale ---------------------------------------------------------
     // Categorical first, because its domain is a *list* and unioning two lists
     // of slots is not something the wire can say today: `limits` is a pair of
     // numbers. Where the categories agree — the ordinary case, since the plots
@@ -751,18 +774,29 @@ fn share(
         // plot of a gallery of summaries on one `y(life)` drew its highest dot cut
         // in half. Each plot's outermost dots go into the same fit as its labels. An end at
         // zero is left where it is, as a baseline is on a plot alone.
-        let along = |k: &crate::render::marks::LabelInk| if horizontal {
-            (k.at.0, k.left, k.right, k.panel.0)
-        } else {
-            (k.at.1, k.down, k.up, k.panel.1)
+        //
+        // The range is in data order, and the ink is measured on the page. On a
+        // reversed axis the letters that reach past the high end are the ones on
+        // the low side of the page, as in `svg::draw`.
+        let along = |i: usize, k: &crate::render::marks::LabelInk| {
+            let (at, low, high, len) = if horizontal {
+                (k.at.0, k.left, k.right, k.panel.0)
+            } else {
+                (k.at.1, k.down, k.up, k.panel.1)
+            };
+            match axis(&measured[i], channel).reading.reversed() {
+                true => (at, high, low, len),
+                false => (at, low, high, len),
+            }
         };
         // A dot widens the range by its radius only when its center is already
         // inside it. A density's dots past its rows are its tails, which a page
         // leaves out on purpose beside a plot that draws rows (above); reached
         // for, they stretched a shared `life` axis from 40–82 to 25–95.
         let ink: Vec<(f64, f64, f64, f64)> = group.iter()
-            .flat_map(|&i| measured[i].label_ink.iter().map(along)
-                .chain(measured[i].glyph_ink.iter().map(along).filter(|d| d.0 >= lo && d.0 <= hi)))
+            .flat_map(|&i| measured[i].label_ink.iter().map(move |k| along(i, k))
+                .chain(measured[i].glyph_ink.iter().map(move |k| along(i, k))
+                    .filter(|d| d.0 >= lo && d.0 <= hi)))
             .collect();
         let (lo, hi) = if projected || ink.is_empty() || !(lo.is_finite() && hi.is_finite()) {
             (lo, hi)
@@ -823,12 +857,22 @@ fn share(
         }
     }
 
-    // --- one extent, and one axis ------------------------------------------
-    // In page coordinates, because the panels being compared are in different
-    // cells. The intersection is what every plot in the group can reach, so
-    // fitting to it only ever takes room away — no tick label is squeezed out of
-    // a margin that was measured for it.
-    //
+}
+
+/// One extent, and one axis, for the plots that read one column the same way.
+///
+/// In page coordinates, because the panels being compared are in different
+/// cells. The intersection is what every plot in the group can reach, so
+/// fitting to it only ever takes room away: no tick label is squeezed out of
+/// a margin that was measured for it.
+fn share_axis(
+    group: &[usize],
+    cells: &[Cell],
+    measured: &[Drawn],
+    channel: &Channel,
+    fits: &mut [Fit],
+) {
+    let horizontal = *channel == Channel::X;
     // Only for plots whose measured panel a fitted extent hands back on this
     // axis. A folded facet whose last row is short measured its panels as ending
     // in the first column, and two of them stacked on a shared column were each
@@ -1047,7 +1091,7 @@ fn measured_is_fitted(spec: &PlotSpec) -> bool {
     spec.theme.resolved().ratio.is_none() && !freed && !folded
 }
 
-/// [`measured_is_fitted`], asked of one direction, for `share`.
+/// [`measured_is_fitted`], asked of one direction, for `share_axis`.
 ///
 /// A freed axis moves its tick labels inside the grid only across the other
 /// direction: a freed `y` puts each panel's numbers to its left, which changes
@@ -1398,7 +1442,8 @@ mod tests {
         let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
         let mut diags = Vec::new();
         for group in groups(&measured, &Channel::Y) {
-            share(&group, &cells, &measured, &Channel::Y, &mut fits, &mut specs, &mut diags);
+            share_scale(&group, &measured, &Channel::Y, &mut fits, &mut specs, &mut diags);
+            share_axis(&group, &cells, &measured, &Channel::Y, &mut fits);
         }
         for (i, cell) in cells.iter().enumerate() {
             let drawn = SvgRenderer {
@@ -1452,7 +1497,8 @@ mod tests {
         let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
         let mut diags = Vec::new();
         for group in groups(&measured, &Channel::Y) {
-            share(&group, &cells, &measured, &Channel::Y, &mut fits, &mut specs, &mut diags);
+            share_scale(&group, &measured, &Channel::Y, &mut fits, &mut specs, &mut diags);
+            share_axis(&group, &cells, &measured, &Channel::Y, &mut fits);
         }
         for (i, cell) in cells.iter().enumerate() {
             let drawn = SvgRenderer {
@@ -1467,6 +1513,105 @@ mod tests {
                 assert!(above + 0.5 >= k.up,
                     "plot {i}: the label at {} reaches {:.1}px up with {above:.1}px of panel above it",
                     k.at.1, k.up);
+            }
+        }
+    }
+
+    /// The plots of a page, drawn as the page draws them.
+    fn drawn_on_a_page(cells: Vec<PlotSpec>, data: &HashMap<String, DataFrame>) -> Vec<Drawn> {
+        let root = Figure::Page(PageSpec {
+            arrange: Arrange::Beside,
+            cells: cells.into_iter().map(Into::into).collect(),
+            theme: ThemeSpec::default(),
+        });
+        let (cells, fits, specs) = settled(&root, 900.0, 420.0, data, &mut Vec::new());
+        cells.iter().enumerate().map(|(i, c)| SvgRenderer {
+            fit: fits[i].clone(),
+            composed: true,
+            ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(c), height_of(c))
+        }.draw(&specs[i], data)).collect()
+    }
+
+    /// **The direction and the ticks move no value** (ruled 2026-12-22). Two plots
+    /// that read `people` on one scale share its range whichever way each runs it
+    /// and whichever ticks it draws, and each still draws its own axis. The range
+    /// used to go with the axis, so in two bar plots back to back the longest bar
+    /// of 38.9 and the longest of 45.8 were the same length. Limits and a log scale
+    /// do decide where a value lands, so plots that differ there share nothing.
+    #[test]
+    fn plots_on_one_scale_share_its_range_whichever_way_they_run_it() {
+        let table = |v: Vec<f64>| DataFrame::new()
+            .with_str("age", ["0", "25", "60"].iter().map(|s| s.to_string()).collect())
+            .with_float("people", v);
+        let data = HashMap::from([
+            ("a".to_string(), table(vec![11.2, 38.9, 9.0])),
+            ("b".to_string(), table(vec![14.1, 45.8, 21.0])),
+        ]);
+        let bars = |t: &str, def: crate::ir::ChannelDef| {
+            let mut s = PlotSpec::new().data(t).y("age").layer(Layer::new(Mark::Bar));
+            s.x = Some(def);
+            s
+        };
+        let people = || crate::ir::ChannelDef::field("people");
+        for left in [
+            people().with_reverse(),
+            people().with_tick_count(3),
+            people().with_ticks(vec![0.0, 20.0, 40.0]),
+            people().with_reverse().with_ticks(vec![0.0, 20.0, 40.0]),
+        ] {
+            let drawn = drawn_on_a_page(vec![bars("a", left.clone()), bars("b", people())], &data);
+            assert_eq!(drawn[0].x.range, drawn[1].x.range, "{left:?}");
+            assert!(drawn[0].x.range.1 >= 45.8, "{left:?}: {:?}", drawn[0].x.range);
+            for (i, d) in drawn.iter().enumerate() {
+                assert!(d.svg.contains(">People</text>"), "{left:?}: plot {i} draws its own axis");
+            }
+            // One length, one number: the bars of both plots, in pixels per person.
+            let longest = |d: &Drawn| d.svg.split("<rect ").skip(1)
+                .filter(|r| r.contains("fill-opacity"))
+                .filter_map(|r| r.split("width=\"").nth(1)?.split('"').next()?.parse::<f64>().ok())
+                .fold(0.0, f64::max);
+            let (a, b) = (longest(&drawn[0]) / drawn[0].panel_size.0, longest(&drawn[1]) / drawn[1].panel_size.0);
+            assert!((a / 38.9 - b / 45.8).abs() < 1e-4, "{left:?}: {a} of the panel for 38.9, {b} for 45.8");
+        }
+        for left in [
+            people().with_limits(Some(0.0), Some(60.0)),
+            crate::ir::ChannelDef { scale: Some(crate::ir::ScaleType::Log), ..people() },
+        ] {
+            let drawn = drawn_on_a_page(vec![bars("a", left.clone()), bars("b", people())], &data);
+            assert!(drawn[0].x.range != drawn[1].x.range, "{left:?} is another scale");
+        }
+    }
+
+    /// A reversed axis's labels reach past its high end on the low side of the
+    /// page, so the shared range makes its room there, as a plot alone does.
+    #[test]
+    fn a_label_on_a_reversed_shared_scale_keeps_its_letters() {
+        let data = HashMap::from([("t".to_string(), DataFrame::new()
+            .with_str("name", ["Alexandria", "Carthage", "Thessaly"].iter().map(|s| s.to_string()).collect())
+            .with_float("v", vec![0.5, 5.0, 9.5])
+            .with_float("w", vec![1.0, 2.0, 3.0]))]);
+        let words = |reverse: bool| {
+            let mut l = Layer::new(Mark::Text).encode(Channel::Label, "name");
+            // Beside the point, to its right: all the letters are on one side, and
+            // none is wider than the quarter of a panel a label is given.
+            l.style.nudge = Some("right".into());
+            let mut s = PlotSpec::new().data("t").y("w").layer(l);
+            let v = crate::ir::ChannelDef::field("v");
+            s.x = Some(if reverse { v.with_reverse() } else { v });
+            s
+        };
+        for turned in [[true, true], [true, false], [false, true]] {
+            for (i, d) in drawn_on_a_page(turned.map(words).to_vec(), &data).iter().enumerate() {
+                let (lo, hi) = d.x.range;
+                assert!(!d.label_ink.is_empty());
+                for k in &d.label_ink {
+                    let from_low = (k.at.0 - lo) / (hi - lo) * k.panel.0;
+                    let from_left = if turned[i] { k.panel.0 - from_low } else { from_low };
+                    // A pixel over, for the margins the second layout settles.
+                    assert!(from_left + 1.0 >= k.left && k.panel.0 - from_left + 1.0 >= k.right,
+                        "{turned:?}, plot {i}: the label at {} is {from_left:.1}px from the left of {:.1}px \
+                         and reaches {:.1}px and {:.1}px", k.at.0, k.panel.0, k.left, k.right);
+                }
             }
         }
     }
@@ -1490,7 +1635,8 @@ mod tests {
         let mut diags = Vec::new();
         for channel in [Channel::X, Channel::Y] {
             for group in groups(&measured, &channel) {
-                share(&group, &cells, &measured, &channel, &mut fits, &mut specs, &mut diags);
+                share_scale(&group, &measured, &channel, &mut fits, &mut specs, &mut diags);
+                share_axis(&group, &cells, &measured, &channel, &mut fits);
             }
         }
 
@@ -1522,7 +1668,8 @@ mod tests {
         let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
         let mut diags = Vec::new();
         for group in groups(&measured, &Channel::X) {
-            share(&group, &cells, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+            share_scale(&group, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+            share_axis(&group, &cells, &measured, &Channel::X, &mut fits);
         }
         let limits = |s: &PlotSpec| s.x.as_ref().and_then(|d| d.limits);
         assert_eq!(limits(&specs[0]), limits(&specs[1]),
@@ -1622,7 +1769,8 @@ mod tests {
         assert_eq!(groups, vec![vec![0, 1]], "one column read one way is one axis");
         let mut fits = vec![Fit::free(); 2];
         let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
-        share(&groups[0], &cells, &measured, &Channel::X, &mut fits, &mut specs, &mut Vec::new());
+        share_scale(&groups[0], &measured, &Channel::X, &mut fits, &mut specs, &mut Vec::new());
+        share_axis(&groups[0], &cells, &measured, &Channel::X, &mut fits);
         let limits = |s: &PlotSpec| s.x.as_ref().and_then(|d| d.limits).unwrap();
         assert_eq!(limits(&specs[0]), limits(&specs[1]), "one axis, one domain");
         assert_eq!(limits(&specs[0])[0], Some(0.0), "the stated end is kept");
@@ -1660,7 +1808,8 @@ mod tests {
             let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
             let mut diags = Vec::new();
             for group in groups(&measured, &Channel::X) {
-                share(&group, &cells, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+                share_scale(&group, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+                share_axis(&group, &cells, &measured, &Channel::X, &mut fits);
             }
             (specs.iter().map(|s| s.x.as_ref().and_then(|d| d.limits)).collect(),
              fits.iter().map(|f| f.rows_x).collect())
@@ -1743,7 +1892,8 @@ mod tests {
         let mut diags = Vec::new();
         for channel in [Channel::X, Channel::Y] {
             for group in groups(&measured, &channel) {
-                share(&group, &cells, &measured, &channel, &mut fits, &mut specs, &mut diags);
+                share_scale(&group, &measured, &channel, &mut fits, &mut specs, &mut diags);
+                share_axis(&group, &cells, &measured, &channel, &mut fits);
             }
         }
         for s in &specs {
@@ -1945,7 +2095,8 @@ mod tests {
         let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
         let mut diags = Vec::new();
         for group in groups(&measured, &Channel::X) {
-            share(&group, &cells, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+            share_scale(&group, &measured, &Channel::X, &mut fits, &mut specs, &mut diags);
+            share_axis(&group, &cells, &measured, &Channel::X, &mut fits);
         }
         assert!(fits[0].panel_x.is_none() && fits[1].panel_x.is_none(),
                 "nothing to align: the panels are in different parts of the page");
@@ -2341,7 +2492,8 @@ mod tests {
             assert_eq!(groups, vec![vec![0, 1]], "{arrange:?}: one column, one axis");
             let mut fits = vec![Fit::free(); 2];
             let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
-            share(&groups[0], &cells, &measured, &Channel::X, &mut fits, &mut specs, &mut Vec::new());
+            share_scale(&groups[0], &measured, &Channel::X, &mut fits, &mut specs, &mut Vec::new());
+            share_axis(&groups[0], &cells, &measured, &Channel::X, &mut fits);
             for (spec, fit) in specs.iter().zip(&fits) {
                 let layer = &spec.layers[0];
                 let by_domain = crate::legality::limit_cut(spec, layer, &df);

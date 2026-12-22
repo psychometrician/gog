@@ -242,16 +242,16 @@ start in the middle of the figure and run to the left:
 
 ```{r}
 (data(census_busan) + bar + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    order(age, desc = TRUE) + style(color = "steelblue") + title("Busan")) |
   (data(census_seoul) + bar + y(age) +
-     x(population, limits = c(0, 50000)) +
+     x(population) +
      order(age, desc = TRUE) + style(color = "darkorange") + title("Seoul"))
 ```
 
-*"Given census Busan: bars, y is age, x is population, reversed, from 0 to
-50000, ordered by age, last to first; beside bars from census Seoul, y is age, x
-is population from 0 to 50000, ordered by age, last to first."*
+*"Given census Busan: bars, y is age, x is population, reversed, ordered by age,
+last to first; beside bars from census Seoul, y is age, x is population, ordered
+by age, last to first."*
 
 In both cities the longest bar is at 25, and the bars from 0 to 10 are short.
 Seoul's bar is longer than Busan's in every band except 15 and 20. From 60 up,
@@ -261,13 +261,13 @@ Two plots side by side share a `y` axis when both read the same column the same
 way, so the ages are written once, on the left. Each plot draws its own
 population axis. Both start at 0 in the middle, and neither has a minus sign.
 
-Write the same `limits` in both plots. Two axes that run in opposite directions
-do not share a scale ([A column two plots
-share](../composition.qmd#a-column-two-plots-share)). Without `limits`, gog fits
-each axis to its own city and prints no message. The bars at 25 are then equally
-long, although Busan has 38,900 people in that band and Seoul has 45,800. With
-the same `limits`, two bars of equal length show the same number of people. The
-high end here, 50,000, is larger than the value of the longest bar.
+The two population axes run in opposite directions, and they still share one
+scale ([A column two plots
+share](../composition.qmd#a-column-two-plots-share)). That scale covers the
+populations of both cities, so two bars of equal length show the same number of
+people. At 25, Busan has 38,900 people and Seoul has 45,800, and Seoul's bar is
+the longer one. If you write `limits`, write the same ones in both plots. Two
+plots with different `limits` do not share a scale.
 
 No new atom was needed. The pyramid comes from rules the grammar already states.
 A category on `y` makes the bars horizontal, and a bar runs from zero to its
@@ -293,37 +293,36 @@ domain](../marks/step.qmd#a-category-on-the-domain)):
 
 ```{r}
 (data(census_busan) + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    bar + style(color = "steelblue") + step + style(color = "black") +
    order(age, desc = TRUE) + title("Busan")) |
-  (data(census_seoul) + y(age) + x(population, limits = c(0, 50000)) +
+  (data(census_seoul) + y(age) + x(population) +
      bar + style(color = "darkorange") + step + style(color = "black") +
      order(age, desc = TRUE) + title("Seoul"))
 ```
 
-*"Given census Busan: y is age, x is population, reversed, from 0 to 50000, bars
-colored steelblue and also a step outline colored black, ordered by age, last to
-first; beside bars from census Seoul colored darkorange and also a step outline
-colored black, y is age, x is population, from 0 to 50000, ordered by age, last to
-first."*
+*"Given census Busan: y is age, x is population, reversed, bars colored steelblue
+and also a step outline colored black, ordered by age, last to first; beside bars
+from census Seoul colored darkorange and also a step outline colored black, y is
+age, x is population, ordered by age, last to first."*
 
 Leave out `bar`, and only the outlines are drawn. With no fill, the grid lines
 show inside the pyramid, so a population is easier to read off the axis:
 
 ```{r}
 (data(census_busan) + step + y(age) +
-   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   x(population, reverse = TRUE) +
    order(age, desc = TRUE) + style(color = "steelblue", size = 2) +
    title("Busan")) |
-  (data(census_seoul) + step + y(age) + x(population, limits = c(0, 50000)) +
+  (data(census_seoul) + step + y(age) + x(population) +
      order(age, desc = TRUE) + style(color = "darkorange", size = 2) +
      title("Seoul"))
 ```
 
-*"Given census Busan: a step outline, y is age, x is population, reversed, from 0
-to 50000, ordered by age, last to first, colored steelblue, with size 2; beside a
-step outline from census Seoul, y is age, x is population, from 0 to 50000,
-ordered by age, last to first, colored darkorange, with size 2."*
+*"Given census Busan: a step outline, y is age, x is population, reversed, ordered
+by age, last to first, colored steelblue, with size 2; beside a step outline from
+census Seoul, y is age, x is population, ordered by age, last to first, colored
+darkorange, with size 2."*
 
 In both cities the outline reaches farthest at age 25.
 

@@ -294,14 +294,14 @@ pub(crate) struct Drawn {
     /// Where the plot's text labels are and how far their letters reach
     /// (`marks::LabelInk`). A plot alone widens its own free axis ends with these;
     /// a page shares a scale across plots and widens the shared range with the
-    /// labels of every plot in the group (`page::share`), since a range one plot
+    /// labels of every plot in the group (`page::share_scale`), since a range one plot
     /// widened for its labels shrinks back to too few pixels once it is unioned
     /// with a wider one.
     pub(crate) label_ink: Vec<marks::LabelInk>,
     /// How far the outermost dots of every `point` layer reach past their
     /// centers, in the same form as [`label_ink`](Self::label_ink): each dot's
     /// radius on every side. Read only where a page shares a scale
-    /// (`page::share`); a plot alone already pads its free ends enough for its
+    /// (`page::share_scale`); a plot alone already pads its free ends enough for its
     /// dots, and a shared range wider than its own did not.
     pub(crate) glyph_ink: Vec<marks::LabelInk>,
 }

@@ -7810,3 +7810,21 @@ test("a label is dark or white, whichever reads on the shape under it", () => {
   assert.deepEqual(inks(style({ color: "gold" })), ["gold", "gold"]);
   assert.deepEqual(inks(style({ border_color: "white" })), ["#28283a", "#28283a"]);
 });
+
+// Two plots that read one column on one scale share its range, whichever way each runs
+// it and whichever ticks it draws (ruled 2026-12-22). So bars of equal length show equal
+// amounts in two plots back to back. The same block runs in all four bindings.
+test("two plots that run one column in opposite directions share its scale", () => {
+  const left = data({ age: ["a", "b"], people: [10, 40] });
+  const right = data({ age: ["a", "b"], people: [20, 80] });
+  const longest = (svg, fill) => Math.max(...svg.match(new RegExp(`<rect[^>]*fill="${fill}"[^>]*>`, "g"))
+    .map((bar) => Number(bar.match(/ width="([0-9.]+)"/)[1])));
+  for (const how of [{ reverse: true }, { ticks: [0, 50] }, { tick_count: 3 }]) {
+    const svg = render_svg(beside(
+      plot(left, bar, y(col.age), x(col.people, how), style({ color: "tomato" })),
+      plot(right, bar, y(col.age), x(col.people), style({ color: "navy" }))));
+    // The two panels may differ by a pixel or two, for the ticks' own margins.
+    const twice = longest(svg, "navy") / longest(svg, "tomato");
+    assert.ok(Math.abs(twice - 2) < 0.05, `${JSON.stringify(how)}: ${twice}`);
+  }
+});

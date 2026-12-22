@@ -95,7 +95,7 @@ pub(crate) struct Fit {
     pub(crate) cats_y: Option<Vec<String>>,
     /// The slot range a shared categorical axis runs over, in slot indices
     /// (`-0.5 ..= n-0.5` when nothing overhangs): the widest any plot on it
-    /// needs (`page::share`). A ridge with `density(reach = )` reaches past its
+    /// needs (`page::share_scale`). A ridge with `density(reach = )` reaches past its
     /// own slot and grows its plot's axis, and a plot beside it that kept the
     /// narrower range spaced the same rows differently, under one set of names
     /// (ruled 2026-12-12). `None` for every plot drawn alone. Page state, never

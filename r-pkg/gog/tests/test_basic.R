@@ -11106,3 +11106,25 @@ local({
     stop("FAIL: a label inside a white halo should be dark")
   cat("PASS: a label is dark or white, whichever reads on the shape under it\n")
 })
+
+# Two plots that read one column on one scale share its range, whichever way each runs
+# it and whichever ticks it draws (ruled 2026-12-22). So bars of equal length show equal
+# amounts in two plots back to back. The same block runs in all four bindings.
+local({
+  left <- data.frame(age = c("a", "b"), people = c(10, 40))
+  right <- data.frame(age = c("a", "b"), people = c(20, 80))
+  longest <- function(svg, fill) {
+    bars <- regmatches(svg, gregexpr(sprintf('<rect[^>]*fill="%s"[^>]*>', fill), svg))[[1]]
+    max(as.numeric(sub('.* width="([0-9.]+)".*', "\\1", bars)))
+  }
+  twice <- function(bound) {
+    svg <- render_svg((data(left) + bar + y(age) + bound + style(color = "tomato")) |
+      (data(right) + bar + y(age) + x(people) + style(color = "navy")))
+    longest(svg, "navy") / longest(svg, "tomato")
+  }
+  for (bound in list(x(people, reverse = TRUE), x(people, ticks = c(0, 50)), x(people, tick_count = 3)))
+    # The two panels may differ by a pixel or two, for the ticks' own margins.
+    if (abs(twice(bound) - 2) > 0.05)
+      stop("FAIL: 80 people should be drawn twice as long as 40, not ", twice(bound), " times")
+  cat("PASS: two plots that run one column in opposite directions share its scale\n")
+})
