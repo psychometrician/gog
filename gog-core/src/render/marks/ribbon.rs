@@ -89,26 +89,33 @@ impl SvgRenderer {
             .or_else(|| pattern_map.as_ref().map(|pm| pm.field()));
 
         // Pair the rows a range transform emits — row i the low boundary, i+1 the
-        // high — into (x, lo, hi) triples, dropping any pair a scale cannot place
-        // and sorting by x (a band drawn in data order would fold over itself, the
-        // same reason `write_area` sorts). Both rows of a pair carry the same group,
+        // high — into (x, lo, hi) triples, sorted by x (a band drawn in data order
+        // would fold over itself, the same reason `write_area` sorts). A pair with an
+        // end no scale can place, or one past a stated limit, **ends the band there**
+        // and the next pair starts another, as it breaks a `line` (`marks::runs`;
+        // joined across until 2026-12-22). Both rows of a pair carry the same group,
         // so a per-group slice of the row indices stays correctly paired.
-        let band = |rows: &[usize]| -> Vec<(f64, f64, f64)> {
+        let band = |rows: &[usize]| -> Vec<Vec<(f64, f64, f64)>> {
             let mut tri: Vec<(f64, f64, f64)> = rows
                 .chunks_exact(2)
                 .map(|p| (x_vals[p[0]], y_vals[p[0]], y_vals[p[1]]))
-                .filter(|&(x, lo, hi)| x.is_finite() && lo.is_finite() && hi.is_finite())
+                .filter(|t| t.0.is_finite())
                 .collect();
             tri.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
             // The radar band: a wrapped angular domain repeats no endpoint, so the
             // band is carried back to its first x or it is left with a wedge cut
             // out of it — `line` and `area` close the same way and for the same
             // reason (`close_if_wrapped`, which takes row indices where this takes
-            // the paired triples).
-            if tri.len() >= 2 && polar.is_some_and(|p| p.wraps()) {
-                tri.push(tri[0]);
+            // the paired triples). A broken band has no loop to close.
+            let order: Vec<usize> = (0..tri.len()).collect();
+            let mut cut: Vec<Vec<(f64, f64, f64)>> = super::runs(&order, |k| tri[k].1.is_finite() && tri[k].2.is_finite())
+                .into_iter().map(|run| run.into_iter().map(|k| tri[k]).collect()).collect();
+            if let [whole] = cut.as_mut_slice() {
+                if whole.len() == tri.len() && whole.len() >= 2 && polar.is_some_and(|p| p.wraps()) {
+                    whole.push(whole[0]);
+                }
             }
-            tri
+            cut
         };
 
         // The band as one polygon: the high boundary left→right, then the low
@@ -153,7 +160,6 @@ impl SvgRenderer {
 
             for (gi, part) in parts.iter().enumerate() {
                 let rows: Vec<usize> = part.rows.clone();
-                let tri = band(&rows);
                 let fill: &str = if let Some(c) = &set_color {
                     c
                 } else if color_field.is_some() {
@@ -164,14 +170,13 @@ impl SvgRenderer {
                 };
                 let texture = pattern_map.as_ref().map(|pm| pm.fill_texture(pm.cat_at(rows[0]))).or(st.pattern.as_deref());
                 let fill_url = tex.fill(svg, texture, fill);
-                polygon(svg, &tri, &fill_url, fill_o);
+                for tri in band(&rows) { polygon(svg, &tri, &fill_url, fill_o); }
             }
         } else {
             let fill_o = st.opacity.unwrap_or(OPACITY_DEFAULT);
             let rows: Vec<usize> = (0..n).collect();
-            let tri = band(&rows);
             let fill_url = tex.fill(svg, st.pattern.as_deref(), set_color.as_deref().unwrap_or(PALETTE_GOG[0]));
-            polygon(svg, &tri, &fill_url, fill_o);
+            for tri in band(&rows) { polygon(svg, &tri, &fill_url, fill_o); }
         }
 
         writeln!(svg, "  </g>").unwrap();

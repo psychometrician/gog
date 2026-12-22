@@ -1024,6 +1024,32 @@ points you see, and it is cut at the panel edge. To fit a line to the countries
 between 60 and 80 years, filter the table first and name the filtered table in
 `data()`.
 
+A line that joins values breaks where `limits` leaves one out, as it breaks at a
+missing value ([Missing values](data.qmd#missing-values)). A fitted curve does
+not break. It has a height at every value of `x`, so it is drawn as far as the
+limit and cut there. The `tide` table has two readings above 4 meters, at hours 4 and 19. Both
+plots below end `y` at 4:
+
+```{r}
+#| message: true
+(data(tide) + x(hour) + y(height, limits = c(0, 4)) + line + point +
+   title("line + point")) |
+  (data(tide) + x(hour) + y(height, limits = c(0, 4)) + line * smooth + point +
+     title("line * smooth + point"))
+```
+
+*"Given the tide: x is hour, y is height from 0 to 4, a line and also points,
+beside the same with the line derived by smooth."*
+
+The message says that the limit excludes 2 of 8 rows in each plot. On the left,
+the line runs from hour 7 to hour 16. The readings next to hours 1 and 22 are the
+two left out, so no line joins them, and only their points are drawn. Without
+`point`, a message says that nothing is drawn for those two values. On the
+right, only the two points are left out: the curve is still fitted to all eight
+readings. It reaches 4 meters soon after hour 19 and is cut at the top edge.
+
+An `area`, a `step`, a `ribbon` and a `path` break in the same way.
+
 A heatmap made with `zone * bin` computes neither axis: it cuts both `x` and `y`
 into cells and counts the rows in each
 ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). So on a heatmap, a

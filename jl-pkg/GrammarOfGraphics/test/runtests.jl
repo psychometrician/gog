@@ -7254,3 +7254,24 @@ end
     @test_throws "this `partition` is nested" render_svg(
         counts + zone * partition(:g, :h) + x(:n) + style(gap = 0.1))
 end
+
+# A line breaks at a value the limits leave out (ruled 2026-12-22), as at a missing one,
+# and a fitted curve is drawn up to the limit. The same block runs in all four bindings.
+@testset "a line breaks at a value the limits leave out, and a fitted curve is cut there" begin
+    function strokes(v, mark)
+        path, io = mktemp()
+        svg = redirect_stderr(io) do
+            render_svg(data((day = 1:7, v = v)) + mark + x(:day) + y(:v, limits = (0, 50)))
+        end
+        close(io)
+        length(collect(eachmatch(r"<polyline", svg))), read(path, String)
+    end
+    past = [10, 20, 30, 90, 30, 20, 10]
+    n, said = strokes(past, line)
+    @test n == 2 && occursin("excludes 1 of 7 rows", said)
+    n, said = strokes(past, line * mean)
+    @test n == 2 && occursin("leaves out 1 of 7 computed values", said)
+    @test strokes(past, line * smooth)[1] == 1
+    n, said = strokes([10, 20, 90, 30, 90, 20, 10], line)
+    @test n == 2 && occursin("1 value here has no neighbor", said)
+end

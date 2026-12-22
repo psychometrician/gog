@@ -4631,6 +4631,18 @@ pub fn is_fitted(t: &Transform) -> bool {
     is_fit(t) || is_fit_band(t)
 }
 
+/// Does this transform draw a **curve**: values it works out on a grid of its own,
+/// close enough together to read as one line, a band or a field's level?
+///
+/// The other transforms a joined mark takes give one value for each place, a mean per
+/// month or a count per bin, and the stroke only joins them. The difference is what a
+/// stated limit does (spec §10, ruled 2026-12-22). A separate value past it is left out
+/// and the stroke breaks there, as at a missing value. A curve has a true position at
+/// every point up to the limit, so it is drawn that far and cut there.
+pub fn is_curve(t: &Transform) -> bool {
+    is_fitted(t) || matches!(t, Transform::Density | Transform::Contour | Transform::Cluster)
+}
+
 /// What a fit draws, for a message that describes it: a `straight` is a line and a
 /// `smooth` a curve, and a message saying "curve" of a straight line would describe
 /// a plot the reader did not ask for.

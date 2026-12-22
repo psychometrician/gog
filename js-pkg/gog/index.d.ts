@@ -3453,7 +3453,8 @@ export declare const floor: Atom;
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
  *   `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows outside the limits
- *   are left out, and gog says how many.
+ *   are left out, and gog says how many. A line breaks where a value is left
+ *   out, and a fitted curve is cut at the limit.
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
@@ -3553,7 +3554,8 @@ export declare function x(field: Column, options?: {
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
    * ends are dates: `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows
-   * outside the limits are left out, and gog says how many.
+   * outside the limits are left out, and gog says how many. A line breaks where
+   * a value is left out, and a fitted curve is cut at the limit.
    */
   limits?: readonly (number | Date | null)[];
   /**
@@ -3667,7 +3669,8 @@ export declare function x(field: Column, options?: {
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
  *   `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows outside the limits
- *   are left out, and gog says how many.
+ *   are left out, and gog says how many. A line breaks where a value is left
+ *   out, and a fitted curve is cut at the limit.
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
@@ -3761,7 +3764,8 @@ export declare function y(field: Column, options?: {
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
    * ends are dates: `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows
-   * outside the limits are left out, and gog says how many.
+   * outside the limits are left out, and gog says how many. A line breaks where
+   * a value is left out, and a fitted curve is cut at the limit.
    */
   limits?: readonly (number | Date | null)[];
   /**
@@ -3878,7 +3882,8 @@ export declare function y(field: Column, options?: {
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
  *   `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows outside the limits
- *   are left out, and gog says how many.
+ *   are left out, and gog says how many. A line breaks where a value is left
+ *   out, and a fitted curve is cut at the limit.
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
@@ -3971,7 +3976,8 @@ export declare function z(field: Column, options?: {
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
    * ends are dates: `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows
-   * outside the limits are left out, and gog says how many.
+   * outside the limits are left out, and gog says how many. A line breaks where
+   * a value is left out, and a fitted curve is cut at the limit.
    */
   limits?: readonly (number | Date | null)[];
   /**

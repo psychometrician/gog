@@ -138,14 +138,22 @@ impl SvgRenderer {
         let path_for = |idxs: &mut Vec<usize>| -> Option<(Vec<(f64, f64)>, Vec<usize>)> {
             idxs.retain(|&i| x_vals[i].is_finite() && y_vals[i].is_finite());
             idxs.sort_by(along);
-            if idxs.len() < 2 { return None; }
+            // Bins are contiguous and equal-width, so the width is the center spacing
+            // and the edges are center ± half. A bin alone between two that the limits
+            // left out has no neighbor to measure from, so the spacing is every bin's.
+            let half = match idxs.as_slice() {
+                [a, b, ..] => (x_vals[*b] - x_vals[*a]) / 2.0,
+                [_] if is_hist => {
+                    let every: Vec<f64> = x_vals.iter().copied().filter(|v| v.is_finite()).collect();
+                    let half = super::smallest_step(&every)? / 2.0;
+                    if turned { -half } else { half }
+                }
+                _ => return None,
+            };
 
             let mut pts: Vec<(f64, f64)> = Vec::new();
             let mut rows: Vec<usize> = Vec::new();
             if is_hist {
-                // Bins are contiguous and equal-width, so the width is the center
-                // spacing and the edges are center ± half.
-                let half = (x_vals[idxs[1]] - x_vals[idxs[0]]) / 2.0;
                 // The total is at the highest value: the last edge drawn upright,
                 // the first on its side, which is read top to bottom.
                 let (drop_first, drop_last) = (!(holds_total && turned), !(holds_total && !turned));

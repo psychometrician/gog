@@ -41,7 +41,9 @@ does not move the data.  It changes only where the gridlines fall and how
 the ticks are labeled.}
 
 \item{limits}{The two ends of the axis, as \code{c(low, high)}. \code{NA} on either
-end leaves that end fitted to the data.}
+end leaves that end fitted to the data. Rows outside the limits are left
+out, and gog says how many. A line breaks where a value is left out, and a
+fitted curve is cut at the limit.}
 
 \item{tick_count}{About how many ticks to draw, 2 or more. The axis may
 draw a few more or fewer, because it rounds the tick values to readable

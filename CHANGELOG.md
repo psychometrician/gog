@@ -200,6 +200,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - When every computed value is outside the limits, the plot is refused, and
     the message gives the range the values cover. This includes `limits` on `x`
     and `y`, where an empty panel was drawn.
+- **A line breaks where `limits` leaves out a value.** In `line + x(day) + y(v,
+  limits = c(0, 50))`, a row with a `v` above 50 was left out and the line
+  joined the values beside it, so a day that reached 90 looked flat. In `line *
+  mean`, the line ran past the panel's edge and was cut there, with no message.
+  Both now break at the value left out, as they break at a missing value, and a
+  message says how many are left out. `area`, `step`, `ribbon` and `path` break
+  in the same way, and so do limits on `color`, `size` and `opacity`.
+  - A curve such as `line * smooth`, `line * straight` or `area * density` does
+    not break. It is drawn up to the limit and cut there, as before. In
+    `polar()` it is now cut at the circle, where it was drawn outside it.
+  - A value with a break on each side has no neighbor to join, so nothing is
+    drawn for it. A message now says so, at a missing value too, and suggests
+    `+ point`.
 - **A legend beside a log axis shows the column's own values.** With
   `y(v, scale = "log") + color(v)`, the legend showed logarithms, 1.7 to 3.3 for
   values from 50 to 2,000, and `limits` on `color` did not match them. `size`

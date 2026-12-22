@@ -3058,6 +3058,9 @@ _POSITION_PARAMETERS = dict(
             `None` at either end leaves that end fitted to the data:
             `(0, None)`. On a date axis the ends are dates:
             `(date(2024, 1, 1), date(2024, 12, 31))`.
+            Rows outside the limits are left out, and gog says how many. A line
+            breaks where a value is left out, and a fitted curve is cut at the
+            limit.
     """,
     tick_count="""
         tick_count : int, optional

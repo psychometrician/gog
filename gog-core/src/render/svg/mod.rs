@@ -1016,7 +1016,7 @@ impl SvgRenderer {
             // whenever its neighbor's range came from bin centers.
             let cut = crate::legality::limit_cut_except(
                 spec, layer, &base, self.fit.shared_domain_x, self.fit.shared_domain_y);
-            Some(if cut.is_empty() { base } else { base.keep_rows(&cut.keep) })
+            Some(if cut.is_empty() { base } else { cut_rows(base, &cut, spec, layer) })
         };
 
         // Which axis a one-dimensional transform groups by, and which it writes.
@@ -4554,7 +4554,8 @@ impl SvgRenderer {
                 for fi in 0..if plays { nframes } else { 1 } {
                     let Some(df) = eff_at(fi).get(li) else { continue };
                     let moment = plays.then(|| play_levels[fi].label.as_str());
-                    tally.count(spec, layer, df, x_field, y_field, panel_name.as_deref(), moment);
+                    tally.count(spec, layer, df, x_field, y_field, (cat_x.as_deref(), cat_y.as_deref()),
+                        panel_name.as_deref(), moment);
                 }
             }
 
@@ -5060,6 +5061,20 @@ impl SvgRenderer {
                             shape, color_maps.layer(li), &clip, pol_ref);
                         continue;
                     }
+                    // **A curve past its limits is cut at the circle**, as the panel's
+                    // edge cuts it on a flat plot (ruled 2026-12-22). A polar panel's
+                    // clip is its rectangle, whose corners lie outside the circle, and
+                    // a fitted line drawn into them stood where no radius is.
+                    let rim = pol_ref.filter(|_| {
+                        layer.transforms.iter().any(crate::transform::is_curve)
+                            && df.float_col(y_field).is_some_and(|v| v.iter().any(|&v| unit_norm(v, ys) > 1.0 + 1e-9))
+                    }).map(|p| {
+                        let id = format!("{clip}-rim");
+                        writeln!(svg, r#"  <clipPath id="{id}"><circle cx="{:.2}" cy="{:.2}" r="{:.2}"/></clipPath>"#,
+                            p.cx, p.cy, p.r_max).unwrap();
+                        id
+                    });
+                    let clip = rim.unwrap_or(clip);
                     // A layer that moved its marks writes where each one went.
                     *self.places.borrow_mut() = (rows_here
                         && crate::legality::layer_shows_moved_rows(spec, layer))
@@ -5791,17 +5806,9 @@ fn pile_overlap_warning(
 /// table as it is: a summary of the rows that are there is still a summary.
 fn with_breaks(df: &DataFrame, spec: &PlotSpec, layer: &Layer) -> Option<DataFrame> {
     let gaps = df.gaps()?;
-    if !layer.transforms.is_empty() {
-        return None;
-    }
-    let field = |ch: Channel| spec.position_for(layer, &ch).map(|c| c.field.as_str());
-    // The measure is `y`, or `x` when a category on `y` has turned the mark.
-    let measure = if crate::legality::path_turned(spec, layer, df) { Channel::X } else { Channel::Y };
-    let measured: Vec<&str> = match layer.mark {
-        Mark::Line | Mark::Area | Mark::Step => field(measure).into_iter().collect(),
-        Mark::Path => [Channel::X, Channel::Y, Channel::Z].into_iter().filter_map(field).collect(),
-        _ => return None,
-    };
+    let measured: Vec<&str> = breaking_channels(spec, layer, df)?.iter()
+        .filter_map(|ch| spec.position_for(layer, ch).map(|c| c.field.as_str()))
+        .collect();
     let keep: Vec<bool> = gaps.missing.iter()
         .map(|m| m.iter().all(|c| measured.contains(&c.as_str())))
         .collect();
@@ -5810,6 +5817,95 @@ fn with_breaks(df: &DataFrame, spec: &PlotSpec, layer: &Layer) -> Option<DataFra
         return None;
     }
     Some(gaps.all.keep_rows(&keep))
+}
+
+/// The positions a joined mark breaks at when a row has no value there, or `None` for
+/// a layer that joins no rows of the table: another mark, or one with a transform.
+///
+/// The measure of a `line`, an `area` or a `step`, which is `y`, or `x` when a category
+/// on `y` has turned the mark, and every position of a `path`.
+fn breaking_channels(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> Option<Vec<Channel>> {
+    if !layer.transforms.is_empty() {
+        return None;
+    }
+    match layer.mark {
+        Mark::Line | Mark::Area | Mark::Step => Some(vec![
+            if crate::legality::path_turned(spec, layer, df) { Channel::X } else { Channel::Y }]),
+        Mark::Path => Some(vec![Channel::X, Channel::Y, Channel::Z]),
+        _ => None,
+    }
+}
+
+/// The rows a layer's stated limits keep, with a **break** where a joined mark lost one
+/// (spec §10, ruled 2026-12-22).
+///
+/// A limit leaves a row out, and a `line` used to join the rows on either side of it: a
+/// week that rose to 90 past `y(v, limits = c(0, 50))` was drawn as a flat stroke at 30.
+/// So the row comes back with no value, as a missing one does ([`with_breaks`]), and the
+/// stroke ends before it and starts again after it.
+///
+/// Only a row with rows of its own series on both sides, since at an end there is
+/// nothing to break, and only where a break has a place:
+/// - A row its **domain's** limits left out stays out: it is past an end of the axis.
+/// - A row left out by the measure, or by a `color`, `size` or `opacity`, breaks the
+///   stroke at its place along the domain. A category keeps its slot, wherever it is,
+///   as one with a missing value does.
+/// - A `path` joins rows in the table's order, so it breaks between the row before and
+///   the row after.
+///
+/// The row holds nothing else that a scale reads: a value the picture leaves out may not
+/// widen an axis, a ramp or a range of sizes.
+fn cut_rows(
+    base: DataFrame, cut: &crate::legality::LimitCut, spec: &PlotSpec, layer: &Layer,
+) -> DataFrame {
+    let Some(at) = breaking_channels(spec, layer, &base) else { return base.keep_rows(&cut.keep) };
+    let axis = |ch: &Channel| spec.axis_def(ch).or_else(|| spec.position_for(layer, ch))
+        .map(|d| d.field.clone());
+    let domain = match (&layer.mark, at.first()) {
+        (Mark::Path, _) => None,
+        (_, Some(Channel::X)) => axis(&Channel::Y),
+        _ => axis(&Channel::X),
+    };
+    // The measure loses its value, and so does every scaled channel but the domain.
+    let aesthetics = [Channel::Color, Channel::Size, Channel::Opacity];
+    let measures: Vec<String> = at.iter().filter_map(axis)
+        .filter(|f| base.float_col(f).is_some()).collect();
+    if measures.is_empty() {
+        return base.keep_rows(&cut.keep);
+    }
+    let emptied: Vec<String> = measures.into_iter()
+        .chain(aesthetics.iter().filter_map(|ch| layer.encodings.get(ch)).map(|d| d.field.clone())
+            .filter(|f| base.float_col(f).is_some() && Some(f) != domain.as_ref()))
+        .collect();
+    // Which rows have a place to break at: cut, and by nothing but those channels.
+    let breaks = |i: usize| !cut.keep[i] && cut.cuts.iter().zip(&cut.gone).all(|((ch, ..), gone)| {
+        !gone[i] || at.contains(ch) || aesthetics.contains(ch)
+    });
+    // One entry per series: the span of its kept rows, along the domain or down the table.
+    let splits: Vec<&Vec<String>> = [Channel::Color, Channel::Group, Channel::Pattern].iter()
+        .filter_map(|ch| layer.encodings.get(ch))
+        .filter_map(|d| base.str_col(&d.field)).collect();
+    let series = |i: usize| -> Vec<&str> {
+        splits.iter().map(|c| c.get(i).map_or("", String::as_str)).collect()
+    };
+    let place = match &domain {
+        None => Some((0..base.len()).map(|i| i as f64).collect::<Vec<_>>()),
+        Some(f) => base.float_col(f).cloned(),
+    };
+    let mut spans: HashMap<Vec<&str>, (f64, f64)> = HashMap::new();
+    for i in (0..base.len()).filter(|&i| cut.keep[i]) {
+        let v = place.as_ref().and_then(|p| p.get(i).copied()).unwrap_or(0.0);
+        let span = spans.entry(series(i)).or_insert((v, v));
+        *span = (span.0.min(v), span.1.max(v));
+    }
+    let gaps: Vec<bool> = (0..base.len()).map(|i| {
+        breaks(i) && spans.get(&series(i)).is_some_and(|&(lo, hi)| {
+            place.as_ref().map_or(true, |p| p.get(i).is_some_and(|&v| v > lo && v < hi))
+        })
+    }).collect();
+    let keep: Vec<bool> = cut.keep.iter().zip(&gaps).map(|(&k, &g)| k || g).collect();
+    let out = emptied.iter().fold(base, |df, f| blanked(df, f, &gaps));
+    out.keep_rows(&keep)
 }
 
 /// Copy a layer's own position columns onto the names the shared axes go by.

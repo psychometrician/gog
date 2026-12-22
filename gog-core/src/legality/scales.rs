@@ -152,6 +152,9 @@ pub struct LimitCut {
     pub keep: Vec<bool>,
     /// `(channel, column, excluded)` for every stated domain that cut something.
     pub cuts: Vec<(Channel, String, usize)>,
+    /// Beside each entry of `cuts`, the rows it cut: a joined mark breaks at a row its
+    /// measure's limits cut, and not at one its domain's did (`svg::cut_rows`).
+    pub gone: Vec<Vec<bool>>,
     pub total: usize,
 }
 
@@ -193,6 +196,7 @@ pub fn limit_cut_except(
     let total = df.len();
     let mut keep = vec![true; total];
     let mut cuts = Vec::new();
+    let mut gone = Vec::new();
     let synth = synth_axis(spec, layer, Some(df));
     // **A layer read over two positions writes neither of them** (ruled 2026-12-04).
     // `zone * bin * mean + x(table) + y(depth)` groups by both columns and paints its
@@ -240,18 +244,20 @@ pub fn limit_cut_except(
         // Counted per binding rather than per row, so two domains cutting the
         // same row each say so — the reader needs to know which limit did it,
         // and the totals are reported separately from the rows kept.
-        let mut cut = 0usize;
+        let mut mine = vec![false; total];
         for (i, &v) in col.iter().enumerate().take(keep.len()) {
             if !inside(v) {
                 keep[i] = false;
-                cut += 1;
+                mine[i] = true;
             }
         }
+        let cut = mine.iter().filter(|&&g| g).count();
         if cut > 0 {
             cuts.push((channel, def.field.clone(), cut));
+            gone.push(mine);
         }
     }
-    LimitCut { keep, cuts, total }
+    LimitCut { keep, cuts, gone, total }
 }
 
 /// Does `channel` read a number this layer's own transform writes, on a channel

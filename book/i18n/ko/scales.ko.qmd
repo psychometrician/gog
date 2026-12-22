@@ -655,6 +655,22 @@ data(gapminder_2007) + x(gdp) + y(life, limits = c(60, 80)) + point +
 
 메시지에 따르면 표시 범위 때문에 142개 행 가운데 56개가 빠졌습니다. 빠진 것은 점입니다. 직선은 여전히 142개 나라 모두에 맞춘 것이므로, 보이는 점 대부분보다 아래에 그려지고 패널 가장자리에서 잘립니다. 기대수명이 60세에서 80세 사이인 나라에만 직선을 맞추려면, 먼저 데이터에서 그 행만 골라 두고 `data()`에 그 데이터를 적으십시오.
 
+값을 이어 그린 선은 `limits` 때문에 값이 빠진 곳에서 끊깁니다. 결측값이 있는 곳에서 끊기는 것과 같습니다([결측값](data.qmd#missing-values)). 데이터에 맞춘 곡선은 끊기지 않습니다. 곡선에는 `x`의 어느 값에서나 높이가 있으므로, 표시 범위의 끝까지 그려지고 거기서 잘립니다. `tide`에는 4미터가 넘는 값이 4시와 19시에 하나씩 있습니다. 아래 두 그래프에서는 `y`가 모두 4에서 끝납니다.
+
+```{r}
+#| message: true
+(data(tide) + x(hour) + y(height, limits = c(0, 4)) + line + point +
+   title("line + point")) |
+  (data(tide) + x(hour) + y(height, limits = c(0, 4)) + line * smooth + point +
+     title("line * smooth + point"))
+```
+
+*"tide에서: x는 hour, y는 0부터 4까지의 height, line 그리고 또 point, 그 옆에 line을 smooth로 도출한 같은 그래프."*
+
+메시지에 따르면 두 그래프 모두 표시 범위 때문에 8개 행 가운데 2개가 빠졌습니다. 왼쪽 그래프에서 선은 7시부터 16시까지 이어집니다. 1시와 22시는 바로 옆의 값이 빠졌으므로 선으로 이어지지 않고 점만 그려집니다. `point`를 적지 않으면, 이 두 값은 그려지지 않는다는 메시지가 나옵니다. 오른쪽 그래프에서는 점 두 개만 빠졌습니다. 곡선은 여전히 여덟 개 값 모두에 맞춘 것이며, 19시가 조금 지나 4미터에 이르고 패널 위쪽 가장자리에서 잘립니다.
+
+`area`, `step`, `ribbon`, `path`도 같은 방식으로 끊깁니다.
+
 `zone * bin`으로 그린 heatmap은 어느 축의 값도 계산하지 않습니다. `x`와 `y`를 모두 칸으로 나누고 칸마다 행을 셀 뿐입니다([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). 그래서 heatmap에서는 어느 축에 표시 범위를 정해도 행이 빠집니다.
 
 끝 하나만 정할 수도 있습니다. 정하지 않는 끝에는 `NA`라고 적습니다. `NA`는 R에서 결측값(missing value)을 뜻하는 말이고, Python에서는 `None`, Julia에서는 `missing`, JavaScript에서는 `null`이라고 적습니다([Python](bindings/python.qmd#how-values-are-written), [Julia](bindings/julia.qmd#how-values-are-written), [JavaScript](bindings/javascript.qmd#how-values-are-written) 장 참고). 정하지 않은 끝은 데이터가 정하는 끝으로 남습니다. 그래서 축을 0에서 시작하고 위쪽 끝은 데이터에 맞출 수도 있고, 축을 100에서 끝내고 아래쪽 끝은 데이터에 맞출 수도 있습니다.

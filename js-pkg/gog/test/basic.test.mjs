@@ -7846,3 +7846,31 @@ test("a gap sets the space between a mosaic's cells", () => {
   assert.throws(() => render_svg(plot(counts, layer(zone, partition(col.g, col.h)), x(col.n), style({ gap: 0.1 }))),
     /this `partition` is nested/);
 });
+
+// A line breaks at a value the limits leave out (ruled 2026-12-22), as at a missing one,
+// and a fitted curve is drawn up to the limit. The same block runs in all four bindings.
+test("a line breaks at a value the limits leave out, and a fitted curve is cut there", () => {
+  const strokes = (v, mark) => {
+    const said = [];
+    const write = process.stderr.write;
+    process.stderr.write = (chunk) => { said.push(String(chunk)); return true; };
+    try {
+      const svg = render_svg(plot(data({ day: [1, 2, 3, 4, 5, 6, 7], v }), mark, x(col.day),
+        y(col.v, { limits: [0, 50] })));
+      return { n: svg.split("<polyline").length - 1, said: said.join("") };
+    } finally {
+      process.stderr.write = write;
+    }
+  };
+  const past = [10, 20, 30, 90, 30, 20, 10];
+  const rows = strokes(past, line);
+  assert.equal(rows.n, 2);
+  assert.match(rows.said, /excludes 1 of 7 rows/);
+  const means = strokes(past, layer(line, mean));
+  assert.equal(means.n, 2);
+  assert.match(means.said, /leaves out 1 of 7 computed values/);
+  assert.equal(strokes(past, layer(line, smooth)).n, 1);
+  const lone = strokes([10, 20, 90, 30, 90, 20, 10], line);
+  assert.equal(lone.n, 2);
+  assert.match(lone.said, /1 value here has no neighbor/);
+});

@@ -2740,6 +2740,8 @@ $HELP_BASE
   `(low, high)`. `nothing` or `missing` at either end leaves that end fitted to
   the data, as in `[0, nothing]`. On a date axis, give dates:
   `[Date(2024, 1, 1), Date(2024, 12, 31)]`.
+  Rows outside the limits are left out, and gog says how many. A line breaks
+  where a value is left out, and a fitted curve is cut at the limit.
 - `tick_count`: about how many ticks the axis draws, a whole number of 2 or
   more; 5 when left out. The axis may draw a few more or fewer, because it
   rounds the tick values to readable numbers.

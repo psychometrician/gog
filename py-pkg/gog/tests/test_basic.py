@@ -8413,3 +8413,22 @@ try:
 except GogError as _e:
     assert "this `partition` is nested" in str(_e), _e
 ok("a gap sets the space between a mosaic's cells")
+
+# A line breaks at a value the limits leave out (ruled 2026-12-22), as at a missing one,
+# and a fitted curve is drawn up to the limit. The same block runs in all four bindings.
+def _strokes(v, layer):
+    heard = io.StringIO()
+    with warnings.catch_warnings(record=True) as told, contextlib.redirect_stderr(heard):
+        warnings.simplefilter("always")
+        svg = render_svg(data({"day": [1, 2, 3, 4, 5, 6, 7], "v": v}) + layer
+                         + x(col.day) + y(col.v, limits=(0, 50)))
+    return svg.count("<polyline"), heard.getvalue() + " ".join(str(w.message) for w in told)
+_past = [10, 20, 30, 90, 30, 20, 10]
+_n, _told = _strokes(_past, line)
+assert _n == 2 and "excludes 1 of 7 rows" in _told, (_n, _told)
+_n, _told = _strokes(_past, line * mean)
+assert _n == 2 and "leaves out 1 of 7 computed values" in _told, (_n, _told)
+assert _strokes(_past, line * smooth)[0] == 1
+_n, _told = _strokes([10, 20, 90, 30, 90, 20, 10], line)
+assert _n == 2 and "1 value here has no neighbor" in _told, (_n, _told)
+ok("a line breaks at a value the limits leave out, and a fitted curve is cut there")

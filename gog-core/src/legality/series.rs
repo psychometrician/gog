@@ -63,6 +63,70 @@ pub(crate) fn positions_by_series(
     spec: &PlotSpec, layer: &Layer, df: &DataFrame, x_field: &str, y_field: &str,
     splits: &mut Vec<String>,
 ) -> Option<Vec<(String, usize)>> {
+    let (series, ok) = series_of(spec, layer, df, x_field, y_field, splits)?;
+    let pairs = reads_pairs(layer);
+    Some(series.into_iter().map(|(key, rows)| {
+        let positions = if pairs {
+            rows.chunks_exact(2).filter(|p| ok[p[0]] && ok[p[1]]).count()
+        } else {
+            rows.iter().filter(|&&i| ok[i]).count()
+        };
+        (key, positions)
+    }).collect())
+}
+
+/// How many values of one cell a stroke joins to nothing: a value with a break on
+/// each side of it, where a row is missing or a limit left one out, or an end of the
+/// series on one side and a break on the other. A series that holds one position in
+/// all is not counted here, since [`positions_by_series`] names it.
+///
+/// Read in the order the stroke joins its rows: a `path` down the table, any other
+/// along its domain, whose categories stand in the order `cats` gives. A `step * bin`
+/// closes each bin's outline on its own, so a lone one draws and none is counted.
+pub(crate) fn lone_positions(
+    spec: &PlotSpec, layer: &Layer, df: &DataFrame, x_field: &str, y_field: &str,
+    cats: (Option<&[String]>, Option<&[String]>),
+) -> usize {
+    if layer.mark == Mark::Step && layer.transforms.contains(&Transform::Bin) {
+        return 0;
+    }
+    let Some((series, ok)) = series_of(spec, layer, df, x_field, y_field, &mut Vec::new()) else { return 0 };
+    let turned = path_turned(spec, layer, df);
+    let (domain, slots) = if turned { (y_field, cats.1) } else { (x_field, cats.0) };
+    let place = |i: usize| -> f64 {
+        if let Some(v) = df.float_col(domain) {
+            return v[i];
+        }
+        df.str_col(domain).zip(slots)
+            .and_then(|(c, s)| s.iter().position(|k| *k == c[i]))
+            .map_or(f64::NAN, |k| k as f64)
+    };
+    let step = if reads_pairs(layer) { 2 } else { 1 };
+    series.into_iter().map(|(_, rows)| {
+        // One entry per position: where it is, and whether the stroke has it.
+        let mut at: Vec<(f64, bool)> = rows.chunks_exact(step)
+            .map(|p| (if layer.mark == Mark::Path { 0.0 } else { place(p[0]) }, p.iter().all(|&i| ok[i])))
+            .filter(|(p, _)| p.is_finite())
+            .collect();
+        at.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let has = |k: Option<usize>| k.and_then(|k| at.get(k)).is_some_and(|&(_, drawn)| drawn);
+        match at.iter().filter(|p| p.1).count() {
+            0 | 1 => 0,
+            _ => (0..at.len()).filter(|&k| {
+                at[k].1 && !has(k.checked_sub(1)) && !has(Some(k + 1))
+            }).count(),
+        }
+    }).sum()
+}
+
+/// The rows of each series of one cell, in the order the table first shows them, and
+/// which rows have a place: a finite number or a category at each position, on a row
+/// no limit left out.
+#[allow(clippy::type_complexity)]
+fn series_of(
+    spec: &PlotSpec, layer: &Layer, df: &DataFrame, x_field: &str, y_field: &str,
+    splits: &mut Vec<String>,
+) -> Option<(Vec<(String, Vec<usize>)>, Vec<bool>)> {
     if slot_density(spec, layer, Some(df)).is_some() {
         return None;
     }
@@ -107,16 +171,11 @@ pub(crate) fn positions_by_series(
             }
         }
     }
-    let ok = |i: usize| xs[i] && ys[i];
-    let pairs = reads_pairs(layer);
-    Some(series.into_iter().map(|(key, rows)| {
-        let positions = if pairs {
-            rows.chunks_exact(2).filter(|p| ok(p[0]) && ok(p[1])).count()
-        } else {
-            rows.iter().filter(|&&i| ok(i)).count()
-        };
-        (key, positions)
-    }).collect())
+    let left_out = df.float_col(crate::data::LEFT_OUT);
+    let ok = (0..n).map(|i| {
+        xs[i] && ys[i] && !left_out.is_some_and(|m| m.get(i).is_some_and(|&v| v != 0.0))
+    }).collect();
+    Some((series, ok))
 }
 
 /// Every split that cuts this layer's rows, as the sentence writes it: the

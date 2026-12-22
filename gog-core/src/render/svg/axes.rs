@@ -1072,18 +1072,25 @@ impl Outside {
 /// either. Returns, per axis, how many values were left out and of how many
 /// ([`Outside`]).
 ///
-/// **Not for a mark that joins its rows into one path** (`line`, `area`, `step`,
-/// `ribbon`, `path`). Each of those skips a value it cannot place by joining the
-/// values either side of it, which would draw a straight chord where the curve
-/// left the domain. Until a blank breaks the path there, such a curve is drawn as
-/// before: cut at a flat panel's edge, and past the circle in `polar()`.
+/// **A mark that joins its rows breaks at one** (ruled 2026-12-22): `line * mean` ends
+/// before a mean past the limit and starts again after it, as at a missing value. It
+/// was cut at the panel's edge with nothing said, so a mean of 90 under limits of 0 to
+/// 50 read as a line that went up and never came to a value.
+///
+/// **Not for a curve** (`transform::is_curve`), a fit, a density or a contour, on a mark
+/// that joins its points. Its points are a grid the engine chose, close together, and
+/// the curve has a true position right up to the limit, so it is drawn to it and cut
+/// there: at a flat panel's edge, and at the circle in `polar()`. Nor for a `flow`'s
+/// bands, whose ends are the slots they leave and enter.
 pub(super) fn unplace_outside_domains(
     spec: &PlotSpec, frames: &mut [DataFrame], axes: &[StatedAxis<'_>],
 ) -> Vec<Outside> {
     let mut counts = vec![Outside::default(); axes.len()];
     for (layer, df) in spec.layers.iter().zip(frames.iter_mut()) {
         let joins = matches!(layer.mark, Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon | Mark::Path);
-        if layer.transforms.is_empty() || joins { continue }
+        let curve = joins && layer.transforms.iter()
+            .any(|t| crate::transform::is_curve(t) || matches!(t, Transform::Flow));
+        if layer.transforms.is_empty() || curve { continue }
         for (k, axis) in axes.iter().enumerate() {
             let (lo, hi) = axis.judged;
             let edges = match axis.channel {
@@ -1111,17 +1118,23 @@ pub(super) fn unplace_outside_domains(
             }
             if !gone.iter().any(|&g| g) { continue }
             for c in &cols {
-                let blanked: Vec<f64> = df.float_col(c).into_iter().flatten().zip(&gone)
-                    .map(|(&v, &g)| if g { f64::NAN } else { v })
-                    .collect();
-                *df = match df.time_unit(c) {
-                    Some(u) => std::mem::take(df).with_time(*c, blanked, u),
-                    None => std::mem::take(df).with_float(*c, blanked),
-                };
+                *df = blanked(std::mem::take(df), c, &gone);
             }
         }
     }
     counts
+}
+
+/// `df` with no value in `field` on the rows marked `gone`; a date column stays one.
+pub(super) fn blanked(df: DataFrame, field: &str, gone: &[bool]) -> DataFrame {
+    let Some(col) = df.float_col(field) else { return df };
+    let values: Vec<f64> = col.iter().enumerate()
+        .map(|(i, &v)| if gone.get(i).copied().unwrap_or(false) { f64::NAN } else { v })
+        .collect();
+    match df.time_unit(field) {
+        Some(unit) => df.with_time(field, values, unit),
+        None => df.with_float(field, values),
+    }
 }
 
 /// What [`unplace_outside_domains`] left out, said the way a table's own rows are

@@ -11149,3 +11149,27 @@ local({
     stop("FAIL: a gap on a nested partition should be refused, got: ", substr(nested, 1, 200))
   cat("PASS: a gap sets the space between a mosaic's cells\n")
 })
+
+# A line breaks at a value the limits leave out (ruled 2026-12-22), as at a missing one,
+# and a fitted curve is drawn up to the limit. The same block runs in all four bindings.
+local({
+  days <- data.frame(day = 1:7, v = c(10, 20, 30, 90, 30, 20, 10))
+  said <- character()
+  strokes <- function(p) {
+    said <<- character()
+    svg <- withCallingHandlers(render_svg(p + x(day) + y(v, limits = c(0, 50))),
+      message = function(c) { said <<- c(said, conditionMessage(c)); invokeRestart("muffleMessage") },
+      warning = function(c) { said <<- c(said, conditionMessage(c)); invokeRestart("muffleWarning") })
+    lengths(regmatches(svg, gregexpr("<polyline", svg, fixed = TRUE)))
+  }
+  if (strokes(data(days) + line) != 2 || !any(grepl("excludes 1 of 7 rows", said, fixed = TRUE)))
+    stop("FAIL: a line should break at a row the limits leave out: ", said)
+  if (strokes(data(days) + line * mean) != 2 || !any(grepl("leaves out 1 of 7 computed values", said, fixed = TRUE)))
+    stop("FAIL: a line should break at a mean the limits leave out: ", said)
+  if (strokes(data(days) + line * smooth) != 1)
+    stop("FAIL: a fitted curve should be cut at the limit, not broken")
+  days$v <- c(10, 20, 90, 30, 90, 20, 10)
+  if (strokes(data(days) + line) != 2 || !any(grepl("1 value here has no neighbor", said, fixed = TRUE)))
+    stop("FAIL: a value alone between two breaks should be said: ", said)
+  cat("PASS: a line breaks at a value the limits leave out, and a fitted curve is cut there\n")
+})

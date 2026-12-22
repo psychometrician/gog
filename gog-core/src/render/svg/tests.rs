@@ -19748,3 +19748,125 @@ fn a_label_reads_on_its_panel_and_inside_its_halo() {
     assert_eq!(draw(None, Some("black"), None), ["#ffffff"; 2]);
     assert_eq!(draw(Some("black"), None, Some("tomato")), ["tomato"; 2], "a color that is set is kept");
 }
+
+/// Seven days that rise past 50 on the fourth, once and twice over, for a limit of 50.
+fn past_the_limit() -> HashMap<String, DataFrame> {
+    let v = [10.0, 20.0, 30.0, 90.0, 30.0, 20.0, 10.0];
+    let day: Vec<f64> = (1..8).map(f64::from).collect();
+    let twice = |f: &dyn Fn(f64) -> f64| v.iter().map(|&a| f(a)).collect::<Vec<_>>();
+    HashMap::from([
+        ("one".to_string(), DataFrame::new().with_float("day", day.clone()).with_float("v", v.to_vec())
+            .with_str("name", ["a", "b", "c", "d", "e", "f", "g"].map(String::from).to_vec())),
+        ("two".to_string(), DataFrame::new().with_float("day", [day.clone(), day].concat())
+            .with_float("v", [twice(&|a| a - 2.0), twice(&|a| a + 2.0)].concat())),
+    ])
+}
+
+/// How many strokes or filled pieces a plot of [`past_the_limit`] draws, and what it says.
+fn pieces(table: &str, layer: Layer, x: &str, hi: f64, coord: CoordSpace) -> (usize, String) {
+    let mut spec = PlotSpec::new().data(table).x(x).layer(layer).coord(coord);
+    spec.y = Some(crate::ir::ChannelDef::field("v").with_limits(None, Some(hi)));
+    let (svg, said) = drawn(&spec, &past_the_limit());
+    let count = svg.matches("<polyline").count()
+        + svg.split("<polygon").skip(1).filter(|p| p.contains("fill-opacity")).count();
+    (count, said)
+}
+
+/// The plot, and every message of the drawing in one string.
+fn drawn(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> (String, String) {
+    let d = SvgRenderer::default().draw(spec, data);
+    let said = d.remarks.iter().map(|r| r.message.clone()).collect::<Vec<_>>().join("\n");
+    (d.svg, said)
+}
+
+/// **A value past a stated limit breaks a joined mark** (spec §10, ruled 2026-12-22), as a
+/// missing value does. A table's row past the limit was removed and the rows beside it
+/// joined, a flat stroke at 30 across a day that reached 90. A computed value was drawn off
+/// the panel's edge with nothing said.
+#[test]
+fn a_value_past_a_limit_breaks_a_joined_mark() {
+    for mark in [Mark::Line, Mark::Area, Mark::Step, Mark::Path] {
+        let raw = pieces("one", Layer::new(mark.clone()), "day", 50.0, CoordSpace::Flat);
+        assert_eq!(raw.0, 2, "{mark:?}, a row of the table");
+        assert_eq!(pieces("one", Layer::new(mark.clone()), "day", 100.0, CoordSpace::Flat).0, 1, "{mark:?}, inside");
+    }
+    for (mark, t) in [(Mark::Line, Transform::Mean), (Mark::Area, Transform::Mean),
+                      (Mark::Step, Transform::Mean), (Mark::Ribbon, Transform::Range)] {
+        for coord in [CoordSpace::Flat, CoordSpace::Polar(Default::default())] {
+            if mark == Mark::Step && coord != CoordSpace::Flat { continue } // arcs, counted apart
+            let layer = || Layer::new(mark.clone()).transform(t.clone());
+            let (n, said) = pieces("two", layer(), "day", 50.0, coord.clone());
+            assert_eq!(n, 2, "{mark:?} * {t:?} in {coord:?}");
+            assert!(said.contains("computed values, which fall outside"), "{mark:?} in {coord:?}: {said}");
+            assert_eq!(pieces("two", layer(), "day", 100.0, coord).0, 1, "{mark:?} * {t:?}, inside");
+        }
+    }
+    // A category keeps its slot, so the break has a place on the axis.
+    let mut spec = PlotSpec::new().data("one").x("name").layer(Layer::new(Mark::Line));
+    spec.y = Some(crate::ir::ChannelDef::field("v").with_limits(None, Some(50.0)));
+    let svg = drawn(&spec, &past_the_limit()).0;
+    assert!(svg.contains(">d</text>") && svg.matches("<polyline").count() == 2);
+}
+
+/// Only a row between two others is a break. One at the end of a series is left out as
+/// before, so a limit on `y` does not widen `x` to a row nothing is drawn for; and a row
+/// the domain's own limit removed is past an end of the axis.
+#[test]
+fn a_row_past_a_limit_at_an_end_is_only_left_out() {
+    let data = past_the_limit();
+    let mut spec = PlotSpec::new().data("one").x("day").layer(Layer::new(Mark::Line));
+    spec.y = Some(crate::ir::ChannelDef::field("v").with_limits(Some(15.0), None));
+    let d = SvgRenderer::default().draw(&spec, &data);
+    assert_eq!(d.svg.matches("<polyline").count(), 1);
+    assert!(d.x.range.0 > 1.5 && d.x.range.1 < 6.5, "{:?}", d.x.range);
+    let mut spec = PlotSpec::new().data("one").y("v").layer(Layer::new(Mark::Line));
+    spec.x = Some(crate::ir::ChannelDef::field("day").with_limits(None, Some(5.0)));
+    assert_eq!(drawn(&spec, &data).0.matches("<polyline").count(), 1);
+}
+
+/// **A curve is drawn to the limit and cut there** (ruled 2026-12-22): a fit and a density
+/// have a true position at every point up to it. In `polar()` the circle cuts them, where
+/// they were drawn past it to the panel's rectangle.
+#[test]
+fn a_fitted_curve_is_cut_at_the_limit_and_never_broken() {
+    let smooth = || Layer::new(Mark::Line).transform(Transform::Smooth);
+    let (n, said) = pieces("two", smooth(), "day", 30.0, CoordSpace::Flat);
+    assert_eq!((n, said.contains("computed values")), (1, false), "{said}");
+    let plot = |hi: f64| {
+        let mut spec = PlotSpec::new().data("two").x("day").layer(smooth()).coord(CoordSpace::Polar(Default::default()));
+        spec.y = Some(crate::ir::ChannelDef::field("v").with_limits(None, Some(hi)));
+        drawn(&spec, &past_the_limit()).0
+    };
+    let cut = plot(30.0);
+    let rim = cut.split("<clipPath id=\"").skip(1).find(|c| c.split('"').next().unwrap().ends_with("-rim"))
+        .expect("a circle to cut the curve at");
+    assert!(rim.split("</clipPath>").next().unwrap().contains("<circle"), "{rim:.120}");
+    let id = rim.split('"').next().unwrap();
+    assert!(cut.contains(&format!("clip-path=\"url(#{id})\"")), "the curve is drawn inside it");
+    assert!(!plot(200.0).contains("-rim\""), "a curve inside the limits needs no circle");
+    let mut spec = PlotSpec::new().data("two").x("day").layer(smooth())
+        .coord(CoordSpace::Polar(Default::default()));
+    spec.y = Some(crate::ir::ChannelDef::field("v").with_reverse());
+    assert!(!drawn(&spec, &past_the_limit()).0.contains("-rim\""), "nor does one on a reversed radius");
+}
+
+/// **A value alone between two breaks is said** (ruled 2026-12-22): a stroke joins it to
+/// nothing, and the note about the rows left out does not count it. A `point` on the same
+/// positions draws it, and then there is nothing to say.
+#[test]
+fn a_value_alone_between_two_breaks_is_said() {
+    let v = vec![10.0, 90.0, 20.0, 90.0, 30.0, 25.0, 90.0, 10.0];
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("day", (1..9).map(f64::from).collect()).with_float("v", v))]);
+    let plot = |layers: Vec<Layer>, hi: f64| {
+        let mut spec = layers.into_iter().fold(PlotSpec::new().data("t").x("day"), |s, l| s.layer(l));
+        spec.y = Some(crate::ir::ChannelDef::field("v").with_limits(None, Some(hi)));
+        drawn(&spec, &data).1
+    };
+    let said = plot(vec![Layer::new(Mark::Line)], 50.0);
+    assert!(said.contains("3 values here have no neighbor") && said.contains("Add `+ point` to draw them"), "{said}");
+    let said = plot(vec![Layer::new(Mark::Line), Layer::new(Mark::Point)], 50.0);
+    assert!(!said.contains("no neighbor"), "{said}");
+    let said = plot(vec![Layer::new(Mark::Line)], 100.0);
+    assert!(!said.contains("no neighbor"), "{said}");
+}

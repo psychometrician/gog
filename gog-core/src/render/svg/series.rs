@@ -35,6 +35,9 @@ pub(super) struct SeriesTally {
     splits: Vec<String>,
     /// The series holding one position, each with where it held one.
     short: Vec<Short>,
+    /// The values of longer series that have a break on each side, so that no stroke
+    /// reaches them (`legality::lone_positions`).
+    lone: usize,
 }
 
 /// One series that held a single position, and where.
@@ -57,11 +60,13 @@ impl SeriesTally {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn count(
         &mut self, spec: &PlotSpec, layer: &Layer, df: &DataFrame,
-        x_field: &str, y_field: &str, panel: Option<&str>, moment: Option<&str>,
+        x_field: &str, y_field: &str, cats: (Option<&[String]>, Option<&[String]>),
+        panel: Option<&str>, moment: Option<&str>,
     ) {
         if df.is_empty() {
             return;
         }
+        self.lone += crate::legality::lone_positions(spec, layer, df, x_field, y_field, cats);
         let Some(series) = crate::legality::positions_by_series(
             spec, layer, df, x_field, y_field, &mut self.splits,
         ) else {
@@ -141,6 +146,35 @@ fn shown_elsewhere(spec: &PlotSpec, li: usize) -> bool {
     })
 }
 
+/// The values a stroke leaves undrawn because it breaks on both sides of them, said
+/// once per layer (ruled 2026-12-22).
+///
+/// A line that breaks where a value is missing, or where `limits` left one out, joins
+/// nothing to a value alone between two breaks. The message about the rows left out
+/// counts only those rows, so the lone value went missing with nothing said (§12).
+fn lone_values(spec: &PlotSpec, tallies: &[Option<SeriesTally>]) -> Vec<Diagnostic> {
+    tallies.iter().enumerate().filter_map(|(li, t)| {
+        let n = t.as_ref()?.lone;
+        if n == 0 || shown_elsewhere(spec, li) {
+            return None;
+        }
+        let layer = &spec.layers[li];
+        let (values, have, them) = match n {
+            1 => ("1 value".to_string(), "has", "it"),
+            _ => (format!("{n} values"), "have", "them"),
+        };
+        Some(Diagnostic {
+            kind: crate::legality::DiagnosticKind::Assumption,
+            message: format!(
+                "gog: `{}` joins neighboring values, and {values} here {have} no neighbor, because \
+                 the rows beside {them} are missing or left out, so nothing is drawn for {them}. \
+                 Add `+ {}` to draw {them}.",
+                crate::legality::mark_name(&layer.mark), alone(layer),
+            ),
+        })
+    }).collect()
+}
+
 /// What the tallies add up to: a refusal when no layer of the plot draws a thing,
 /// and otherwise a note for each layer that left a series out.
 ///
@@ -186,7 +220,7 @@ pub(super) fn one_position(spec: &PlotSpec, tallies: &[Option<SeriesTally>]) -> 
         return vec![Diagnostic { kind: crate::legality::DiagnosticKind::Illegal, message }];
     }
 
-    let mut out = Vec::new();
+    let mut out = lone_values(spec, tallies);
     for (li, t) in tallies.iter().enumerate() {
         let Some(t) = t else { continue };
         if t.short.is_empty() || shown_elsewhere(spec, li) {
