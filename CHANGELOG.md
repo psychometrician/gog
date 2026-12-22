@@ -78,6 +78,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   height, so plots arranged in a column could run off the foot of the page. A
   plot too tall for the page is now made smaller to fit on it. Every other plot
   is the size it was.
+- **A label beyond the data no longer touches the panel's edge.** A label past
+  the largest or smallest value, such as a star set above a group's highest
+  point with `style(nudge = "up")`, could touch the top of the panel. The axis
+  now extends past such a label, leaving a space half as wide as the axis's
+  margin. A plot whose labels are farther from the edge than that is drawn
+  exactly as before.
 
 ## 0.6.7 (2026-12-20)
 

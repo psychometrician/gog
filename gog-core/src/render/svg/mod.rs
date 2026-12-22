@@ -74,7 +74,7 @@ pub(crate) const OVERLAY_OUTLINE_W: f64 = 1.3;
 /// follows the data instead; this is the small margin that keeps a mark off the
 /// frame line. A *baseline* end (0, where a bar or area measures from) gets none
 /// of it — zero is a real coordinate, and a gap below it would misplace it.
-const AXIS_EXPAND: f64 = 0.05;
+pub(crate) const AXIS_EXPAND: f64 = 0.05;
 
 /// The panel background fill — and the color a histogram's bins are separated by.
 ///

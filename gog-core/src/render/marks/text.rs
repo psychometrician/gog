@@ -8,7 +8,7 @@ use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::nest::Nest;
 use crate::render::polar::Polar;
 use crate::render::encode::{opacity_at, text_size_at};
-use crate::render::svg::{SvgRenderer, TEXT_FILL};
+use crate::render::svg::{SvgRenderer, AXIS_EXPAND, TEXT_FILL};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
 use crate::render::svg::unit_norm;
 use crate::render::{hash01, Layout, Whole};
@@ -562,10 +562,11 @@ impl SvgRenderer {
                     up = up.max(by - cy);
                     down = down.max(cy - by);
                 }
+                let (air_x, air_y) = (label_air(l.w()), label_air(l.h()));
                 ink.push(LabelInk {
                     at: (x_vals[i], y_vals[i]),
-                    left: left + LABEL_AIR, right: right + LABEL_AIR,
-                    up: up + LABEL_AIR, down: down + LABEL_AIR,
+                    left: left + air_x, right: right + air_x,
+                    up: up + air_y, down: down + air_y,
                     panel: (l.w(), l.h()),
                 });
             }
@@ -1120,8 +1121,28 @@ pub(crate) struct LabelInk {
 }
 
 /// The clear space kept between a label and the panel's edge, in pixels, so the
-/// letters given room do not touch the frame.
+/// letters given room do not touch the frame. The least a label keeps
+/// ([`label_air`]), and what a large dot at the edge keeps.
 pub(crate) const LABEL_AIR: f64 = 3.0;
+
+/// The clear space a label's letters keep from the panel's edge, in pixels, along
+/// a panel `len` pixels long: half the margin the axis leaves past its data, and
+/// never less than [`LABEL_AIR`].
+///
+/// An axis breathes past its data by [`AXIS_EXPAND`] of the data's span at each
+/// end, which is `AXIS_EXPAND / (1 + 2 AXIS_EXPAND)` of the panel. A label whose
+/// letters reach past that margin moves the axis's end (`room_for_labels`), and
+/// with 3 pixels of air it then sat against the frame: a star nudged up above a
+/// group's highest point touched the top of the panel while the point below it
+/// had 24 pixels (ruled 2026-12-21). Half the data's margin keeps the letters
+/// clear of the frame. A 13 px label centered on a point at the edge reaches
+/// less than that past it on a panel longer than 206 px, so there it moves no
+/// axis, as before; on a shorter panel it now moves the end a little, as it
+/// already did below 169 px.
+pub(crate) fn label_air(len: f64) -> f64 {
+    let margin = len * AXIS_EXPAND / (1.0 + 2.0 * AXIS_EXPAND);
+    (margin / 2.0).max(LABEL_AIR)
+}
 
 /// What `repel` could not separate in one drawing of a layer: how many labels
 /// still overlap another, of how many it placed.

@@ -886,6 +886,55 @@ fn the_room_for_a_label_is_the_fit_that_holds_its_letters() {
                (None, None), "a label inside the panel asks for nothing");
 }
 
+/// **A label that moves an axis end keeps clear of the frame** (ruled
+/// 2026-12-21). With 3 px of air a star nudged up above the highest point sat
+/// against the top of the panel while the point under it kept the axis's whole
+/// margin. It now keeps half that margin. A label centered on a point at the edge
+/// reaches less far than that past it, so it moves no axis, as before.
+#[test]
+fn a_label_that_moves_an_axis_end_keeps_clear_of_the_frame() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", vec!["a".into(), "b".into()])
+        .with_float("v", vec![1.0, 9.0])
+        .with_str("s", vec!["ns".into(), "*".into()]))]);
+    let plot = |nudge: Option<&str>| {
+        let mut text = Layer::new(Mark::Text).encode(Channel::Label, "s");
+        text.style.nudge = nudge.map(Into::into);
+        PlotSpec::new().data("t").x("g").y("v").layer(Layer::new(Mark::Point)).layer(text)
+    };
+    let num = |s: &str, key: &str| -> f64 {
+        let at = s.find(key).unwrap_or_else(|| panic!("no {key}")) + key.len();
+        s[at..s[at..].find('"').unwrap() + at].parse().unwrap()
+    };
+    // The top of the highest label's letters, the top of the panel the labels are
+    // clipped to, and the panel's height.
+    let gap = |svg: &str| -> (f64, f64) {
+        let group = svg.find(r#"font-family="system-ui,sans-serif" font-size=""#)
+            .expect("the labels' group");
+        let head = &svg[..group];
+        let clip = &head[head.rfind("url(#").expect("a clipped group") + 5..];
+        let clip = &clip[..clip.find(')').unwrap()];
+        let rect = &svg[svg.find(&format!("<clipPath id=\"{clip}\"")).expect("its clip")..];
+        let (top, height) = (num(rect, " y=\""), num(rect, " height=\""));
+        let fs = num(&svg[group..], "font-size=\"");
+        let body = &svg[group..svg[group..].find("</g>").unwrap() + group];
+        let highest = body.split("<text").skip(1).map(|t| num(t, " y=\""))
+            .fold(f64::MAX, f64::min);
+        (highest - crate::render::text::estimate_cap_height(fs) - top, height)
+    };
+    let (clear, height) = gap(&SvgRenderer::default().render(&plot(Some("up")), &data));
+    let air = crate::render::marks::label_air(height);
+    assert!(air > 3.0, "the air is more than the 3 px it was ({air:.1})");
+    assert!(clear >= air - 0.5,
+            "the star keeps {air:.1} px from the top of the panel, not {clear:.1}");
+    // Centered on its point, a label at the edge moves nothing: the plot is the
+    // first drawing, with no room asked for.
+    let first = SvgRenderer { label_room: Some([(None, None); 2]), ..SvgRenderer::default() };
+    assert_eq!(SvgRenderer::default().render(&plot(None), &data),
+               first.render(&plot(None), &data),
+               "a label centered on an edge point widens no axis");
+}
+
 /// **A ring is numbered as it is counted, from 1 at the center** (spec §8). `depth`
 /// holds each ring's midpoint, since the same column places the ring, so a legend
 /// read off it said 1.5 and 2.5; a zone colored by it reads the ring's number, and a

@@ -512,7 +512,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 `area`는 가로로도 패널의 왼쪽 가장자리부터 오른쪽 가장자리까지 꽉 차게 그려집니다. 여백은 축 끝에 있는 점이 패널 가장자리에 걸려 잘리지 않게 하려고 두는데, 영역에는 잘릴 점이 없습니다. 영역 옆에 여백을 두면 빈 공간만 남으므로, gog는 영역을 패널 가장자리까지 그립니다. 앞의 영역 그래프는 패널의 폭을 다 쓰는데, 소득을 그린 scatter plot에는 여백이 남아 있는 것도 이 때문입니다. 선(line)을 그릴 때는 점(point)과 마찬가지로 여백을 둡니다. 같은 그래프에 영역과 `point` 레이어를 함께 그릴 때도 여백을 둡니다. 두 레이어가 축 하나를 함께 쓰는데, 점에는 여백이 필요하기 때문입니다.
 
-레이블(label)도 값이 있는 곳보다 글씨의 폭만큼 더 바깥까지 그려집니다. 데이터가 정하는 끝 근처의 레이블이 패널 안에 들어가지 않으면, gog는 그 글씨가 들어갈 만큼만 축을 늘립니다. 아래 그래프에서는 Oceania의 막대가 가장 길고, 그 레이블은 막대 끝 바깥에 적혀 있습니다. 레이블은 `text` 레이어(layer)로 그렸습니다([숫자 레이블](marks/text.qmd#number-labels-the-value-on-each-mark)).
+레이블(label)도 값이 있는 곳보다 글씨의 폭만큼 더 바깥까지 그려집니다. 데이터가 정하는 끝 근처의 레이블이 패널 안에 들어가지 않으면, gog는 그 글씨가 들어가고 패널 가장자리와 조금 떨어질 만큼 축을 늘립니다. 아래 그래프에서는 Oceania의 막대가 가장 길고, 그 레이블은 막대 끝 바깥에 적혀 있습니다. 레이블은 `text` 레이어(layer)로 그렸습니다([숫자 레이블](marks/text.qmd#number-labels-the-value-on-each-mark)).
 
 ```{r}
 data(gapminder_2007) + bar * mean + y(continent) + x(life) +
@@ -522,7 +522,7 @@ data(gapminder_2007) + bar * mean + y(continent) + x(life) +
 
 *"gapminder 2007에서: mean으로 도출한 bar, y는 continent, x는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 1자리, nudge는 right."*
 
-Oceania의 80.7은 패널 오른쪽 가장자리 바로 안쪽에서 끝납니다. 축을 늘릴 때는 데이터가 정하는 끝만 늘리고, 기준선은 그대로 둡니다. 여러분이 [`limits`](#limits-stating-the-range-yourself)로 정한 끝도 그대로 두며, 그 끝을 넘는 레이블은 패널 가장자리에서 잘립니다.
+Oceania의 80.7은 패널 오른쪽 가장자리보다 조금 안쪽에서 끝납니다. 축을 늘릴 때는 데이터가 정하는 끝만 늘리고, 기준선은 그대로 둡니다. 여러분이 [`limits`](#limits-stating-the-range-yourself)로 정한 끝도 그대로 두며, 그 끝을 넘는 레이블은 패널 가장자리에서 잘립니다.
 
 ## 색과 크기에도 쓰는 척도 {#a-scale-is-not-only-for-axes}
 
