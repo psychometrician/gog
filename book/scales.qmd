@@ -1066,6 +1066,13 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 population on a log scale from 1e5 to 2e9."*
 
+On `color`, `size` and `opacity`, rows outside the limits are left out, as on an
+axis, and a message says how many. When a transform computes the value, the
+limits apply to the computed value. So with `zone * mean`, a cell is left out
+when its mean is outside the limits, and the mean still uses every row of the
+cell. The section [A grid of numbers](marks/zone.qmd#a-grid-of-numbers) draws
+this plot with a color scale from 50 to 75 years.
+
 On a categorical axis `limits` is refused, and the refusal names the two ways to
 get what you meant. A category has no range to lie inside. Choosing *which*
 categories appear is filtering your table, and choosing what order they appear

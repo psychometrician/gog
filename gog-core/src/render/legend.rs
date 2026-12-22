@@ -52,7 +52,7 @@ use crate::scale::ChannelScale;
 /// digits of the largest row; a key that reaches one or more keeps two
 /// decimals, the precision of the tier just above. `largest` is the largest
 /// magnitude among the key's rows.
-fn fmt_value(v: f64, largest: f64) -> String {
+pub(crate) fn fmt_value(v: f64, largest: f64) -> String {
     let abs = v.abs();
     let bare = |s: String| -> String {
         match s.contains('.') {
@@ -635,7 +635,7 @@ pub(crate) fn collect_legends(
             table
         };
         let Some(df)  = src                  else { continue };
-        let Some(col) = df.float_col(field)  else { continue };
+        let Some(col) = df.measured_col(field)  else { continue };
         let sc = drawn_scale(wholes.get(i), &Channel::Color, col, field, def);
         let ramp = &ramps[i];
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
@@ -1002,7 +1002,7 @@ fn key_source<'a>(
 ) -> Option<(&'a DataFrame, &'a [f64])> {
     let table = ctx.resolve_data(&layer.data);
     let drawn = || whole.and_then(|w| {
-        w.unsplit.float_col(field).map(|col| (w.unsplit, col.as_slice()))
+        w.unsplit.measured_col(field).map(|col| (w.unsplit, col.as_slice()))
     });
     if crate::legality::names_a_written_column(ctx.spec, layer, table, channel, field) {
         return drawn();

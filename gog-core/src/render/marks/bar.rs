@@ -128,10 +128,10 @@ impl SvgRenderer {
         // it leaves no gap.
         let too_short = |len: f64, least: f64| if stacked || floating { !(len > 0.0) } else { len < least };
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
-        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
+        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.measured_col(&c.field));
         let color_scale = whole.channel_scale(layer, &Channel::Color);
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
-        let opacity_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.float_col(&c.field));
+        let opacity_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.measured_col(&c.field));
         let op_scale = whole.channel_scale(layer, &Channel::Opacity);
 
         let st = &layer.style;
@@ -194,8 +194,9 @@ impl SvgRenderer {
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
         // Each bar drawn on the plane, for `write_row_places` below.
         let mut drawn: Vec<(usize, (f64, f64), Option<[f64; 4]>)> = Vec::new();
+        let gone = super::left_out(df);
         for i in 0..n {
-            if keep.is_some_and(|k| !k.get(i).copied().unwrap_or(false)) {
+            if keep.is_some_and(|k| !k.get(i).copied().unwrap_or(false)) || gone(i) {
                 continue;
             }
             let ramped: String;
@@ -504,7 +505,7 @@ impl SvgRenderer {
         if n == 0 { return; }
 
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
-        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
+        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.measured_col(&c.field));
         let color_scale = whole.channel_scale(layer, &Channel::Color);
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         let st = &layer.style;
@@ -544,7 +545,9 @@ impl SvgRenderer {
         }
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+        let gone = super::left_out(df);
         for i in order {
+            if gone(i) { continue }
             let ramped: String;
             let color: &str = match (color_labels, color_vals) {
                 (Some(labels), _) => {
@@ -622,9 +625,10 @@ impl SvgRenderer {
         let order = super::floor_order(n, &px, &px, &py, &py, xs, ys, base, scene);
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+        let gone = super::left_out(df);
         for i in order {
             let (nx, ny, top) = (unit_norm(px[i], xs), unit_norm(py[i], ys), unit_norm(z_col[i], zs));
-            if ![nx, ny, top].iter().all(|v| v.is_finite()) { continue; }
+            if gone(i) || ![nx, ny, top].iter().all(|v| v.is_finite()) { continue; }
             let a = scene.to_screen(nx, ny, base);
             let b = scene.to_screen(nx, ny, top);
             writeln!(svg,
@@ -677,9 +681,10 @@ impl SvgRenderer {
 
         // Every visible spike, far foot first.
         let mut pieces: Vec<(f64, usize, (f64, f64), (f64, f64))> = Vec::new();
+        let gone = super::left_out(df);
         for i in 0..n {
             let v = vals[i];
-            if !(lons[i].is_finite() && lats[i].is_finite() && v.is_finite()) || v < 0.0 {
+            if gone(i) || !(lons[i].is_finite() && lats[i].is_finite() && v.is_finite()) || v < 0.0 {
                 continue;
             }
             let h = crate::render::globe::SPIKE_MAX * (v / top).min(1.0);
@@ -724,7 +729,7 @@ impl<'a> SpikeColor<'a> {
         let on = layer.encodings.get(&Channel::Color);
         SpikeColor {
             labels: on.and_then(|c| df.str_col(&c.field)).map(Vec::as_slice),
-            values: on.and_then(|c| df.float_col(&c.field)).map(Vec::as_slice),
+            values: on.and_then(|c| df.measured_col(&c.field)).map(Vec::as_slice),
             scale: whole.channel_scale(layer, &Channel::Color),
             stops: ramp.iter().map(String::as_str).collect(),
             set: super::set_color(layer),

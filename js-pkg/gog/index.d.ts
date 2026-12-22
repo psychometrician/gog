@@ -4363,7 +4363,10 @@ export declare const map: Atom & {
  *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the color
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
- *   that end to the data. Layers that map the same column share one scale,
+ *   that end to the data. A row outside the limits is left out before any
+ *   transform runs. A value a transform computes, such as a mean or a count, is
+ *   compared with the limits after it is computed. Either way a message says how
+ *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`, `scale`
  *   and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4449,7 +4452,10 @@ export declare function color(field: Column, options?: {
   exponent?: number;
   /**
    * The two ends of the color scale, `[low, high]`, for a column of numbers.
-   * `null` at either end leaves that end to the data. Layers that map the same
+   * `null` at either end leaves that end to the data. A row outside the limits
+   * is left out before any transform runs. A value a transform computes, such
+   * as a mean or a count, is compared with the limits after it is computed.
+   * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
    * same `limits`, `scale` and `reverse`.
    */
@@ -4723,7 +4729,10 @@ export declare function group(field: Column, options?: {
  *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the size
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
- *   that end to the data. Layers that map the same column share one scale,
+ *   that end to the data. A row outside the limits is left out before any
+ *   transform runs. A value a transform computes, such as a mean or a count, is
+ *   compared with the limits after it is computed. Either way a message says how
+ *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`, `scale`
  *   and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4795,7 +4804,10 @@ export declare function size(field: Column, options?: {
   exponent?: number;
   /**
    * The two ends of the size scale, `[low, high]`, for a column of numbers.
-   * `null` at either end leaves that end to the data. Layers that map the same
+   * `null` at either end leaves that end to the data. A row outside the limits
+   * is left out before any transform runs. A value a transform computes, such
+   * as a mean or a count, is compared with the limits after it is computed.
+   * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
    * same `limits`, `scale` and `reverse`.
    */
@@ -5040,7 +5052,10 @@ export declare function shape(field: Column, options?: {
  *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the opacity
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
- *   that end to the data. Layers that map the same column share one scale,
+ *   that end to the data. A row outside the limits is left out before any
+ *   transform runs. A value a transform computes, such as a mean or a count, is
+ *   compared with the limits after it is computed. Either way a message says how
+ *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`, `scale`
  *   and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -5112,7 +5127,10 @@ export declare function opacity(field: Column, options?: {
   exponent?: number;
   /**
    * The two ends of the opacity scale, `[low, high]`, for a column of numbers.
-   * `null` at either end leaves that end to the data. Layers that map the same
+   * `null` at either end leaves that end to the data. A row outside the limits
+   * is left out before any transform runs. A value a transform computes, such
+   * as a mean or a count, is compared with the limits after it is computed.
+   * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
    * same `limits`, `scale` and `reverse`.
    */

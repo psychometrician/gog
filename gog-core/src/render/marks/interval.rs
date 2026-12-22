@@ -198,6 +198,7 @@ impl SvgRenderer {
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
         // Rows pair up (low, high). A trailing odd row (which `range` never
         // emits) is ignored rather than drawn as a half-interval.
+        let gone = super::left_out(df);
         let mut i = 0;
         while i + 1 < n {
             // **A low end with no place on a log axis starts the whisker at the
@@ -209,7 +210,7 @@ impl SvgRenderer {
             // this case: a computed low is otherwise finite whenever its high is.
             let lo_open = !ext_vals[i].is_finite() && ext_vals[i + 1].is_finite();
             // Both rows of a pair share one slot; read it from the low row.
-            if !(pos_vals[i].is_finite() && (ext_vals[i].is_finite() || lo_open)
+            if gone(i) || !(pos_vals[i].is_finite() && (ext_vals[i].is_finite() || lo_open)
                 && ext_vals[i + 1].is_finite())
             {
                 i += 2;
@@ -369,11 +370,12 @@ impl SvgRenderer {
         drawn.sort_by_key(|i| rank.get(i).copied().unwrap_or(usize::MAX));
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+        let gone = super::left_out(df);
         for i in drawn {
             // A low end with no place on a log `z` starts at the axis's own start, as
             // flat (see `write_interval`), with no cap there.
             let lo_open = !z_col[i].is_finite() && z_col[i + 1].is_finite();
-            if !((z_col[i].is_finite() || lo_open) && z_col[i + 1].is_finite()) { continue; }
+            if gone(i) || !((z_col[i].is_finite() || lo_open) && z_col[i + 1].is_finite()) { continue; }
             let z_lo = if lo_open { zs.0.min(zs.1) } else { z_col[i] };
             let (stroke_w, stroke_o) = (each.width(i), each.opacity(i));
             let stroke: &str = match (&set_color, color_labels) {

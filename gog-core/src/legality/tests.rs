@@ -13958,6 +13958,26 @@ fn a_y_limit_on_a_plane_cut_into_cells_drops_its_rows_as_an_x_limit_does() {
 }
 
 #[test]
+fn a_limit_on_a_computed_color_cuts_no_row_and_one_on_a_tables_column_does() {
+    // (ruled 2026-12-22) The ordering rule on the channels that are not positions:
+    // a mean is judged after it is computed, so the rows it reads are all kept, and
+    // a column no transform touches is cut before the transform, as it always was.
+    let kept = |mark: Mark, y: &str, t: Option<Transform>, channel: Channel| {
+        let layer = Layer::new(mark)
+            .encode_def(channel, ChannelDef::field("life").with_limits(Some(1e6), Some(2e6)));
+        let layer = match t { Some(t) => layer.transform(t), None => layer };
+        let s = PlotSpec::new().data("t").x("continent").y(y).layer(layer);
+        limit_cut(&s, &s.layers[0], &data()["t"]).keep.iter().filter(|&&k| k).count()
+    };
+    for (mark, y, channel) in [(Mark::Zone, "region", Channel::Color), (Mark::Point, "life", Channel::Color),
+                               (Mark::Point, "life", Channel::Size), (Mark::Point, "life", Channel::Opacity)] {
+        let what = format!("{mark:?} {channel:?}");
+        assert_eq!(kept(mark.clone(), y, Some(Transform::Mean), channel.clone()), 3, "{what} of a mean");
+        assert_eq!(kept(mark, y, None, channel), 0, "{what} of the table's own column");
+    }
+}
+
+#[test]
 fn a_domain_that_keeps_no_row_is_fatal() {
     // An empty panel with fabricated axes is the failure §12 has been burned
     // by three times, so this one end of the rule is a refusal.

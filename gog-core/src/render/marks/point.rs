@@ -62,9 +62,9 @@ impl SvgRenderer {
         // A numeric color column takes the sequential ramp instead of the
         // categorical palette. Which one applies is decided by the column, not
         // by a second atom.
-        let color_vals   = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
+        let color_vals   = layer.encodings.get(&Channel::Color).and_then(|c| df.measured_col(&c.field));
         let shape_labels = layer.encodings.get(&Channel::Shape).and_then(|c| df.str_col(&c.field));
-        let opacity_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.float_col(&c.field));
+        let opacity_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.measured_col(&c.field));
 
         // One scale object per continuous channel. Each knows whether it runs
         // logarithmically, so `color`, `size` and `opacity` all inherit the log
@@ -329,10 +329,16 @@ impl SvgRenderer {
                 (p.x, p.y, p.depth)
             }
         }}).collect();
+        // A row left out has no place either, for the dot, for a label stepping
+        // around it, and for the page; its slot and its neighbors' keep theirs.
+        let gone = super::left_out(df);
+        for (i, c) in coords.iter_mut().enumerate() {
+            if gone(i) { (c.0, c.1) = (f64::NAN, f64::NAN); }
+        }
         // Size scale: data range → [SIZE_MIN_R, SIZE_MAX_R]. A set value replaces
         // the renderer's built-in default; `legality::check_style` refuses a layer
         // that both maps and sets it, so at most one of the two is present here.
-        let size_vals = layer.encodings.get(&Channel::Size).and_then(|c| df.float_col(&c.field));
+        let size_vals = layer.encodings.get(&Channel::Size).and_then(|c| df.measured_col(&c.field));
         let size_scale = whole.channel_scale(layer, &Channel::Size);
         let default_radius = layer.style.size.unwrap_or(self.point_radius);
         let radii: Vec<f64> = (0..n).map(|i| match size_vals {

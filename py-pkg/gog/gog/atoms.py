@@ -3841,9 +3841,13 @@ _CATEGORY_PARAMETERS = dict(
     limits : tuple of two numbers, optional
         For a continuous column, the two ends of the color scale, as
         `(low, high)`. `None` at either end leaves that end fitted to the
-        data. Layers that map the same column share one scale, fitted over
-        all of them, so their bindings give the same `limits`, `scale` and
-        `reverse`.
+        data.
+        A row outside the limits is left out before any transform runs. A
+        value a transform computes, such as a mean or a count, is compared
+        with the limits after it is computed. Either way a message says how
+        many are left out.
+        Layers that map the same column share one scale, fitted over all of
+        them, so their bindings give the same `limits`, `scale` and `reverse`.
 """, values="""
     values : dict or list, optional
         Not taken: a color is chosen with `palette()`, which can name each
@@ -3956,9 +3960,13 @@ def colour(*args: Any, **kwargs: Any) -> Atom:
 """, limits="""
     limits : tuple of two numbers, optional
         The two ends of the size scale, as `(low, high)`. `None` at either
-        end leaves that end fitted to the data. Layers that map the same
-        column share one scale, fitted over all of them, so their bindings
-        give the same `limits`, `scale` and `reverse`.
+        end leaves that end fitted to the data.
+        A row outside the limits is left out before any transform runs. A
+        value a transform computes, such as a mean or a count, is compared
+        with the limits after it is computed. Either way a message says how
+        many are left out.
+        Layers that map the same column share one scale, fitted over all of
+        them, so their bindings give the same `limits`, `scale` and `reverse`.
 """)
 def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
          limits: Limits = None, tick_count: Optional[int] = None,
@@ -4012,9 +4020,13 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
 """, limits="""
     limits : tuple of two numbers, optional
         The two ends of the scale, as `(low, high)`. `None` at either end
-        leaves that end fitted to the data. Layers that map the same column
-        share one scale, fitted over all of them, so their bindings give the
-        same `limits`, `scale` and `reverse`.
+        leaves that end fitted to the data.
+        A row outside the limits is left out before any transform runs. A
+        value a transform computes, such as a mean or a count, is compared
+        with the limits after it is computed. Either way a message says how
+        many are left out.
+        Layers that map the same column share one scale, fitted over all of
+        them, so their bindings give the same `limits`, `scale` and `reverse`.
 """)
 def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
             limits: Limits = None, tick_count: Optional[int] = None,

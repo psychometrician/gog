@@ -40,6 +40,9 @@ shows the same values whatever the base.}
 
 \item{limits}{For a continuous column, the two ends of the color scale,
 as \code{c(low, high)}. \code{NA} on either end leaves that end fitted to the data.
+A row outside the limits is left out before any transform runs. A value a
+transform computes, such as a mean or a count, is compared with the limits
+after it is computed. Either way a message says how many are left out.
 Layers that map the same column share one scale, fitted over all of them,
 so their bindings give the same \code{limits}, \code{scale} and \code{reverse}.}
 

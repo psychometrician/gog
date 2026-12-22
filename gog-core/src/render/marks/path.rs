@@ -90,6 +90,7 @@ impl SvgRenderer {
             } else {
                 y_vals
             };
+        let y_vals = super::placed(df, y_vals);
         // `z` is continuous-only on a path (`rule_for`), so unlike x and y it has
         // no category branch to resolve.
         let z_vals: &[f64] = match scene {

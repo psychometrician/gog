@@ -1490,9 +1490,33 @@ Every row darkens from left to right, except that Africa's changes little from
 71 in 2007. Africa's row is the palest in every year, at 39 years in 1952 and 55
 in 2007.
 
-A grid can also have holes. A column still owns slots when at least half of the
-evenly spaced values in its range appear in it. The
-`mpg` table holds 234 cars, with the miles per gallon of each in the city, `cty`,
+`limits` on `color` sets the two ends of the color scale. The limits apply to
+the mean of each cell, not to the single values of `life` in the table. A cell
+whose mean is outside the limits is left out. Here the scale runs from 50 to 75
+years:
+
+```{r}
+#| message: true
+data(gm_all) + zone * mean + x(year) + y(continent) +
+  color(life, limits = c(50, 75)) + title("Limits of 50 to 75 years on color")
+```
+
+*"Given all the gapminder years: zones derived by mean, x is year, y is
+continent, color by life from 50 to 75."*
+
+The message says that 16 of 60 computed values are left out. Each computed value
+is the mean of one cell. Eight of them have a mean below 50 years: Africa's
+cells from 1952 to 1977, and Asia's in 1952 and 1957. The other eight have a
+mean above 75: Oceania's from 1987 to 2007, and Europe's from 1997 to 2007.
+
+The scale now covers 25 years, and in the plot above it covered about 42, from
+39 to 81. So the same difference between two means is a larger difference in
+color. The row of the Americas shows it: its colors change more from 1952 to
+2007 than they did above.
+
+A grid can also have cells that no row of the table fills. A column still owns
+slots when at least half of the evenly spaced values in its range appear in it.
+The `mpg` table holds 234 cars, with the miles per gallon of each in the city, `cty`,
 and on the highway, `hwy`:
 
 ```{r}

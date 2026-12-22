@@ -1025,6 +1025,36 @@ pub(super) struct StatedAxis<'a> {
     pub(super) field: &'a str,
     pub(super) judged: (Option<f64>, Option<f64>),
     pub(super) quoted: (Option<f64>, Option<f64>),
+    /// The scale the values are positions of, to quote one in the data's units.
+    pub(super) warp: Option<scale::Warp>,
+    /// Set when the column holds dates, to quote one as a date.
+    pub(super) time: Option<crate::time::TimeUnit>,
+}
+
+/// How many computed values a stated domain left out, of how many, and the range
+/// they all ran over, in the units they were judged in.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Outside {
+    gone: usize,
+    total: usize,
+    span: Option<(f64, f64)>,
+}
+
+impl Outside {
+    fn see(&mut self, v: f64, gone: bool) {
+        self.total += 1;
+        self.gone += usize::from(gone);
+        let (lo, hi) = self.span.unwrap_or((v, v));
+        self.span = Some((lo.min(v), hi.max(v)));
+    }
+    pub(super) fn add(&mut self, other: Outside) {
+        self.gone += other.gone;
+        self.total += other.total;
+        self.span = match (self.span, other.span) {
+            (Some((a, b)), Some((c, d))) => Some((a.min(c), b.max(d))),
+            (a, b) => a.or(b),
+        };
+    }
 }
 
 /// **A value a transform wrote outside a stated domain has no position** (spec
@@ -1039,7 +1069,8 @@ pub(super) struct StatedAxis<'a> {
 ///
 /// Judged per drawn element: its value on the axis, and a cell's two edges along
 /// it, since a ring that starts inside the domain and ends past it has no place
-/// either. Returns, per axis, how many values were left out and of how many.
+/// either. Returns, per axis, how many values were left out and of how many
+/// ([`Outside`]).
 ///
 /// **Not for a mark that joins its rows into one path** (`line`, `area`, `step`,
 /// `ribbon`, `path`). Each of those skips a value it cannot place by joining the
@@ -1048,8 +1079,8 @@ pub(super) struct StatedAxis<'a> {
 /// before: cut at a flat panel's edge, and past the circle in `polar()`.
 pub(super) fn unplace_outside_domains(
     spec: &PlotSpec, frames: &mut [DataFrame], axes: &[StatedAxis<'_>],
-) -> Vec<(usize, usize)> {
-    let mut counts = vec![(0usize, 0usize); axes.len()];
+) -> Vec<Outside> {
+    let mut counts = vec![Outside::default(); axes.len()];
     for (layer, df) in spec.layers.iter().zip(frames.iter_mut()) {
         let joins = matches!(layer.mark, Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon | Mark::Path);
         if layer.transforms.is_empty() || joins { continue }
@@ -1067,17 +1098,18 @@ pub(super) fn unplace_outside_domains(
             let outside = |v: f64| v.is_finite()
                 && (lo.is_some_and(|l| v < l - tol) || hi.is_some_and(|h| v > h + tol));
             let mut gone = vec![false; df.len()];
-            let mut placed = vec![false; df.len()];
+            // The first place each row has, which is the value it is quoted by.
+            let mut placed: Vec<Option<f64>> = vec![None; df.len()];
             for c in &cols {
                 for (i, &v) in df.float_col(c).into_iter().flatten().enumerate() {
-                    placed[i] |= v.is_finite();
+                    placed[i] = placed[i].or(v.is_finite().then_some(v));
                     gone[i] |= outside(v);
                 }
             }
-            counts[k].1 += placed.iter().filter(|&&p| p).count();
-            let left_out = gone.iter().filter(|&&g| g).count();
-            if left_out == 0 { continue }
-            counts[k].0 += left_out;
+            for (v, &g) in placed.iter().zip(&gone) {
+                if let Some(v) = v { counts[k].see(*v, g); }
+            }
+            if !gone.iter().any(|&g| g) { continue }
             for c in &cols {
                 let blanked: Vec<f64> = df.float_col(c).into_iter().flatten().zip(&gone)
                     .map(|(&v, &g)| if g { f64::NAN } else { v })
@@ -1094,21 +1126,133 @@ pub(super) fn unplace_outside_domains(
 
 /// What [`unplace_outside_domains`] left out, said the way a table's own rows are
 /// (`legality::check_limit_rows`), with the same direction.
-pub(super) fn warn_outside_domains(out: &mut Vec<Diagnostic>, axes: &[StatedAxis<'_>], counts: &[(usize, usize)]) {
-    for (axis, &(left_out, total)) in axes.iter().zip(counts) {
-        if left_out == 0 { continue }
+pub(super) fn warn_outside_domains(out: &mut Vec<Diagnostic>, axes: &[StatedAxis<'_>], counts: &[Outside]) {
+    for (axis, tally) in axes.iter().zip(counts) {
         let c = if axis.channel == Channel::X { "x" } else { "y" };
-        let end = |v: Option<f64>| v.map_or("…".to_string(), |v| format!("{v}"));
-        out.push(Diagnostic {
-            kind: crate::legality::DiagnosticKind::Assumption,
-            message: format!(
-                "gog: `{c}({field}, limits = …)` leaves out {left_out} of {total} computed \
-                 values, which fall outside [{}, {}]. Stating limits is what removes them — \
-                 widen the limits if they should be drawn.",
-                end(axis.quoted.0), end(axis.quoted.1), field = axis.field,
-            ),
-        });
+        let unit = |v: f64| axis.warp.map_or(v, |w| w.from(v));
+        let tally = Outside { span: tally.span.map(|(lo, hi)| (unit(lo), unit(hi))), ..*tally };
+        out.extend(left_out(c, axis.field, &tally, axis.quoted, axis.time));
     }
+}
+
+/// Keep the data's own values beside a warped axis's positions, for a `color`,
+/// `size` or `opacity` that reads the axis's column
+/// ([`DataFrame::measured_col`]). `axes` holds each warped axis's column and scale.
+pub(super) fn keep_measured(spec: &PlotSpec, frames: &mut [DataFrame], axes: &[(&str, scale::Warp)]) {
+    for (layer, df) in spec.layers.iter().zip(frames.iter_mut()) {
+        for &(field, warp) in axes {
+            if !SCALED_AESTHETICS.iter().any(|ch| layer.encodings.get(ch).is_some_and(|d| d.field == field)) {
+                continue;
+            }
+            let Some(vals) = df.float_col(field) else { continue };
+            let vals = vals.iter().map(|&v| warp.from(v)).collect();
+            *df = std::mem::take(df).with_measured(field, vals);
+        }
+    }
+}
+
+/// How many computed values a channel's stated domain left out, by layer and channel.
+pub(super) type LeftOut = std::collections::BTreeMap<(usize, usize), Outside>;
+
+/// The channels that read a scale and are not positions, in the order they are said.
+const SCALED_AESTHETICS: [Channel; 3] = [Channel::Color, Channel::Size, Channel::Opacity];
+
+/// **A computed value outside the domain its `color`, `size` or `opacity` states is
+/// left out too** (spec §10, ruled 2026-12-22): [`unplace_outside_domains`]' rule on
+/// the channels that are not positions. A tally of 12 under `zone * count +
+/// color(count, limits = c(4, 8))` was painted the color of 8, with no message,
+/// while a table's own 12 was excluded and said.
+///
+/// The row is marked ([`crate::data::LEFT_OUT`]) rather than dropped or blanked. Its
+/// slot stays on the axis, as a bar's does whose count is past `y`'s domain, and a
+/// neighbor's width and a pile's order are still measured from it. A mark that draws
+/// one shape per row skips it, and one that joins its rows breaks there.
+///
+/// `computed` answers whether a layer's channel reads what its own transform writes
+/// (`legality::reads_a_computed_value`), the question the row filter asked first.
+pub(super) fn leave_out_beyond_limits(
+    spec: &PlotSpec, frames: &mut [DataFrame], computed: &dyn Fn(&crate::ir::Layer, &Channel) -> bool,
+    counts: &mut LeftOut,
+) {
+    for (li, (layer, df)) in spec.layers.iter().zip(frames.iter_mut()).enumerate() {
+        let mut gone = vec![false; df.len()];
+        for (k, channel) in SCALED_AESTHETICS.iter().enumerate() {
+            let def = layer.encodings.get(channel);
+            if !scale::has_limits(def) || !computed(layer, channel) { continue }
+            let Some(vals) = def.and_then(|d| df.measured_col(&d.field)) else { continue };
+            // A value read back off a log axis can miss a stated end it equals by a
+            // rounding, so an end holds a little beyond itself.
+            let (lo, hi) = scale::domain_of(def);
+            let (lo, hi) = (lo.map(|v| v - 1e-9 * v.abs()), hi.map(|v| v + 1e-9 * v.abs()));
+            let count = counts.entry((li, k)).or_default();
+            for (g, &v) in gone.iter_mut().zip(vals) {
+                if !v.is_finite() { continue }
+                let beyond = !scale::within_domain(lo, hi, v);
+                count.see(v, beyond);
+                *g |= beyond;
+            }
+        }
+        if gone.iter().any(|&g| g) {
+            let marks = gone.iter().map(|&g| f64::from(u8::from(g))).collect();
+            *df = std::mem::take(df).with_float(crate::data::LEFT_OUT, marks);
+        }
+    }
+}
+
+/// What [`leave_out_beyond_limits`] left out, in the words the positions use.
+pub(super) fn warn_beyond_limits(out: &mut Vec<Diagnostic>, spec: &PlotSpec, counts: &LeftOut) {
+    for (&(li, k), tally) in counts {
+        let channel = &SCALED_AESTHETICS[k];
+        let Some(def) = spec.layers.get(li).and_then(|l| l.encodings.get(channel)) else { continue };
+        out.extend(left_out(crate::legality::channel_name(channel), &def.field, tally, scale::domain_of(Some(def)), None));
+    }
+}
+
+/// One sentence for every computed value a stated domain leaves out, whichever
+/// channel stated it: a note while something is left to draw.
+///
+/// **Refused when nothing is** (2026-12-22), as `legality::check_limit_rows` refuses
+/// a domain that keeps no row of the table: the axes would be drawn over nothing.
+/// The number is known only once the transform has run, so the refusal is drawing's
+/// to make, as a panel with no room is.
+fn left_out(
+    channel: &str, field: &str, tally: &Outside, domain: (Option<f64>, Option<f64>),
+    time: Option<crate::time::TimeUnit>,
+) -> Option<Diagnostic> {
+    use crate::legality::DiagnosticKind::{Assumption, Illegal};
+    let &Outside { gone, total, span } = tally;
+    if gone == 0 { return None }
+    // A date is quoted as a date, as `legality::check_limit_rows` quotes one.
+    let end = |v: Option<f64>| match (v, time) {
+        (Some(v), Some(unit)) => crate::time::fmt_moment(v, unit),
+        (Some(v), None) => format!("{v}"),
+        (None, _) => "…".to_string(),
+    };
+    let domain = format!("[{}, {}]", end(domain.0), end(domain.1));
+    if gone < total {
+        return Some(Diagnostic { kind: Assumption, message: format!(
+            "gog: `{channel}({field}, limits = …)` leaves out {gone} of {total} computed \
+             values, which fall outside {domain}. Stating limits is what removes them — \
+             widen the limits if they should be drawn."
+        ) });
+    }
+    // Written as the legend writes them, so a density of 0.0004 is not quoted as 0.
+    let largest = span.map_or(0.0, |(lo, hi)| lo.abs().max(hi.abs()));
+    let short = |v: f64| match time {
+        Some(unit) => crate::time::fmt_moment(v, unit),
+        None => crate::render::legend::fmt_value(v, largest),
+    };
+    let run = match span {
+        Some((lo, hi)) if total > 1 && lo < hi => format!("the {total} values computed run from {} to {}", short(lo), short(hi)),
+        Some((lo, _)) if total > 1 => format!("each of the {total} values computed is {}", short(lo)),
+        Some((lo, _)) => format!("the one value computed is {}", short(lo)),
+        None => return None,
+    };
+    Some(Diagnostic { kind: Illegal, message: format!(
+        "gog: `{channel}({field}, limits = …)` leaves nothing to draw — {run}, and none is \
+         inside {domain}, so the axes would be drawn over nothing. Widen the limits, or \
+         remove them."
+    ) })
 }
 
 /// Say how many rows a log axis could not place, when any survive to this point.

@@ -59,6 +59,7 @@ impl SvgRenderer {
         let (d_field, m_field, d_cats) = if turned { (y_field, x_field, cat_y) } else { (x_field, y_field, cat_x) };
         let Some(x_vals) = super::positions(df, d_field, d_cats) else { return };
         let Some(y_vals) = df.float_col(m_field) else { return };
+        let y_vals = &*super::placed(df, y_vals.as_slice().into());
         let n = x_vals.len().min(y_vals.len());
         if n == 0 { return; }
 

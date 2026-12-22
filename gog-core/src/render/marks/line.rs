@@ -43,6 +43,7 @@ impl SvgRenderer {
         let Some(x_vals) = super::positions(df, d_field, d_cats) else { return };
         // The measure stays numeric: a line traces a quantity along the domain.
         let Some(y_vals) = df.float_col(m_field) else { return };
+        let y_vals = &*super::placed(df, y_vals.as_slice().into());
         let at = |d: f64, m: f64| if turned {
             super::place(l, polar, m, d, xs, ys)
         } else {

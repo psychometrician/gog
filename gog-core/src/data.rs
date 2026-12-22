@@ -85,6 +85,19 @@ pub struct Gaps {
 /// begins with a control character, so no column a sentence binds can meet it.
 pub const ROW: &str = "\u{1f}row";
 
+/// The column that marks a computed row its layer leaves out: 1 where a value the
+/// layer's own transform wrote lies outside the `limits` of the `color`, `size` or
+/// `opacity` that reads it, and absent when no row does.
+///
+/// Such a row keeps its positions, so its slot stays on the axis and a neighbor's
+/// width is still measured from it, and every mark skips it. Named as [`ROW`] is,
+/// so no column a sentence binds can meet it.
+pub const LEFT_OUT: &str = "\u{1f}left_out";
+
+/// What [`DataFrame::measured_col`] puts before a column's name to keep its values
+/// apart from its positions. A control character, as [`ROW`]'s is.
+const MEASURED: &str = "\u{1f}measured:";
+
 /// What a missing value of a mapped text column reads as in [`Gaps::all`]. It is
 /// no category: [`categories_across`] never lists it, and a position read from it
 /// is `NaN`, so a `path` breaks there as it does at a missing number. An empty
@@ -177,6 +190,23 @@ impl DataFrame {
             Column::Float { values, .. } => Some(values),
             _ => None,
         }
+    }
+
+    /// A number column in the data's own units, for a channel that is not a
+    /// position.
+    ///
+    /// A log or a power axis writes its positions over the column it places, so
+    /// `color(v)` beside `y(v, scale = "log")` read the logarithms: a legend for
+    /// values of 50 to 2,000 ran from 1.7 to 3.3, and `limits` in the data's units
+    /// were laid over them. [`with_measured`](Self::with_measured) keeps the values
+    /// beside the positions, and a channel reads them here.
+    pub fn measured_col(&self, name: &str) -> Option<&Vec<f64>> {
+        self.float_col(&format!("{MEASURED}{name}")).or_else(|| self.float_col(name))
+    }
+
+    /// Keep `name`'s values in the data's own units beside its positions.
+    pub fn with_measured(self, name: &str, values: Vec<f64>) -> Self {
+        self.with_float(format!("{MEASURED}{name}"), values)
     }
 
     /// The resolution this column's moments were declared at, if it is one of

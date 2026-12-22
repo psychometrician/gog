@@ -5474,6 +5474,33 @@ assert len(re.findall(r'<rect[^>]*fill="#4e79a7"', _svg)) == 1
 ok("a written value outside a stated domain is left out")
 
 
+# --- A color limit judges the value a transform computes --------------------------------
+# On `color`, `size` and `opacity` as on an axis, and never the rows behind it: a mean
+# of 40 was drawn as a mean of 20, because a row of 100 was cut first. The same block
+# runs in all four bindings.
+_rows = data({"g": ["a", "a", "a", "a", "b", "b"], "h": ["k"] * 6,
+              "v": [10.0, 20.0, 30.0, 100.0, 50.0, 60.0]}, name="cl")
+_means = data({"g": ["a", "b"], "h": ["k"] * 2, "v": [40.0, 55.0]}, name="cm")
+def _cells(p):
+    heard = io.StringIO()
+    with warnings.catch_warnings(record=True) as told, contextlib.redirect_stderr(heard):
+        warnings.simplefilter("always")
+        svg = render_svg(p + x(col.g) + y(col.h))
+    return (re.findall(r"<rect[^>]*crispEdges[^>]*>", svg),
+            heard.getvalue() + " ".join(str(w.message) for w in told))
+_drawn, _told = _cells(_rows + zone * mean + color(col.v, limits=(0, 60)))
+assert len(_drawn) == 2 and _told == "", _told
+assert _drawn == _cells(_means + zone + color(col.v, limits=(0, 60)))[0]
+_drawn, _told = _cells(_rows + zone * mean + color(col.v, limits=(45, 60)))
+assert len(_drawn) == 1 and "leaves out 1 of 2 computed values" in _told, _told
+try:
+    _cells(_rows + zone * mean + color(col.v, limits=(70, 90)))
+    raise AssertionError("color limits no mean meets should be refused")
+except GogError as refusal:
+    assert "leaves nothing to draw" in str(refusal), refusal
+ok("a color limit judges the value a transform computes")
+
+
 # --- A banded crater leaves its middle to the bands below ------------------------------
 # Each level is one region with its rings under even-odd, so a crater's middle is not
 # painted as its highest band. The same block runs in all four bindings.

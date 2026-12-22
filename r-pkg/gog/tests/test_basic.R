@@ -8218,6 +8218,33 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A limit on `color`, `size` or `opacity` judges the value a transform computes,
+# and never the rows behind it: a mean of 40 was drawn as a mean of 20, because a
+# row of 100 was cut first. The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(g = c("a", "a", "a", "a", "b", "b"), h = "k", v = c(10, 20, 30, 100, 50, 60))
+  m <- data.frame(g = c("a", "b"), h = "k", v = c(40, 55))
+  said <- character()
+  hear <- function(e) withCallingHandlers(e,
+    message = function(c) { said <<- c(said, conditionMessage(c)); invokeRestart("muffleMessage") },
+    warning = function(c) { said <<- c(said, conditionMessage(c)); invokeRestart("muffleWarning") })
+  cells <- function(svg) regmatches(svg, gregexpr('<rect[^>]*crispEdges[^>]*>', svg))[[1]]
+  drawn <- cells(hear(render_svg(data(t) + zone * mean + x(g) + y(h) + color(v, limits = c(0, 60)))))
+  if (length(drawn) != 2 || length(said) ||
+      !identical(drawn, cells(render_svg(data(m) + zone + x(g) + y(h) + color(v, limits = c(0, 60))))))
+    stop("FAIL: a color limit should judge a cell's mean, not its rows: ", said)
+  one <- cells(hear(render_svg(data(t) + zone * mean + x(g) + y(h) + color(v, limits = c(45, 60)))))
+  if (length(one) != 1 || !any(grepl("leaves out 1 of 2 computed values", said, fixed = TRUE)))
+    stop("FAIL: a mean outside the color limits should be left out and said: ", said)
+  none <- tryCatch(render_svg(data(t) + zone * mean + x(g) + y(h) + color(v, limits = c(70, 90))),
+                   error = conditionMessage)
+  if (!grepl("leaves nothing to draw", none, fixed = TRUE))
+    stop("FAIL: color limits no mean meets should be refused")
+  cat("PASS: a color limit judges the value a transform computes\n")
+})
+
+# ---------------------------------------------------------------------------
 # A banded density draws each level as one region with its rings under
 # even-odd, so a crater's middle is not painted as its highest band. The same
 # block runs in all four bindings.

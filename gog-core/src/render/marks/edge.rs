@@ -259,7 +259,7 @@ impl SvgRenderer {
                 .filter(|sp| sp.reads_nodes())
                 .map_or(NODE_NAME, |sp| sp.node.as_str());
             let Some(names) = df.str_col(key) else { continue };
-            let sizes = layer.encodings.get(&Channel::Size).and_then(|c| df.float_col(&c.field));
+            let sizes = layer.encodings.get(&Channel::Size).and_then(|c| df.measured_col(&c.field));
             let size_scale = whole.channel_scale(layer, &Channel::Size);
             let set = layer.style.size.unwrap_or(self.point_radius);
             for (i, name) in names.iter().enumerate() {

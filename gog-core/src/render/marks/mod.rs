@@ -78,7 +78,7 @@ impl<'a> StrokeRows<'a> {
         layer: &Layer, df: &'a DataFrame, whole: &Whole<'_>, width: f64, opacity: f64,
     ) -> Self {
         let mapped = |ch: &Channel| layer.encodings.get(ch)
-            .and_then(|def| df.float_col(&def.field))
+            .and_then(|def| df.measured_col(&def.field))
             .map(Vec::as_slice);
         StrokeRows {
             widths: mapped(&Channel::Size),
@@ -475,6 +475,26 @@ fn positions<'a>(df: &'a DataFrame, field: &str, cats: Option<&[String]>) -> Opt
             })
             .collect(),
     ))
+}
+
+/// Which rows of this frame a stated `limits` leaves out: a computed value outside
+/// the domain of the `color`, `size` or `opacity` that reads it
+/// (`svg::leave_out_beyond_limits`). Every mark that draws one shape per row asks
+/// this and skips the row; one that joins its rows reads [`placed`].
+fn left_out(df: &DataFrame) -> impl Fn(usize) -> bool + '_ {
+    let marked = df.float_col(crate::data::LEFT_OUT);
+    move |i| marked.is_some_and(|m| m.get(i).is_some_and(|&v| v != 0.0))
+}
+
+/// One of a joined mark's positions, with no place at a row that is left out
+/// ([`left_out`]), so the stroke breaks there ([`runs`]) as it does at a value the
+/// scale cannot place, and a sheet has no face over it.
+fn placed<'a>(df: &DataFrame, vals: Cow<'a, [f64]>) -> Cow<'a, [f64]> {
+    if df.float_col(crate::data::LEFT_OUT).is_none() {
+        return vals;
+    }
+    let gone = left_out(df);
+    Cow::Owned(vals.iter().enumerate().map(|(i, &v)| if gone(i) { f64::NAN } else { v }).collect())
 }
 
 /// A joined mark's rows, in the order it joins them, cut into the strokes a
@@ -888,7 +908,7 @@ impl<'a> StrokeRamp<'a> {
         df: &'a DataFrame, whole: &Whole<'_>, field: &str, ramp: &'a [String],
         def: Option<&crate::ir::ChannelDef>,
     ) -> Option<Self> {
-        let vals = df.float_col(field)?;
+        let vals = df.measured_col(field)?;
         Some(StrokeRamp {
             vals,
             scale: whole.scale(&Channel::Color, field, def),

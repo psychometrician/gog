@@ -4756,6 +4756,29 @@ end
     @test length(collect(eachmatch(r"<rect[^>]*fill=\"#4e79a7\"", svg))) == 1
 end
 
+# A limit on `color`, `size` or `opacity` judges the value a transform computes, and
+# never the rows behind it: a mean of 40 was drawn as a mean of 20, because a row of
+# 100 was cut first. The same block runs in all four bindings.
+@testset "a color limit judges the value a transform computes" begin
+    rows = (g = ["a", "a", "a", "a", "b", "b"], h = fill("k", 6), v = [10.0, 20.0, 30.0, 100.0, 50.0, 60.0])
+    means = (g = ["a", "b"], h = ["k", "k"], v = [40.0, 55.0])
+    function cells(sentence)
+        path, io = mktemp()
+        svg = redirect_stderr(io) do
+            render_svg(sentence + x(:g) + y(:h))
+        end
+        close(io)
+        [m.match for m in eachmatch(r"<rect[^>]*crispEdges[^>]*>", svg)], read(path, String)
+    end
+    drawn, said = cells(data(rows) + zone * mean + color(:v, limits = (0, 60)))
+    @test length(drawn) == 2 && said == ""
+    @test drawn == cells(data(means) + zone + color(:v, limits = (0, 60)))[1]
+    drawn, said = cells(data(rows) + zone * mean + color(:v, limits = (45, 60)))
+    @test length(drawn) == 1 && occursin("leaves out 1 of 2 computed values", said)
+    @test occursin("leaves nothing to draw",
+                   refusal_of(() -> cells(data(rows) + zone * mean + color(:v, limits = (70, 90)))))
+end
+
 # A banded crater leaves its middle to the bands below: each level is one region
 # with its rings under even-odd, so a crater's middle is not painted as its highest
 # band. The same block runs in all four bindings.

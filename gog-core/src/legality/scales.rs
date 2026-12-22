@@ -216,6 +216,14 @@ pub fn limit_cut_except(
         if !crate::scale::has_limits(Some(def)) {
             continue;
         }
+        // **Nor does a channel that reads what the statistic writes** (ruled
+        // 2026-12-22): `zone * mean + color(price, limits = …)` paints the means,
+        // so the limits judge the means, as `y`'s judge a bar's. Cutting the rows
+        // first took the mean of whatever was left, and a cell whose mean is 40
+        // was painted as 20.
+        if reads_a_computed_value(spec, layer, Some(df), &channel) {
+            continue;
+        }
         let Some(col) = df.float_col(&def.field) else { continue };
         let page = match channel {
             Channel::X => page_x,
@@ -240,6 +248,40 @@ pub fn limit_cut_except(
         }
     }
     LimitCut { keep, cuts, total }
+}
+
+/// Does `channel` read a number this layer's own transform writes, on a channel
+/// that is not a position?
+///
+/// Two ways it can. The transform makes the number under a name of its own
+/// (`color(count)` under `zone * count`, `names_a_written_column`), or it reduces
+/// the column the channel names, in place (`color(price)` under `zone * mean`, and
+/// `size(life)` beside `y(life)` under `point * mean`). Either way the number does
+/// not exist until the transform has run, so a `limits` on the channel judges the
+/// answer and never the rows behind it: §10's ordering rule, which `y` on a bar
+/// already followed.
+///
+/// Asked by the row filter above, which leaves such a channel out, and by the
+/// renderer, which judges it after the transform. One predicate, so no channel is
+/// judged twice or not at all.
+pub fn reads_a_computed_value(
+    spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, channel: &Channel,
+) -> bool {
+    if layer.transforms.is_empty() || matches!(channel, Channel::X | Channel::Y | Channel::Z) {
+        return false;
+    }
+    let Some(field) = binding_of(spec, layer, channel).map(|d| d.field.as_str()) else { return false };
+    if super::columns::names_a_written_column(spec, layer, df, channel, field) {
+        return true;
+    }
+    if !layer.transforms.iter().any(|t| super::chain::reads_a_column(t) || crate::transform::is_fitted(t)) {
+        return false;
+    }
+    let reduced = match super::measure::reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec)) {
+        true => super::measure::measure_field(spec, layer),
+        false => spec.position_for(layer, &synth_axis(spec, layer, df)).map(|d| d.field.as_str()),
+    };
+    reduced == Some(field)
 }
 
 /// The binding for a channel, wherever it lives — on the layer or the plot.

@@ -329,7 +329,7 @@ impl SvgRenderer {
         let color_field = layer.encodings.get(&Channel::Color).map(|c| c.field.as_str())
             .or(crate::transform::cell_measure(&layer.transforms));
         let color_vals = color_field.and_then(|f| df.str_col(f));
-        let color_nums = color_field.and_then(|f| df.float_col(f));
+        let color_nums = color_field.and_then(|f| df.measured_col(f));
         let cat_order = color_field.map(|f| crate::data::categories_across(&[df], f));
         let color_scale = match (color_field, color_nums) {
             (Some(f), Some(_)) => whole.scale(&Channel::Color, f, layer.encodings.get(&Channel::Color)),
@@ -383,7 +383,11 @@ impl SvgRenderer {
                 .join(" ")
         };
 
+        let gone = super::left_out(df);
         for row in 0..n {
+            if gone(row) {
+                continue;
+            }
             // Where the data does not bound an axis, the panel does — the whole
             // point of the mark. `l.x0`/`l.y0` are the panel's own edges, so the
             // rectangle reaches them exactly rather than to a padded data value.
@@ -604,7 +608,7 @@ impl SvgRenderer {
             None => layer.encodings.get(&Channel::Color).map(|c| c.field.as_str())
                 .or(crate::transform::cell_measure(&layer.transforms)),
         };
-        let nums = color_field.and_then(|f| df.float_col(f));
+        let nums = color_field.and_then(|f| df.measured_col(f));
         let cats = color_field.and_then(|f| df.str_col(f));
         let scale = match (color_field, nums) {
             (Some(f), Some(_)) => whole.scale(&Channel::Color, f, layer.encodings.get(&Channel::Color)),
@@ -652,6 +656,7 @@ impl SvgRenderer {
                 band.clear();
             }
         };
+        let gone = super::left_out(df);
         let mut band = String::new();
         let mut band_fill = String::new();
         let mut band_level: Option<String> = None;
@@ -661,7 +666,7 @@ impl SvgRenderer {
             let ends = i == n
                 || (i > start && (rings[i] != rings[start] || group_at(i) != group_at(start)));
             if !ends { continue; }
-            let raw = (start..i).filter(|&r| vx[r].is_finite() && vy[r].is_finite());
+            let raw = (start..i).filter(|&r| vx[r].is_finite() && vy[r].is_finite() && !gone(r));
             // Flat and polar place vertex by vertex. The globe clips the whole ring
             // first, since a ring cut by the horizon is re-closed along the limb
             // before it is a shape, and a ring wholly behind the sphere draws nothing.
@@ -786,7 +791,7 @@ impl SvgRenderer {
 
         let color_field = layer.encodings.get(&Channel::Color).map(|d| d.field.as_str());
         let color_vals = color_field.and_then(|f| df.str_col(f));
-        let color_nums = color_field.and_then(|f| df.float_col(f));
+        let color_nums = color_field.and_then(|f| df.measured_col(f));
         let color_scale = whole.channel_scale(layer, &Channel::Color);
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         // **A region takes its hatch as a tile does** (2026-10-14, found walking

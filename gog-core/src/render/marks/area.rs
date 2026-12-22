@@ -55,6 +55,7 @@ impl SvgRenderer {
         // The measure carries the height the region is filled to, so it stays
         // numeric whatever the domain is.
         let Some(y_vals) = df.float_col(m_field) else { return };
+        let y_vals = &*super::placed(df, y_vals.as_slice().into());
         let at = |d: f64, m: f64| if turned {
             super::place(l, polar, m, d, xs, ys)
         } else {

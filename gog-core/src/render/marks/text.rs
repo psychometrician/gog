@@ -323,8 +323,9 @@ impl SvgRenderer {
             .map(|r| r.iter().copied().filter(|v| v.is_finite()).fold(f64::INFINITY, f64::min));
         let disk = |i: usize| whole_turn(i) && inner.as_ref().zip(innermost)
             .is_some_and(|(r, m)| r.get(i).is_some_and(|v| *v <= m + 1e-6));
+        let gone = super::left_out(df);
         for i in 0..n {
-            if !(x_vals[i].is_finite() && y_vals[i].is_finite()) {
+            if gone(i) || !(x_vals[i].is_finite() && y_vals[i].is_finite()) {
                 continue;
             }
             // An empty label names nothing, so under `repel` it is not placed and
@@ -1281,7 +1282,7 @@ struct Mapped<'a> {
 impl<'a> Mapped<'a> {
     fn of(layer: &Layer, df: &'a DataFrame, whole: &Whole<'_>, fs: f64, set_opacity: f64) -> Self {
         let read = |c: Channel| layer.encodings.get(&c)
-            .and_then(|d| df.float_col(&d.field))
+            .and_then(|d| df.measured_col(&d.field))
             .map(|col| (col.as_slice(), whole.channel_scale(layer, &c)));
         Mapped { size: read(Channel::Size), opacity: read(Channel::Opacity), fs, set_opacity }
     }

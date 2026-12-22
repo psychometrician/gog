@@ -142,6 +142,28 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     name at the end of the axis.
   - `order()` puts a category that has no value to sort by last, whichever way
     it sorts. The missing value was sorted as 0.
+- **`limits` on `color`, `size` and `opacity` applies to a computed value.** In
+  `zone * mean + x(a) + y(b) + color(v, limits = c(0, 60))`, rows with a `v`
+  above 60 were left out before the mean was computed, so a cell whose mean is
+  40 could be drawn in the color of 20. The mean is now computed from all the
+  rows of the cell and then compared with the limits.
+  - A computed value outside the limits is left out, and a message says how
+    many. A count of 12 under `color(count, limits = c(4, 8))` was drawn in the
+    color of 8, with no message.
+  - A limit on a column of your table with no transform is unchanged: rows
+    outside it are left out, with the same message.
+  - When every computed value is outside the limits, the plot is refused, and
+    the message gives the range the values cover. This includes `limits` on `x`
+    and `y`, where an empty panel was drawn.
+- **A legend beside a log axis shows the column's own values.** With
+  `y(v, scale = "log") + color(v)`, the legend showed logarithms, 1.7 to 3.3 for
+  values from 50 to 2,000, and `limits` on `color` did not match them. `size`
+  and `opacity` had the same error, as did an axis with `scale = "power"`. The
+  color scale is linear in the values, as it is without the log axis, unless
+  `color` has a `scale` of its own.
+- **`color(proportion)` colors the bars of a cube.** `bar * sum * proportion +
+  x(a) + y(b) + z(v) + color(proportion)` drew every bar in one color, and
+  `point` drew every point in one color.
 - **`line * mean + x(continent) + play(year)`, with no `y()`, is told about
   `line * count`.** A `play()`, a facet or a color removed that suggestion
   for `line`, `step` and `area`, also where the count draws. It is now left out

@@ -166,8 +166,9 @@ impl SvgRenderer {
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
 
+        let gone = super::left_out(df);
         for (row, &v) in vals.iter().enumerate() {
-            if !v.is_finite() {
+            if !v.is_finite() || gone(row) {
                 continue;
             }
             let stroke = match (&set_color, &color_vals, &cat_order) {

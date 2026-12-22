@@ -19225,3 +19225,260 @@ fn a_stacked_label_on_a_log_axis_writes_each_segment_and_the_first() {
     drawn.sort();
     assert_eq!(drawn, vec!["1", "10", "100", "4"], "every segment writes its own value");
 }
+
+/// The ink inside the clipped groups the marks are drawn in: every shape or word
+/// a layer wrote, and none of the panel, the axes or the legend.
+fn mark_shapes(svg: &str) -> usize {
+    let (mut inside, mut depth, mut n) = (false, 0i32, 0usize);
+    for line in svg.lines().map(str::trim_start) {
+        if !inside && line.starts_with("<g clip-path=") { (inside, depth) = (true, 0); }
+        if !inside { continue }
+        depth += line.matches("<g").count() as i32 - line.matches("</g>").count() as i32;
+        let drawn = ["<rect", "<circle", "<path", "<line", "<polyline", "<polygon", "<text"];
+        n += usize::from(drawn.iter().any(|t| line.starts_with(t)));
+        inside = depth > 0;
+    }
+    n
+}
+
+/// **A limit on `color` judges the mean, never the rows behind it** (spec §10,
+/// ruled 2026-12-22). `p`'s values are 10, 20, 30 and 100, whose mean is 40. Cut
+/// first, the 100 left `p` with a mean of 20, painted under a legend that said 20
+/// while `y` on a bar of the same rows said 40.
+#[test]
+fn a_color_limit_judges_a_cells_mean_and_not_its_rows() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let rows = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p", "p", "p", "q", "q", "q", "q"]))
+        .with_str("b", s(&["one"; 8]))
+        .with_float("v", vec![10.0, 20.0, 30.0, 100.0, 40.0, 50.0, 60.0, 70.0]))]);
+    let means = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "q"])).with_str("b", s(&["one"; 2]))
+        .with_float("v", vec![40.0, 55.0]))]);
+    let zone = |chain: &[Transform], lo: f64, hi: f64| {
+        let layer = chain.iter().cloned().fold(Layer::new(Mark::Zone), Layer::transform);
+        PlotSpec::new().data("t").x("a").y("b")
+            .layer(layer.encode_def(Channel::Color, ChannelDef::field("v").with_limits(Some(lo), Some(hi))))
+    };
+    let cells = |spec: &PlotSpec, data: &HashMap<String, DataFrame>| -> Vec<String> {
+        assert!(crate::legality::check(spec, data).is_empty(), "{:?}", crate::legality::check(spec, data));
+        SvgRenderer::default().render(spec, data).lines()
+            .filter(|l| l.contains("crispEdges")).map(str::to_string).collect()
+    };
+    let drawn = cells(&zone(&[Transform::Mean], 0.0, 60.0), &rows);
+    assert_eq!(drawn.len(), 2, "{drawn:?}");
+    assert_eq!(drawn, cells(&zone(&[], 0.0, 60.0), &means), "the cells of a table holding the means");
+
+    // A mean outside the limits is the one left out, and its slot stays.
+    let narrow = SvgRenderer::default().draw(&zone(&[Transform::Mean], 45.0, 60.0), &rows);
+    assert_eq!(narrow.svg.lines().filter(|l| l.contains("crispEdges")).count(), 1);
+    assert!(narrow.svg.contains(">p</text>"), "the empty slot keeps its name");
+    assert!(narrow.remarks.iter().any(|d| d.kind == crate::legality::DiagnosticKind::Assumption
+        && d.message.contains("`color(v, limits = …)` leaves out 1 of 2 computed values")
+        && d.message.contains("[45, 60]")), "{:?}", narrow.remarks);
+}
+
+/// **A tally past the limits of the channel that reads it is left out and said**
+/// (spec §10, ruled 2026-12-22). Counts of 1, 2 and 4 under `limits = c(2, 3)` drew
+/// 1 as 2 and 4 as 3, with no message, on `color`, `size` and `opacity` alike.
+#[test]
+fn a_tally_outside_a_stated_domain_is_left_out_of_color_size_and_opacity() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", ["p", "q", "q", "r", "r", "r", "r"].iter().map(|s| s.to_string()).collect()))]);
+    for (mark, channel) in [(Mark::Bar, Channel::Color), (Mark::Bar, Channel::Opacity),
+                            (Mark::Point, Channel::Color), (Mark::Point, Channel::Size),
+                            (Mark::Point, Channel::Opacity)] {
+        let spec = |def: ChannelDef| PlotSpec::new().data("t").x("a")
+            .layer(Layer::new(mark.clone()).transform(Transform::Count).encode_def(channel.clone(), def));
+        let what = format!("{mark:?} {channel:?}");
+        let all = SvgRenderer::default().draw(&spec(ChannelDef::field("count")), &data);
+        assert_eq!(mark_shapes(&all.svg), 3, "{what}");
+        let cut = SvgRenderer::default().draw(
+            &spec(ChannelDef::field("count").with_limits(Some(2.0), Some(3.0))), &data);
+        assert_eq!(mark_shapes(&cut.svg), 1, "{what}: only the count of 2 is inside");
+        for name in ["p", "q", "r"] {
+            assert!(cut.svg.contains(&format!(">{name}</text>")), "{what}: `{name}` keeps its slot");
+        }
+        assert!(cut.remarks.iter().any(|d| d.message.contains("leaves out 2 of 3 computed values")),
+            "{what}: {:?}", cut.remarks);
+    }
+}
+
+/// **No mark paints a computed value past its limits**, whichever mark, channel,
+/// transform and space made it. Every sentence the checks accept is drawn under
+/// limits no value reaches, so a mark that forgot to skip a left-out row still has
+/// ink in its group, and a reading nobody listed still has to say what it left out.
+#[test]
+fn no_mark_draws_a_computed_value_outside_a_stated_domain() {
+    use crate::legality::{check, reads_a_computed_value, ALL_MARKS};
+    let n = 48usize;
+    let pick = |names: [&str; 3], every: usize| (0..n).map(|i| names[(i / every) % 3].to_string()).collect();
+    let wave = |a: f64, b: f64| (0..n).map(|i| 20.0 + ((i as f64) * a).sin() * 9.0 + (i % 7) as f64 * b).collect();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", pick(["p", "q", "r"], 1)).with_str("b", pick(["k", "l", "m"], 3))
+        .with_float("u", wave(0.7, 1.0)).with_float("w", wave(1.9, 0.5)).with_float("v", wave(3.1, 2.0)))]);
+    use Transform as T;
+    let chains: Vec<Vec<T>> = vec![
+        vec![T::Count], vec![T::Bin], vec![T::Density], vec![T::Contour], vec![T::Proportion], vec![T::Mean],
+        vec![T::Sum], vec![T::Median], vec![T::Max], vec![T::Smooth], vec![T::Straight],
+        vec![T::Bin, T::Mean], vec![T::Bin, T::Proportion], vec![T::Bin, T::Density], vec![T::Sum, T::Proportion],
+        vec![T::Bin, T::Cumulative], vec![T::Sum, T::Cumulative], vec![T::Count, T::Stack], vec![T::Count, T::Dodge],
+        vec![T::Confidence], vec![T::Range], vec![T::Deviation], vec![T::StandardError], vec![T::SmoothBand],
+    ];
+    let spaces = [CoordSpace::Flat, CoordSpace::Polar(Default::default()),
+                  CoordSpace::Space(Default::default()), CoordSpace::Globe(Default::default())];
+    let places: [(&str, &str, &str); 12] = [
+        ("a", "", ""), ("u", "", ""), ("", "a", ""), ("", "u", ""), ("a", "v", ""), ("u", "v", ""),
+        ("v", "a", ""), ("a", "b", ""), ("u", "w", ""), ("a", "b", "v"), ("u", "w", "v"), ("u", "a", "v")];
+    let mut drawn: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut wrong: Vec<String> = Vec::new();
+    for mark in &ALL_MARKS {
+        for chain in &chains {
+            for space in &spaces {
+                for (x, y, z) in places {
+                    for channel in [Channel::Color, Channel::Size, Channel::Opacity] {
+                        for field in ["count", "density", "proportion", "level", "cumulative", "v"] {
+                            let build = |limits: Option<(f64, f64)>| {
+                                let mut def = ChannelDef::field(field);
+                                if let Some((lo, hi)) = limits { def = def.with_limits(Some(lo), Some(hi)); }
+                                let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform)
+                                    .encode_def(channel.clone(), def);
+                                let mut s = PlotSpec::new().data("t").coord(space.clone());
+                                if !x.is_empty() { s = s.x(x); }
+                                if !y.is_empty() { s = s.y(y); }
+                                if !z.is_empty() { s = s.z(z); }
+                                s.layer(layer)
+                            };
+                            let open = build(None);
+                            if !reads_a_computed_value(&open, &open.layers[0], data.get("t"), &channel)
+                                || check(&open, &data).iter().any(|d| d.is_fatal()) { continue }
+                            let what = format!("{mark:?} * {chain:?} {space:?} x({x}) y({y}) z({z}) {channel:?}({field})");
+                            if mark_shapes(&SvgRenderer::default().render(&open, &data)) == 0 { continue }
+                            *drawn.entry(format!("{mark:?} {channel:?}")).or_default() += 1;
+                            let shut = build(Some((1e8, 2e8)));
+                            if let Some(d) = check(&shut, &data).iter().find(|d| d.is_fatal() || d.message.contains("excludes")) {
+                                wrong.push(format!("{what}: the rows were cut first: {}", d.message));
+                                continue;
+                            }
+                            let cut = SvgRenderer::default().draw(&shut, &data);
+                            let left = mark_shapes(&cut.svg);
+                            if left > 0 { wrong.push(format!("{what}: {left} shapes still drawn")); }
+                            if !cut.remarks.iter().any(|d| d.is_fatal() && d.message.contains("leaves nothing to draw")) {
+                                wrong.push(format!("{what}: nothing said"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {drawn:?}:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    // The sweep means nothing if the checks turned every sentence away.
+    for reached in ["Bar Color", "Bar Opacity", "Point Color", "Point Size", "Point Opacity",
+                    "Zone Color", "Line Color", "Path Color", "Surface Color"] {
+        assert!(drawn.contains_key(reached), "{reached} was never drawn: {drawn:?}");
+    }
+}
+
+/// **A channel beside a log axis reads the data's values, not their logarithms**
+/// (2026-12-22). `y(v, scale = "log") + color(v)` read the column the axis had
+/// already placed: values of 50 to 2,000 were keyed 1.7 to 3.3, and `limits` in the
+/// data's units colored every mark alike.
+#[test]
+fn a_channel_on_a_log_axis_column_is_keyed_in_the_datas_units() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", ["p", "q", "r"].iter().map(|s| s.to_string()).collect())
+        .with_float("v", vec![50.0, 500.0, 2000.0])
+        .with_float("same", vec![50.0, 500.0, 2000.0]))]);
+    let words = |svg: &str| -> Vec<String> {
+        svg.split("<text").skip(1)
+            .filter_map(|t| t.split('>').nth(1).and_then(|t| t.split('<').next()).map(str::to_string)).collect()
+    };
+    let limits = [None, Some((10.0, 5000.0))];
+    for (mark, chain) in [(Mark::Point, vec![]), (Mark::Point, vec![Transform::Mean]),
+                          (Mark::Bar, vec![Transform::Mean])] {
+        for channel in [Channel::Color, Channel::Size, Channel::Opacity] {
+            if mark == Mark::Bar && channel == Channel::Size { continue }
+            for limit in limits {
+                let spec = |field: &str| {
+                    let mut def = ChannelDef::field(field);
+                    if let Some((lo, hi)) = limit { def = def.with_limits(Some(lo), Some(hi)); }
+                    let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform);
+                    PlotSpec::new().data("t").x("a").y_scaled("v", ScaleType::Log)
+                        .layer(layer.encode_def(channel.clone(), def))
+                };
+                let drawn = SvgRenderer::default().draw(&spec("v"), &data);
+                let what = format!("{mark:?} {chain:?} {channel:?} {limit:?}");
+                assert_eq!(mark_shapes(&drawn.svg), 3, "{what}: {:?}", drawn.remarks);
+                let ends = if limit.is_some() { ["10", "5000"] } else { ["50", "2000"] };
+                for end in ends {
+                    assert!(words(&drawn.svg).iter().any(|w| w == end), "{what}: {:?}", words(&drawn.svg));
+                }
+                // The same numbers in a second column, which no axis placed.
+                if chain.is_empty() {
+                    let other = SvgRenderer::default().render(&spec("same"), &data);
+                    let ink = |svg: &str| -> Vec<String> {
+                        svg.lines().filter(|l| l.contains("<circle")).map(str::to_string).collect()
+                    };
+                    assert_eq!(ink(&drawn.svg), ink(&other), "{what}");
+                }
+            }
+        }
+    }
+}
+
+/// **A share in the cube colors its bars** (2026-12-22): `bar * sum * proportion +
+/// z(v) + color(proportion)` was accepted and drew every bar in one color.
+#[test]
+fn a_share_in_the_cube_reaches_the_color_that_names_it() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "q", "p", "q"])).with_str("b", s(&["k", "k", "l", "l"]))
+        .with_float("v", vec![1.0, 2.0, 4.0, 8.0]))]);
+    let fills = |field: Option<&str>| -> std::collections::BTreeSet<String> {
+        let layer = Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Proportion);
+        let layer = match field { Some(f) => layer.encode(Channel::Color, f), None => layer };
+        let spec = PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(Default::default())).layer(layer);
+        SvgRenderer::default().render(&spec, &data).lines()
+            .filter(|l| l.starts_with("    <path"))
+            .filter_map(|l| l.split("fill=\"").nth(1).and_then(|t| t.split('"').next()).map(str::to_string)).collect()
+    };
+    assert_eq!(fills(None).len(), 3, "one color, three shades of a face");
+    assert_eq!(fills(Some("proportion")).len(), 12, "four shares, four colors");
+}
+
+/// **Limits that leave out every computed value are refused** (2026-12-22), as
+/// limits that keep no row of a table are: an empty panel with axes answers
+/// nothing. On a position and on a channel alike, and never when one value is in.
+#[test]
+fn limits_that_no_computed_value_meets_are_refused() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", ["p", "q", "q", "r", "r", "r", "r"].iter().map(|s| s.to_string()).collect())
+        .with_float("v", vec![10.0, 100.0, 1000.0, 1.0, 1.0, 1.0, 1.0]))]);
+    let fatal = |spec: &PlotSpec| -> Vec<String> {
+        SvgRenderer::default().draw(spec, &data).remarks.into_iter()
+            .filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let bars = |y: Option<(f64, f64)>, color: Option<(f64, f64)>| {
+        let mut def = ChannelDef::field("count");
+        if let Some((lo, hi)) = color { def = def.with_limits(Some(lo), Some(hi)); }
+        let spec = PlotSpec::new().data("t").x("a")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Count).encode_def(Channel::Color, def));
+        match y { Some((lo, hi)) => spec.y_limited("count", Some(lo), Some(hi)), None => spec }
+    };
+    let said = fatal(&bars(None, Some((10.0, 20.0))));
+    assert!(said.len() == 1 && said[0].contains("`color(count, limits = …)` leaves nothing to draw")
+        && said[0].contains("the 3 values computed run from 1 to 4, and none is inside [10, 20]"), "{said:?}");
+    let said = fatal(&bars(Some((10.0, 20.0)), None));
+    assert!(said.len() == 1 && said[0].contains("`y(count, limits = …)` leaves nothing to draw"), "{said:?}");
+    assert!(fatal(&bars(Some((0.0, 1.0)), None)).is_empty() && fatal(&bars(None, Some((4.0, 9.0)))).is_empty());
+
+    // On a log axis the values are quoted in the data's units, not as logarithms.
+    let mut y = ChannelDef::field("v").with_limits(Some(1e4), Some(1e5));
+    y.scale = Some(ScaleType::Log);
+    let mut log = PlotSpec::new().data("t").x("a").layer(Layer::new(Mark::Bar).transform(Transform::Mean));
+    log.y = Some(y);
+    let said = fatal(&log);
+    assert!(said.len() == 1 && said[0].contains("run from 1 to 550"), "{said:?}");
+}

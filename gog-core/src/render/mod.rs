@@ -130,7 +130,7 @@ impl<'a> Whole<'a> {
             return crate::scale::ChannelScale::of(&j.vals, j.def.as_ref().or(def));
         }
         let vals: Vec<f64> = self.shares.iter()
-            .filter_map(|df| df.float_col(field))
+            .filter_map(|df| df.measured_col(field))
             .flat_map(|col| col.iter().copied())
             .collect();
         crate::scale::ChannelScale::of(&vals, def)

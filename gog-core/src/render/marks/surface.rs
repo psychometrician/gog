@@ -420,6 +420,7 @@ impl SvgRenderer {
             df.float_col(x_field), df.float_col(y_field),
             df.float_col(crate::transform::FIELD_RING), df.float_col(crate::transform::FIELD_LEVEL),
         ) else { return };
+        let levels = &*super::placed(df, levels.as_slice().into());
         let mapped = layer.encodings.contains_key(&Channel::Color);
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
         let st = &layer.style;
@@ -430,7 +431,7 @@ impl SvgRenderer {
             vals: match mapped {
                 false if crate::legality::one_ink(layer) => None,
                 false => Some(levels),
-                true => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)).map(|c| &c[..]),
+                true => layer.encodings.get(&Channel::Color).and_then(|c| df.measured_col(&c.field)).map(|c| &c[..]),
             },
             scale: match mapped {
                 false => whole.scale(&Channel::Color, crate::transform::FIELD_LEVEL, None),
@@ -474,6 +475,7 @@ impl SvgRenderer {
         // one is refused in `rule_for` and never arrives either way, so `positions`
         // is not needed: there is no category to map to a slot.
         let Some(z_col) = df.float_col(z_field) else { return };
+        let z_col = &*super::placed(df, z_col.as_slice().into());
 
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
         // A raised band is colored by its level when no column is mapped, as the
@@ -485,14 +487,14 @@ impl SvgRenderer {
             && !crate::legality::one_ink(layer);
         let color_vals = match level_color {
             true => df.float_col(crate::transform::FIELD_LEVEL),
-            false => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)),
+            false => layer.encodings.get(&Channel::Color).and_then(|c| df.measured_col(&c.field)),
         };
         let color_scale = match level_color {
             true => whole.scale(&Channel::Color, crate::transform::FIELD_LEVEL, None),
             false => whole.channel_scale(layer, &Channel::Color),
         };
         // The fade, read exactly as the ramp is — `bar`'s two lines, one mark over.
-        let fade_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.float_col(&c.field));
+        let fade_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.measured_col(&c.field));
         let fade_scale = whole.channel_scale(layer, &Channel::Opacity);
         // A `group` split colors nothing: it separates one sheet's faces from
         // another's, each sheet its own lattice (`sheets`, below), and the depth sort

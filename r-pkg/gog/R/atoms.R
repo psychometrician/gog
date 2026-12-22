@@ -2848,6 +2848,9 @@ map <- function(preserve = "area") {
 #'
 #' @param limits  For a continuous column, the two ends of the color scale,
 #'   as `c(low, high)`. `NA` on either end leaves that end fitted to the data.
+#'   A row outside the limits is left out before any transform runs. A value a
+#'   transform computes, such as a mean or a count, is compared with the limits
+#'   after it is computed. Either way a message says how many are left out.
 #'   Layers that map the same column share one scale, fitted over all of them,
 #'   so their bindings give the same `limits`, `scale` and `reverse`.
 #' @param field  Column to bind (bare name).  Text picks colors from the
@@ -3020,7 +3023,10 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the size scale, as `c(low, high)`. `NA` on
-#'   either end leaves that end fitted to the data. Layers that map the same
+#'   either end leaves that end fitted to the data. A row outside the limits is
+#'   left out before any transform runs. A value a transform computes, such as a
+#'   mean or a count, is compared with the limits after it is computed. Either
+#'   way a message says how many are left out. Layers that map the same
 #'   column share one scale, fitted over all of them, so their bindings give the
 #'   same `limits`, `scale` and `reverse`.
 #' @param legend  `FALSE` leaves this column's legend out of the plot. The column
@@ -3226,7 +3232,10 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the scale, as `c(low, high)`. `NA` on either
-#'   end leaves that end fitted to the data. Layers that map the same column
+#'   end leaves that end fitted to the data. A row outside the limits is left out
+#'   before any transform runs. A value a transform computes, such as a mean or a
+#'   count, is compared with the limits after it is computed. Either way a
+#'   message says how many are left out. Layers that map the same column
 #'   share one scale, fitted over all of them, so their bindings give the same
 #'   `limits`, `scale` and `reverse`.
 #' @param legend  `FALSE` leaves this column's legend out of the plot. The column

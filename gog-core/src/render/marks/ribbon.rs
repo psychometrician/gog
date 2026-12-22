@@ -72,6 +72,7 @@ impl SvgRenderer {
         // The extents are numeric whatever the domain is — a range transform
         // synthesizes floats, and `rule_for` keeps the measure continuous.
         let Some(y_vals) = df.float_col(m_field) else { return };
+        let y_vals = &*super::placed(df, y_vals.as_slice().into());
         let n = x_vals.len().min(y_vals.len());
         if n < 2 { return; }
 

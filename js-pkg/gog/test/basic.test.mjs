@@ -5246,6 +5246,33 @@ test("a written value outside a stated domain is left out", () => {
   assert.equal((svg.match(/<rect[^>]*fill="#4e79a7"/g) || []).length, 1);
 });
 
+// A limit on `color`, `size` or `opacity` judges the value a transform computes, and
+// never the rows behind it: a mean of 40 was drawn as a mean of 20, because a row of
+// 100 was cut first. The same block runs in all four bindings.
+test("a color limit judges the value a transform computes", () => {
+  const rows = data({ g: ["a", "a", "a", "a", "b", "b"], h: Array(6).fill("k"), v: [10, 20, 30, 100, 50, 60] });
+  const means = data({ g: ["a", "b"], h: ["k", "k"], v: [40, 55] });
+  const cells = (table, mark, limits) => {
+    const said = [];
+    const write = process.stderr.write;
+    process.stderr.write = (chunk) => { said.push(String(chunk)); return true; };
+    try {
+      const svg = render_svg(plot(table, mark, x(col.g), y(col.h), color(col.v, { limits })));
+      return { drawn: svg.match(/<rect[^>]*crispEdges[^>]*>/g) || [], said: said.join("") };
+    } finally {
+      process.stderr.write = write;
+    }
+  };
+  const all = cells(rows, layer(zone, mean), [0, 60]);
+  assert.equal(all.drawn.length, 2);
+  assert.equal(all.said, "");
+  assert.deepEqual(all.drawn, cells(means, zone, [0, 60]).drawn);
+  const some = cells(rows, layer(zone, mean), [45, 60]);
+  assert.equal(some.drawn.length, 1);
+  assert.match(some.said, /leaves out 1 of 2 computed values/);
+  refuses(() => cells(rows, layer(zone, mean), [70, 90]), /leaves nothing to draw/);
+});
+
 // A banded crater leaves its middle to the bands below: each level is one region
 // with its rings under even-odd, so a crater's middle is not painted as its highest
 // band. The same block runs in all four bindings.

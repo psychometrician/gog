@@ -1983,6 +1983,20 @@ impl SvgRenderer {
                 }
             }
         }
+        // The cube keeps its shares in `z`'s own column, so a channel that names them
+        // `proportion` reads them from a copy. Without it `color(proportion)` was
+        // accepted there and every bar was drawn in one color, with nothing said.
+        if is_3d {
+            for frames in panel_eff.iter_mut() {
+                for (layer, df) in spec.layers.iter().zip(frames.iter_mut()) {
+                    if !crate::transform::shares_a_statistic(&layer.transforms)
+                        || df.float_col(crate::transform::CELL_SHARE).is_some() { continue }
+                    let Some(z) = df.float_col(z_field) else { continue };
+                    let shares = z.iter().map(|&v| if z_warped { z_warp.from(v) } else { v }).collect();
+                    *df = std::mem::take(df).with_float(crate::transform::CELL_SHARE, shares);
+                }
+            }
+        }
         let (x_field, y_field) = match (shares_measure, horizontal) {
             (true, true) => (crate::transform::CELL_SHARE, y_field),
             (true, false) => (x_field, crate::transform::CELL_SHARE),
@@ -2139,21 +2153,33 @@ impl SvgRenderer {
                 .map(|(channel, field, log, base)| StatedAxis {
                     judged: authored_domain(channel.clone(), log, base),
                     quoted: authored_domain(channel.clone(), false, base),
+                    warp: log.then_some(base),
+                    time: detect_time(&ctx, field),
                     channel, field,
                 })
                 .filter(|a| a.judged.0.is_some() || a.judged.1.is_some())
                 .collect()
         };
-        let mut outside = vec![(0usize, 0usize); stated_axes.len()];
+        let mut outside = vec![Outside::default(); stated_axes.len()];
         if !stated_axes.is_empty() {
             for frames in panel_eff.iter_mut() {
-                for (k, (gone, of)) in unplace_outside_domains(spec, frames, &stated_axes).into_iter().enumerate() {
-                    outside[k].0 += gone;
-                    outside[k].1 += of;
+                for (all, here) in outside.iter_mut().zip(unplace_outside_domains(spec, frames, &stated_axes)) {
+                    all.add(here);
                 }
             }
         }
-
+        // **And the same on `color`, `size` and `opacity`**, which are not
+        // positions, so a map's projection does not touch them.
+        let warped_axes: Vec<(&str, scale::Warp)> = [
+            (x_field, x_warped, x_warp), (y_field, y_warped, y_warp), (z_field, z_warped, z_warp),
+        ].into_iter().filter(|(f, warped, _)| *warped && !f.is_empty()).map(|(f, _, w)| (f, w)).collect();
+        let mut beyond = LeftOut::new();
+        for frames in panel_eff.iter_mut() {
+            keep_measured(spec, frames, &warped_axes);
+            leave_out_beyond_limits(spec, frames, &|layer, channel| {
+                crate::legality::reads_a_computed_value(spec, layer, ctx.resolve_data(&layer.data), channel)
+            }, &mut beyond);
+        }
 
         // What drawing finds that the check could not — see [`Drawn::remarks`].
         // Declared this early because the first finding is here: rows a log axis
@@ -2259,6 +2285,7 @@ impl SvgRenderer {
             });
         }
         warn_outside_domains(&mut remarks, &stated_axes, &outside);
+        warn_beyond_limits(&mut remarks, spec, &beyond);
 
         // A "plain bar" is a bar layer that has NOT gone through bin (so its
         // positions are discrete and each deserves its own tick label).
@@ -3499,6 +3526,7 @@ impl SvgRenderer {
         } else {
             let mut whole = eff_for(&[], None);
             unplace_outside_domains(spec, &mut whole, &stated_axes);
+            keep_measured(spec, &mut whole, &warped_axes);
             eff_global = whole;
             &eff_global
         };
@@ -3539,7 +3567,7 @@ impl SvgRenderer {
             for (li, layer) in spec.layers.iter().enumerate() {
                 let Some((column, holds)) = crate::legality::legend_reading(spec, layer, &channel) else { continue };
                 let vals: Vec<f64> = panel_eff.iter()
-                    .filter_map(|frames| frames[li].float_col(holds))
+                    .filter_map(|frames| frames[li].measured_col(holds))
                     .flat_map(|col| col.iter().copied())
                     .collect();
                 if vals.is_empty() {
