@@ -1082,6 +1082,26 @@ nutrients <- local({
   )
 })
 
+# The same amounts as standard scores (Cluster): each nutrient's mean subtracted
+# and the result divided by its standard deviation, so a row of the clustered
+# heatmap compares the foods within one nutrient whatever its unit. Two decimals,
+# which move no join of either tree.
+nutrient_scores <- data.frame(
+  food     = nutrients$food,
+  nutrient = nutrients$nutrient,
+  score    = round(ave(nutrients$amount, nutrients$nutrient,
+                       FUN = function(v) (v - base::mean(v)) / stats::sd(v)), 2)
+)
+stopifnot(all(abs(tapply(nutrient_scores$score, nutrient_scores$nutrient, base::mean)) < 0.01))
+
+# What kind of food each one is, one row per food, for the strip of colors above
+# the clustered heatmap (Cluster).
+food_groups <- data.frame(
+  food  = unique(nutrients$food),
+  group = c("meat and fish", "grain", "nut", "bean",
+            "meat and fish", "vegetable", "bean", "grain")
+)
+
 # ---------------------------------------------------------------------------
 # Write every frame to book/data/*.csv
 #

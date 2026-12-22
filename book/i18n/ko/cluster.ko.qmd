@@ -77,7 +77,7 @@ data(nutrients) + path * cluster(amount, over = nutrient) + y(food)
 
 *"nutrients에서: nutrient별 amount의 cluster로 도출한 path, y는 food."*
 
-잎을 어느 축에 놓든 나무는 같습니다. `cluster`가 나무를 만드는 방법 가운데 바꿀 수 없는 것이 두 가지 있습니다. 첫째, 거리를 잴 때는 값을 정규화(normalize)하지 않고 그대로 씁니다. fat의 양은 0.3그램부터 49.9그램까지 퍼져 있고, iron의 양은 0.5밀리그램부터 3.7밀리그램까지 퍼져 있습니다. 그래서 fat이 iron보다 거리에 훨씬 큰 영향을 줍니다. 모든 영양소가 거리에 똑같이 영향을 주게 하려면, 그래프를 그리기 전에 gog와 함께 쓰는 프로그래밍 언어에서 영양소마다 따로 `amount`를 정규화해 두십시오. 예를 들어 값마다 그 영양소에서 가장 큰 값으로 나누면 됩니다. 영양소마다 평균을 빼고 표준편차로 나누는 표준화(standardize)도 흔히 씁니다. 둘째, 두 갈래는 둘 사이의 평균 거리에서 묶이므로, 이음점이 그 아래 두 갈래 안의 이음점보다 잎 축에 더 가까이 그려지는 일은 없습니다. 예를 들어 spinach가 묶이는 18.6은, oats, rice, beans, lentils가 한 갈래로 묶인 9.97보다 높습니다.
+잎을 어느 축에 놓든 나무는 같습니다. `cluster`가 나무를 만드는 방법 가운데 바꿀 수 없는 것이 두 가지 있습니다. 첫째, 거리를 잴 때는 값을 정규화(normalize)하지 않고 그대로 씁니다. fat의 양은 0.3그램부터 49.9그램까지 퍼져 있고, iron의 양은 0.5밀리그램부터 3.7밀리그램까지 퍼져 있습니다. 그래서 fat이 iron보다 거리에 훨씬 큰 영향을 줍니다. 모든 영양소가 거리에 똑같이 영향을 주게 하려면, 그래프를 그리기 전에 gog와 함께 쓰는 프로그래밍 언어에서 영양소마다 따로 `amount`를 정규화해 두십시오. 예를 들어 값마다 그 영양소에서 가장 큰 값으로 나누면 됩니다. 영양소마다 표준화(standardize)하는 방법도 흔히 씁니다([영양소마다 먼저 표준화하기](#standardizing-each-nutrient-first)). 둘째, 두 갈래는 둘 사이의 평균 거리에서 묶이므로, 이음점이 그 아래 두 갈래 안의 이음점보다 잎 축에 더 가까이 그려지는 일은 없습니다. 예를 들어 spinach가 묶이는 18.6은, oats, rice, beans, lentils가 한 갈래로 묶인 9.97보다 높습니다.
 
 다른 도구에서는 갈래를 묶는 다른 방법이나 다른 거리도 고를 수 있습니다. 데이터에 따라서는 방법마다 다른 나무가 나옵니다. 단일 연결법(single linkage)은 한 갈래의 잎과 다른 갈래의 잎 사이 거리 가운데 가장 짧은 거리에서 두 갈래를 묶습니다. 완전 연결법(complete linkage)은 가장 긴 거리를 씁니다. 와드 연결법(Ward's method)은 두 갈래를 하나로 묶을 때 잎들이 퍼진 정도가 얼마나 커지는지를 씁니다. 이 값은 잎 사이의 거리가 아닙니다. 평균 연결법은 한 갈래의 잎과 다른 갈래의 잎으로 만들 수 있는 짝을 모두 쓰고, 그 거리들의 평균에서 두 갈래를 묶습니다. 그래서 이음점의 높이는 두 갈래의 잎 전체를 나타내면서도, 축에서 읽을 수 있는 거리입니다. gog가 평균 연결법을 쓰는 것은 이 때문입니다. 거리는 언제나 유클리드 거리로 잽니다.
 
@@ -120,6 +120,59 @@ data(nutrients) + zone * cluster(over = nutrient) +
 *"nutrients에서: nutrient별 amount의 cluster로 도출한 path, x는 food, 배경색은 white; 그 아래에 zone, x는 food, y는 nutrient, color는 amount별, 그 옆에 food별 amount의 cluster로 도출한 path, y는 nutrient, 배경색은 white."*
 
 음식마다 칸이 세로로 한 줄씩 늘어섭니다. 세로줄 하나에서 위쪽 나무를 따라 올라가 첫 이음점을 찾아보십시오. 이 이음점을 보면 그 세로줄의 음식이 어느 음식과, 또는 여러 음식이 묶인 어느 갈래와 가장 비슷한지 알 수 있습니다. 오른쪽 나무에서는 음식과 영양소의 역할이 서로 바뀝니다. 잎은 영양소 다섯 가지이고, 각 영양소의 프로파일은 음식 여덟 가지에 든 그 영양소의 양입니다. 여기서는 iron과 fiber가 가장 먼저 묶입니다. 두 영양소 모두 대부분의 음식에 조금씩만 들어 있기 때문입니다. [나무 구조](#the-tree) 부분에서 설명했듯이, 값을 정규화하지 않고 거리를 재면 이런 결과가 나옵니다.
+
+### 영양소마다 먼저 표준화하기 {#standardizing-each-nutrient-first}
+
+위 그래프에서 iron 줄의 칸은 모두 옅습니다. 어느 음식에도 철분은 3.7밀리그램보다 많이 들어 있지 않지만 아몬드에는 지방이 49.9그램이나 들어 있는데, 색 척도 하나로 둘을 모두 나타내기 때문입니다. 영양소마다 음식끼리 비교하려면, 그래프를 그리기 전에 gog와 함께 쓰는 프로그래밍 언어에서 양을 표준화하십시오. 양마다 그 영양소의 평균을 빼고, 그 영양소의 표준편차로 나눕니다. 이렇게 얻은 값을 **표준점수**(standard score) 또는 z점수(z-score)라고 합니다. 점수 0은 그 영양소의 평균이고, 점수 1은 평균보다 표준편차 1개만큼 큰 값입니다. `nutrient_scores`에는 `nutrients`에 있는 모든 양의 점수가 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(nutrient_scores)
+```
+
+점수는 0보다 클 수도 있고 작을 수도 있으므로, 가운데가 회색인 팔레트 `"blue_red"`로 칸을 칠합니다. 표시 범위를 0의 아래위로 똑같이 두면 0이 회색이 됩니다([발산형 색 램프](channels.qmd#diverging-ramps)).
+
+```{r}
+(data(nutrient_scores) + path * cluster(score, over = nutrient) + x(food) +
+   theme(height = 150, background = "white")) /
+  ((data(nutrient_scores) + zone + x(food) + y(nutrient) +
+      color(score, limits = c(-2.5, 2.5)) + palette("blue_red") +
+      theme(legend = "bottom")) |
+     (data(nutrient_scores) + path * cluster(score, over = food) + y(nutrient) +
+        theme(width = 150, background = "white")))
+```
+
+*"nutrient scores에서: nutrient별 score의 cluster로 도출한 path, x는 food, 배경색은 white; 그 아래에 zone, x는 food, y는 nutrient, color는 -2.5부터 2.5까지의 score별, blue_red 팔레트로, 범례는 아래쪽, 그 옆에 food별 score의 cluster로 도출한 path, y는 nutrient, 배경색은 white."*
+
+빨간 칸은 그 영양소의 평균보다 많은 음식이고, 파란 칸은 평균보다 적은 음식입니다. 이제 줄마다 그 영양소가 어느 음식에 많고 어느 음식에 적은지 보입니다. 철분은 아몬드와 렌틸콩에 가장 많고, 쌀과 연어에 가장 적습니다.
+
+두 나무도 이 점수로 만들었으므로, 음식의 나무에서는 모든 영양소가 거리에 똑같이 영향을 줍니다. 앞에서와 같은 세 쌍, 곧 chicken과 salmon, lentils와 beans, oats와 rice가 묶이고, almonds는 여전히 마지막에 묶입니다. 영양소의 나무는 달라졌습니다. 앞에서는 protein이 fat과 묶였지만, 이제는 마지막에 묶입니다. iron과 fiber는 여전히 가장 먼저 묶이는데, 이번에는 이유가 다릅니다. almonds, lentils, beans에 두 영양소가 모두 평균보다 많이 들어 있기 때문입니다.
+
+### 칸 위에 놓은 색 띠 {#a-strip-of-colors-above-the-tiles}
+
+음식의 종류처럼, 축에 놓인 범주마다 어느 무리에 드는지 이미 알고 있을 때가 있습니다. 칸 위에 색 띠를 놓으면 이를 함께 보여 줄 수 있습니다. `food_groups`에는 음식마다 어떤 종류인지가 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(food_groups)
+```
+
+색 띠는 배치에 더한 그래프 하나입니다. `x`에 범주를 놓고 `y`에는 아무것도 적지 않은 `zone`이므로, 음식마다 자기 자리를 아래에서 위까지 채웁니다([자리 하나: 세로줄 강조 표시](marks/zone.qmd#one-slot-a-column-highlight)). gog는 이런 zone을 불투명도 20%로 그리므로, `style(opacity = 1)`을 적어 띠를 원래 색으로 진하게 칠합니다.
+
+```{r}
+(data(nutrient_scores) + path * cluster(score, over = nutrient) + x(food) +
+   theme(height = 150, background = "white")) /
+  (data(food_groups) + zone + x(food) + color(group) + style(opacity = 1) +
+     theme(height = 120, legend = "top")) /
+  (data(nutrient_scores) + zone + x(food) + y(nutrient) +
+     color(score, limits = c(-2.5, 2.5)) + palette("blue_red"))
+```
+
+*"nutrient scores에서: nutrient별 score의 cluster로 도출한 path, x는 food, 배경색은 white; 그 아래에 food groups의 zone, x는 food, color는 group별, 불투명도는 1, 범례는 위쪽; 그 아래에 nutrient scores의 zone, x는 food, y는 nutrient, color는 -2.5부터 2.5까지의 score별, blue_red 팔레트로."*
+
+색 띠도 다른 두 그래프처럼 `x`에 `food`를 놓았으므로, 나무가 정한 순서를 따릅니다. salmon은 chicken 옆에, lentils는 beans 옆에, oats는 rice 옆에 있고, 짝을 이룬 두 음식은 색이 같습니다. `group` 열은 색 띠의 데이터에만 있으므로, 나무는 점수만으로 이 짝을 찾은 것입니다. 이 배치에는 영양소의 나무가 없으므로, 가로줄은 데이터에 나오는 순서대로 놓입니다.
+
+`theme(legend = "top")`은 색 띠의 범례를 띠 위에 놓으며, 여기서는 항목 다섯 개가 한 줄에 들어갑니다. 범례가 색 띠 그래프의 높이를 나누어 쓰므로, `theme(height = 120)`으로 둘이 모두 들어갈 자리를 만듭니다. 높이가 100픽셀이면 범례가 들어갈 자리가 없으므로, gog는 범례를 빼고 메시지를 냅니다([범례의 위치](channels.qmd#legend-placement)).
 
 ## 원 모양으로 그린 나무 구조 {#the-circular-tree}
 
@@ -211,8 +264,8 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 ## 정리 {#in-short}
 
-이 장에서는 `path * cluster`로 dendrogram을 그렸습니다. 잎 축에 놓인 범주 하나하나가 잎이고, 잎의 프로파일은 `over`에 적은 열의 범주별 값입니다. 가장 가까운 두 갈래가 먼저 묶이며, 묶이는 높이는 두 갈래 사이의 평균 거리입니다. 이 변환은 그 거리를 담은 `distance` 열을 새로 만듭니다. `zone * cluster`는 같은 나무로 칸의 순서만 정하고, 그래프 세 개를 `/`와 `|`로 합성하면 clustered heatmap이 됩니다. `polar()`에서는 나무가 원 모양으로 구부러지며, `y(distance, reverse = TRUE)`라고 쓰면 잎이 원의 바깥 둘레에 놓입니다. gog는 나무로 그릴 수 없는 문장을 거부합니다. 축의 순서를 하나 더 정하거나, 프로파일을 이루는 열이 연속형 열이거나, 프로파일의 한 항목에 행이 둘 이상인 경우가 그 예입니다.
+이 장에서는 `path * cluster`로 dendrogram을 그렸습니다. 잎 축에 놓인 범주 하나하나가 잎이고, 잎의 프로파일은 `over`에 적은 열의 범주별 값입니다. 가장 가까운 두 갈래가 먼저 묶이며, 묶이는 높이는 두 갈래 사이의 평균 거리입니다. `zone * cluster`는 같은 나무로 칸의 순서만 정하고, 그래프 세 개를 `/`와 `|`로 합성하면 clustered heatmap이 됩니다. 표준점수를 쓰면 단위가 다른 영양소를 비교할 수 있고, 칸 위에 놓은 색 띠는 음식마다 어느 종류인지 보여 줍니다. `polar()`에서는 나무가 원 모양으로 구부러지며, `y(distance, reverse = TRUE)`라고 쓰면 잎이 원의 바깥 둘레에 놓입니다. 축의 순서를 하나 더 정하거나, 프로파일을 이루는 열이 연속형 열이거나, 프로파일의 한 항목에 행이 둘 이상이면 gog는 거부합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-이 장에서는 `cluster`로 축의 순서를 정했고, 그래프는 모두 위치를 두 개 썼습니다. [정육면체(space)](space.qmd) 장에서는 셋째 위치인 `z`를 더하고, 돌려 볼 수 있는 정육면체 안에 마크를 그립니다.
+이 장에서는 `cluster`로 축의 순서를 정했고, 어느 그래프에도 위치를 두 개보다 많이 쓰지 않았습니다. [정육면체(space)](space.qmd) 장에서는 셋째 위치인 `z`를 더하고, 돌려 볼 수 있는 정육면체 안에 마크를 그립니다.

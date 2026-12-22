@@ -8,7 +8,7 @@
   "book-data": "25136a24097adbce68ea439e0f54e4d715960b13ca926fece162b703673720f6",
   "channels": "d4f856112d70d5c0918593e48aacf1e9b453b12bb3fd1e14eb57402cb48915ef",
   "chart-names": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "cluster": "66e168bfb5ec2f8d3bdd5607eb07ab771b170bc9cb943ed94a816170a83f2f80",
+  "cluster": "55ff7662edc8cc53e29a540858700f82b71ca66e6875a91a996130fa1527fa47",
   "combinations": "cb88b1fabff079f6cc485e96b1964f3b8597da13805fbe069d5bb037e71d9e81",
   "composition": "e3492c2b2f9fd138e2e7c320f9e9a9bf67044199d14d5a6cf3a2a81d508aab68",
   "cookbook/comparing": "df348c815b30b1d1976986cb303731c2e561e04cf80dbb68e8774cda7fac8bbf",
@@ -77,5 +77,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "dabc7c386bf0de27df9549e00ddda86fafc2de571953b2561d0ba75762b90184",
- "sentences": 1721
+ "sentences": 1723
 }

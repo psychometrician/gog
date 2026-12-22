@@ -291,8 +291,10 @@ own plot. No single legend is correct for both. One legend for the two
 plots gives Europe the wrong color in one of them, and nothing in the picture
 shows that.
 
-So gog merges no legend, and it never leaves one out on its own. By default,
-every plot in an arrangement draws its own legend. That is the safe choice, because a
+So gog merges no legend, even when two legends say the same thing. The only legend it
+leaves out on its own is one too big for its plot, and a message says so ([Legend
+placement](channels.qmd#legend-placement)). By default, every plot in an arrangement
+draws its own legend. That is the safe choice, because a
 legend is always correct for the plot that draws it. But the two legends of the
 `gdp` and `population` plots at the start of this section are identical: they say the same thing twice,
 and together they make both panels narrower.

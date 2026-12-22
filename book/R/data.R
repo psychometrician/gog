@@ -165,6 +165,8 @@ fine          <- .gog_read("fine")
 descent_surface <- .gog_read("descent_surface")
 descent_steps <- .gog_read("descent_steps")
 nutrients     <- .gog_read("nutrients")
+nutrient_scores <- .gog_read("nutrient_scores")
+food_groups    <- .gog_read("food_groups")
 thermals      <- .gog_read("thermals")
 thermal_marks <- .gog_read("thermal_marks")
 

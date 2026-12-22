@@ -990,6 +990,10 @@
       "lon",
       "lat"
     ],
+    "food_groups": [
+      "food",
+      "group"
+    ],
     "forecast": [
       "year",
       "sales"
@@ -1294,6 +1298,11 @@
       "month",
       "cause",
       "deaths"
+    ],
+    "nutrient_scores": [
+      "food",
+      "nutrient",
+      "score"
     ],
     "nutrients": [
       "food",
