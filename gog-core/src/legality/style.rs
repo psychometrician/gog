@@ -114,6 +114,10 @@ pub(super) fn check_gap(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Laye
         out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
         return;
     }
+    if *mark == Mark::Zone && layer.transforms.contains(&Transform::Partition) {
+        check_mosaic_gap(out, layer, df, gap);
+        return;
+    }
     if *mark == Mark::Zone && !zone_has_slot_side(spec, layer, df) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -121,7 +125,8 @@ pub(super) fn check_gap(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Laye
                       `zone` takes no side from a slot: its sides come from its pairs, from \
                       the cells a transform cut, or from the panel. A zone takes `gap` where \
                       a category or a date in its table gives it a side, as in `zone * \
-                      bounds(lo, hi) + x(<category>)`. Remove the `gap`."
+                      bounds(lo, hi) + x(<category>)`, and in a mosaic, a `zone` \
+                      derived by `partition` with its `cross` set to true. Remove the `gap`."
                 .to_string(),
         });
         return;
@@ -143,6 +148,65 @@ pub(super) fn check_gap(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Laye
                 "gog: `style(gap = {gap})` is outside 0 to 1. It is the share of each {m}'s \
                  slot left empty, or of its part of the slot when it is dodged: 0 makes \
                  neighbors touch, and 0.5 leaves half. At 1 nothing would be left to draw."
+            ),
+        });
+    }
+}
+
+/// `gap` on a partition (ruled 2026-12-22): the share of a mosaic's length left empty
+/// between two parts of its first level, each level after it leaving half the one above
+/// (`transform::partition`).
+///
+/// A **nested** partition refuses it. It draws every level along one axis, so a part is
+/// exactly as long as its own parts together, and gaps between those would draw one
+/// amount at two lengths. A mosaic draws its last level alone. A border separates nested
+/// parts without moving any.
+///
+/// The gaps of one split are held to half its length, so the cells keep the other half.
+/// A gap written too wide for its first level is then not the one drawn, and that is
+/// said. Deeper levels are held in silence: how much length a parent has is the data's.
+fn check_mosaic_gap(
+    out: &mut Vec<Diagnostic>, layer: &Layer, df: Option<&DataFrame>, gap: f64,
+) {
+    let Some(p) = layer.partition.as_ref() else { return };
+    if !p.cross {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: "gog: `style(gap = )` leaves space between the cells of a mosaic, and this \
+                      `partition` is nested. It draws every level along one axis, so each part \
+                      is as long as its own parts together, and gaps would make them shorter \
+                      than it. To separate the parts, write `style(border_color = \"white\")`. \
+                      For a mosaic, write `partition` with its `cross` set to true."
+                .to_string(),
+        });
+        return;
+    }
+    if !(0.0..1.0).contains(&gap) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(gap = {gap})` is outside 0 to 1. In a mosaic it is the share of \
+                 the plot's width (or its height, with the weight on `y`) left empty between \
+                 two parts of the first level, and each level after it leaves half as much: 0 \
+                 makes the cells touch, and {} is the default.",
+                crate::transform::MOSAIC_GAP
+            ),
+        });
+        return;
+    }
+    let Some(df) = df else { return };
+    let paths = crate::transform::paths(df, &p.levels);
+    let parts = (0..df.len()).filter(|&r| paths.depth[r] > 0).map(|r| &paths.path[r][0])
+        .collect::<std::collections::HashSet<_>>().len();
+    let gaps = parts.saturating_sub(1) as f64;
+    if gaps * gap > 0.5 {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Assumption,
+            message: format!(
+                "gog: `style(gap = {gap})` between the {parts} values of `{}` would take more \
+                 than half of the plot, so each gap is held to {} and the cells keep the \
+                 other half. Write a smaller `gap`, or `style(gap = 0)` for none.",
+                p.levels[0], (500.0 / gaps).round() / 1000.0
             ),
         });
     }

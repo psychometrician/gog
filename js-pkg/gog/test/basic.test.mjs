@@ -7828,3 +7828,21 @@ test("two plots that run one column in opposite directions share its scale", () 
     assert.ok(Math.abs(twice - 2) < 0.05, `${JSON.stringify(how)}: ${twice}`);
   }
 });
+
+// A mosaic's gap is the space between its cells (ruled 2026-12-22): 0 makes them touch,
+// and a nested partition refuses it. The same block runs in all four bindings.
+test("a gap sets the space between a mosaic's cells", () => {
+  const counts = data({ g: ["a", "a", "b", "b"], h: ["k", "m", "k", "m"], n: [3, 1, 2, 2] });
+  const between = (how = {}) => {
+    const svg = render_svg(plot(counts, layer(zone, partition(col.g, col.h, { cross: true })), x(col.n),
+      style({ color: "tomato", ...how })));
+    const cells = svg.match(/<rect[^>]*fill="tomato"[^>]*>/g);
+    const at = (c, name) => Number(c.match(new RegExp(` ${name}="([0-9.]+)"`))[1]);
+    const left = cells.map((c) => at(c, "x"));
+    const right = cells.map((c) => at(c, "x") + at(c, "width"));
+    return Math.round(1000 * (Math.max(...left) - Math.min(...right)) / (Math.max(...right) - Math.min(...left))) + 0;
+  };
+  assert.deepEqual([between(), between({ gap: 0 }), between({ gap: 0.1 })], [20, 0, 100]);
+  assert.throws(() => render_svg(plot(counts, layer(zone, partition(col.g, col.h)), x(col.n), style({ gap: 0.1 }))),
+    /this `partition` is nested/);
+});

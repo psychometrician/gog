@@ -5291,7 +5291,8 @@ pub fn paths(df: &DataFrame, levels: &[String]) -> Paths {
 }
 
 /// The gap a crossed partition leaves between the first level's parts, as a share
-/// of the panel's width; each deeper level leaves half the one above it.
+/// of the panel's width; each deeper level leaves half the one above it. What a
+/// mosaic that states no `style(gap = )` leaves (`legality::mosaic_gap`).
 pub const MOSAIC_GAP: f64 = 0.02;
 
 /// Apportion a whole among nested parts: one row per **node** of the hierarchy,
@@ -5339,6 +5340,14 @@ pub const MOSAIC_GAP: f64 = 0.02;
 /// is. The four `CELL_*` columns stay the screen's edges, so nothing that draws or
 /// fits them has to know; `measure_out` is the weight's axis and `depth_out` the
 /// other one either way.
+///
+/// **`gap` is the share of the whole length left empty between two parts of the
+/// first level**, and each level after leaves half the one above (ruled 2026-12-22;
+/// 2026-11-18 had it a constant). One number, because the halving is what tells the
+/// levels apart: a number per level would let a writer turn that off and would be a
+/// list where a rule already answers. Read only when crossed. A nested partition draws
+/// every level along one axis, where a part is as long as its own parts together, and
+/// gaps between those would draw one amount at two lengths, so legality refuses one.
 pub fn partition(
     df: &DataFrame,
     levels: &[String],
@@ -5347,6 +5356,7 @@ pub fn partition(
     depth_out: &str,
     cross: bool,
     turned: bool,
+    gap: f64,
 ) -> DataFrame {
     let n = df.len();
     if levels.is_empty() || n == 0 {
@@ -5513,7 +5523,7 @@ pub fn partition(
                 };
                 // The parts share the parent's length less the gaps between them,
                 // each in proportion as before, so a tile's area still reads its
-                // share. The gap is `MOSAIC_GAP` of the panel at the first level and
+                // share. The gap is `gap` of the panel at the first level and
                 // half the one above at each level after (width in the measure's
                 // units, height in shares), held to half the parent's length so a
                 // crowded split keeps its tiles.
@@ -5523,7 +5533,7 @@ pub fn partition(
                 let unit = if across { at } else { 1.0 };
                 let gaps = cnt.saturating_sub(1) as f64;
                 let g = match gaps > 0.0 {
-                    true => (MOSAIC_GAP / 2f64.powi(d as i32 - 1) * unit).min(len * 0.5 / gaps),
+                    true => (gap / 2f64.powi(d as i32 - 1) * unit).min(len * 0.5 / gaps),
                     false => 0.0,
                 };
                 let room = len - g * gaps;
@@ -11019,7 +11029,7 @@ mod tests {
             &[&["B", "B", "A", "A", "A"], &["x", "y", "p", "q", "r"]],
             &[3.0, 1.0, 2.0, 2.0, 6.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let d = col(&out, CELL_LOWER);
         let n = out.str_col(NODE_NAME).unwrap();
@@ -11058,7 +11068,7 @@ mod tests {
             &[&["North", "North", "South", "South"], &["Alpha", "Beta", "Alpha", "Beta"]],
             &[10.0, 20.0, 30.0, 40.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let d = col(&out, CELL_LOWER);
         let alphas: Vec<usize> = (0..n.len()).filter(|&i| n[i] == "Alpha").collect();
@@ -11078,7 +11088,7 @@ mod tests {
             &[&["A", "B"], &["p", "q"], &["deep", ""]],
             &[4.0, 6.0],
         );
-        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", false, false);
+        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
         let d = col(&out, CELL_LOWER);
         assert_eq!(d.iter().filter(|v| **v == 1.0).count(), 2);
         assert_eq!(d.iter().filter(|v| **v == 2.0).count(), 2);
@@ -11091,7 +11101,7 @@ mod tests {
         // nothing else measured: bind no `x` and the picture is the tree's shape
         // rather than its size.
         let df = tree(&[&["A", "A", "B"], &["p", "q", "r"]], &[99.0, 1.0, 1.0]);
-        let out = partition(&df, &names(2), None, "amount", "depth", false, false);
+        let out = partition(&df, &names(2), None, "amount", "depth", false, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let i = n.iter().position(|s| s == "A").unwrap();
         let w = col(&out, CELL_END)[i] - col(&out, CELL_START)[i];
@@ -11104,7 +11114,7 @@ mod tests {
         // row order still decides where each branch lands and `order()` stays the
         // way to change it. Alphabetical sorting would put `Apple` first here.
         let df = tree(&[&["Zebra", "Apple"], &["z", "a"]], &[1.0, 1.0]);
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let s = col(&out, CELL_START);
         let z = n.iter().position(|x| x == "Zebra").unwrap();
@@ -11123,7 +11133,7 @@ mod tests {
         let mixed = tree(&[&["A", "B", "A", "B"], &["p", "r", "q", "s"]],
                          &[1.0, 3.0, 2.0, 4.0]);
         let width = |df: &DataFrame, want: &str| -> f64 {
-            let out = partition(df, &names(2), Some("amount"), "amount", "depth", false, false);
+            let out = partition(df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
             let n = out.str_col(NODE_NAME).unwrap();
             let i = n.iter().position(|s| s == want).unwrap();
             col(&out, CELL_END)[i] - col(&out, CELL_START)[i]
@@ -11143,7 +11153,7 @@ mod tests {
             &[&["NA", "NA", "EU", "EU"], &["Football", "Hockey", "Football", "Hockey"]],
             &[5.0, 3.0, 8.0, 2.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         assert_eq!(n.iter().filter(|s| *s == "NA").count(), 1, "NA is a continent: {n:?}");
         assert_eq!(out.len(), 6, "two branches of two, plus the two branches");
@@ -11184,8 +11194,8 @@ mod tests {
         // this ever fails, `cross` has stopped being one parameter on one layout and
         // become a second layout wearing its name.
         let df = crossed_table();
-        let nested = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
-        let crossed = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
+        let nested = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false, MOSAIC_GAP);
+        let crossed = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
 
         // Level one, nested: the two rows on the inner ring. Crossed: nothing is
         // emitted for it at all (it is not a leaf), so the columns are read off the
@@ -11220,7 +11230,7 @@ mod tests {
         // 0..1 whatever they weigh, which is what makes two columns of wildly
         // different totals comparable at all — and is why the second axis cannot run
         // in the measure's units the way the first does.
-        let out = partition(&crossed_table(), &names(2), Some("amount"), "amount", "depth", true, false);
+        let out = partition(&crossed_table(), &names(2), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
         let (s, n) = (col(&out, CELL_START), out.str_col(NODE_NAME).unwrap());
 
@@ -11250,8 +11260,8 @@ mod tests {
         // width is decided by the leaves under it and naming fewer levels does not
         // move them.
         let df = crossed_table();
-        let deep = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
-        let shallow = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false);
+        let deep = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
+        let shallow = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
         let (ds, de) = (col(&deep, CELL_START), col(&deep, CELL_END));
         let (ss, se) = (col(&shallow, CELL_START), col(&shallow, CELL_END));
 
@@ -11274,7 +11284,7 @@ mod tests {
         // nested reading shows the same rows as a short ring; here it is the
         // difference between a mosaic that tiles the panel and one with a hole in it.
         let df = tree(&[&["A", "B", "B"], &["", "p", "q"]], &[4.0, 3.0, 1.0]);
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
 
@@ -11302,8 +11312,8 @@ mod tests {
     fn a_turned_partition_is_the_same_layout_transposed_from_the_top() {
         for cross in [false, true] {
             let df = crossed_table();
-            let flat = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false);
-            let turned = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, true);
+            let flat = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false, MOSAIC_GAP);
+            let turned = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, true, MOSAIC_GAP);
             assert_eq!(flat.len(), turned.len());
             let total = 90.0;
             let (fs, fe, fl, fu) = (col(&flat, CELL_START), col(&flat, CELL_END),
@@ -11337,7 +11347,7 @@ mod tests {
               &["m", "n", "m", "n", "m", "n", "m", "n"]],
             &[1.0; 8],
         );
-        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", true, false);
+        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
@@ -11356,13 +11366,35 @@ mod tests {
         assert!((gap3 - MOSAIC_GAP / 4.0 * 8.0).abs() < 1e-9, "third level: {gap3}");
     }
 
+    /// A stated gap is the first level's share of the whole length, halved at each
+    /// level after as the default is (ruled 2026-12-22). None leaves the cells
+    /// touching, and one too wide for a split is held to half its length.
+    #[test]
+    fn a_stated_gap_is_the_first_levels_and_none_leaves_the_cells_touching() {
+        let df = tree(&[&["P", "P", "Q", "Q"], &["u", "v", "u", "v"]], &[1.0; 4]);
+        let cells = |gap: f64| {
+            let out = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false, gap);
+            // Rows: P·u, P·v, Q·u, Q·v.
+            (col(&out, CELL_START)[2] - col(&out, CELL_END)[0],
+             col(&out, CELL_LOWER)[1] - col(&out, CELL_UPPER)[0],
+             col(&out, CELL_END)[0] - col(&out, CELL_START)[0])
+        };
+        for (gap, across, down, width) in
+            [(0.0, 0.0, 0.0, 2.0), (0.1, 0.4, 0.05, 1.8), (0.9, 2.0, 0.45, 1.0)]
+        {
+            let got = cells(gap);
+            assert!((got.0 - across).abs() < 1e-9 && (got.1 - down).abs() < 1e-9
+                && (got.2 - width).abs() < 1e-9, "gap {gap}: {got:?}");
+        }
+    }
+
     /// **An empty part takes no gap.** A combination with no weight draws nothing,
     /// and a gap kept for it would read as a part that is not there: the Titanic's
     /// children had no crew, and their panel ended in a channel of white.
     #[test]
     fn an_empty_crossed_part_takes_no_gap() {
         let df = tree(&[&["P", "Q", "R"], &["u", "u", "u"]], &[10.0, 0.0, 10.0]);
-        let out = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false);
+        let out = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false, MOSAIC_GAP);
         let n = out.str_col(NODE_NAME).unwrap();
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let at = |k: &str| n.iter().position(|x| x == k).unwrap();
@@ -11627,7 +11659,7 @@ mod tests {
         // height was already a share of its column and does not move.
         let df = crossed_table();
         for cross in [false, true] {
-            let nodes = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false);
+            let nodes = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false, MOSAIC_GAP);
             let shares = partition_shares(&nodes, "amount", false);
             for field in [CELL_START, CELL_END, "amount"] {
                 let (before, after) = (col(&nodes, field), col(&shares, field));

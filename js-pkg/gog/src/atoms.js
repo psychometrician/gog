@@ -4629,7 +4629,10 @@ const BRITISH_SETTINGS = {
  *   space. Unset, a bar on categories
  *   leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone fills
  *   its slot (0), as a tile-plot cell does. A zone also takes a slot from a
- *   number whose values are evenly spaced, as a measured grid's are.
+ *   number whose values are evenly spaced, as a measured grid's are. In a
+ *   mosaic, a `zone` with `partition(col.a, col.b, { cross: true })`, it is the
+ *   share of the plot's width left empty between two parts of the first level;
+ *   each level after it leaves half as much, and the default is 0.02.
  * @param {"curved"|"parallel"} [props.two_way] How an `edge` draws two or more
  *   rows that join the same two nodes, in either direction: `"curved"` (the
  *   default, strokes that curve away from each other) or `"parallel"`

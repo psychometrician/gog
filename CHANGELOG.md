@@ -17,6 +17,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `outside` is refused with no `limits`, on a position, on a channel for
   categories such as `shape`, and on a column of text. The message that counts
   the values left out now names it.
+- **`style(gap = )` sets the space between a mosaic's cells.** On `zone *
+  partition(a, b, cross = TRUE)`, it is the share of the plot's width left empty
+  between two parts of the first level, and each level after it leaves half as
+  much. `gap = 0` draws the cells touching, which reads better when a level has
+  many parts. The default is 0.02, as before, and names written in the cells by
+  a `text` layer move with them. A nested partition refuses `gap` and suggests
+  `style(border_color = "white")`.
 - **`ticks` names the categories to label.** On a categorical axis,
   `y(country, ticks = c("China", "India"))` labels only those categories, and
   every other category keeps its place. One name is enough. With `free`, each

@@ -289,6 +289,28 @@ pub(crate) fn partition_turned(spec: &PlotSpec, layer: &Layer) -> bool {
     }
 }
 
+/// **The gap this layer's mosaic leaves between the first level's parts**, as a share
+/// of the whole length (`transform::partition`). A `zone` states it, `style(gap = )`,
+/// or takes the default. A `text` names the cells and has no width of its own to give
+/// away, so it reads the gap of the mosaic it is written over: the first `zone` that
+/// states one and whose levels begin as its own do. Otherwise the names would keep the
+/// default's places while the cells moved. One answer for the cells and their names, as
+/// `partition_turned` is.
+pub(crate) fn mosaic_gap(spec: &PlotSpec, layer: &Layer) -> f64 {
+    let levels = |l: &Layer| l.partition.as_ref().filter(|p| p.cross).map(|p| p.levels.clone());
+    let own = levels(layer).unwrap_or_default();
+    let over = |z: &&Layer| {
+        z.mark == Mark::Zone
+            && levels(z).is_some_and(|l| l.starts_with(&own) || own.starts_with(&l))
+    };
+    layer.style.gap
+        .or_else(|| match layer.mark {
+            Mark::Text => spec.layers.iter().filter(over).find_map(|z| z.style.gap),
+            _ => None,
+        })
+        .unwrap_or(crate::transform::MOSAIC_GAP)
+}
+
 /// Does this flow run its stages top to bottom? It does when its count is bound
 /// to `x` and nothing to `y`: orientation read off the bindings, as `bar`'s is
 /// (spec §6), so there is no word for it. A categorical `x` is refused by

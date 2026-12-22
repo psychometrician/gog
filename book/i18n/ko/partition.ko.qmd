@@ -125,6 +125,32 @@ data(commutes) + zone * partition(city) + x(people) + color(city) +
 
 세로줄의 폭은 위 그래프와 같으므로, 이 그래프도 같은 주변분포를 보여 줍니다. 어느 세로줄이 어느 도시인지는 범례(legend)를 보아야만 알 수 있습니다.
 
+### 칸 사이의 간격 {#the-gap-between-the-cells}
+
+mosaic plot에 세로 칸이 많으면 그 사이의 간격이 폭의 상당 부분을 차지할 수 있습니다. 칸 사이를 얼마나 띄울지는 `zone`에 쓰는 `style(gap = )`으로 정합니다. 값은 세로 칸 두 개 사이의 간격이 전체 폭에서 차지하는 비율입니다. 옆으로 눕힌 mosaic plot에서는 전체 높이에서 차지하는 비율입니다. 그다음 계층부터는 간격이 바로 앞 계층의 절반씩 됩니다. 기본값은 0.02입니다. 그래서 이 장의 첫 mosaic plot에서 도시 사이의 간격은 폭의 2퍼센트이고, 교통수단 사이의 간격은 높이의 1퍼센트입니다.
+
+도시가 넷일 때에는 이 간격 덕분에 도시마다 칸이 잘 구분됩니다. 하지만 한 계층의 부분이 많으면 간격을 줄여야 읽기 쉬울 때가 많습니다. `census` 데이터에는 두 도시 Busan과 Seoul의 인구가 연령대 18개로 나뉘어 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(census)
+```
+
+아래에서는 이 데이터의 mosaic plot을 두 번 그립니다. 왼쪽은 기본 간격이고, 오른쪽은 간격이 없습니다. 도시 이름은 그래프 왼쪽에 적히므로 범례는 뺐습니다.
+
+```{r}
+(data(census) + zone * partition(age, city, cross = TRUE) + x(population) +
+   color(city, legend = FALSE) + title("The default gap")) |
+  (data(census) + zone * partition(age, city, cross = TRUE) + x(population) +
+     color(city, legend = FALSE) + style(gap = 0) + title("gap = 0"))
+```
+
+*"census에서: age, city로 교차하는 partition으로 도출한 zone, x는 population, color는 city별, 그 옆에 gap이 0인 같은 zone."*
+
+왼쪽 그래프에서는 연령대 사이의 간격 17개가 폭의 3분의 1쯤을 비워 둡니다. 그래서 두 도시보다 흰 띠가 먼저 눈에 들어옵니다. 오른쪽 그래프에서는 칸이 서로 맞닿아, Busan 칸의 윗변이 그래프를 가로지르는 계단 모양의 선 하나로 이어집니다. 연령대 15와 20에서는 Busan의 인구가 절반을 조금 넘고, 나이가 가장 많은 연령대에서는 4분의 1쯤으로 줄어듭니다.
+
+간격이 없으면 색이 같은 이웃한 두 칸 사이에 빈 곳이 없습니다. 한 연령대가 어디에서 끝나고 다음 연령대가 어디에서 시작하는지는 윗변의 계단으로만 알 수 있고, 비율이 거의 같은 두 연령대 사이에서는 이 계단이 잘 보이지 않습니다. 부분이 몇 개뿐이면 기본값을 그대로 쓰고, 부분이 많으면 간격을 더 작은 값이나 0으로 정하십시오. `gap`은 `zone`에만 적습니다. `text` 레이어의 이름은 그대로 저마다 자기 칸의 한가운데에 적힙니다.
+
 ## 교차 방식인가, 내포 방식인가 {#crossed-or-nested}
 
 첫 mosaic plot의 문장에서 `cross`를 빼면, `partition`은 `city`와 `mode`를 내포 방식으로 나눕니다. 그러면 두 계층이 모두 폭을 나누고, 계층마다 가로줄을 하나씩 따로 차지합니다. 이렇게 그린 그래프가 icicle 차트입니다.
@@ -334,6 +360,8 @@ treemap은 교차 방식으로 나뉜 계층도 그리지만, 바깥 계층의 �
 ## `partition`이 거부하는 것 {#what-partition-refuses}
 
 교차 방식이든 내포 방식이든, 다음 세 가지 계층 구조로 `partition`을 쓴 문장은 gog가 거부합니다. 첫째, 계층에는 연속형(continuous) 열이 아니라 범주형 열을 적어야 합니다. 둘째, 행은 마지막 계층에 이르기 전에 끝날 수는 있지만, 계층을 건너뛸 수는 없습니다. `spending`에서 Rent는 `detail`이 없어 항목에서 끝나는데, 이런 행은 쓸 수 있습니다. 하지만 `detail`은 있는데 `item`이 없는 행은 gog가 거부합니다. 세부 항목은 반드시 어떤 항목에 속해야 하기 때문입니다. 셋째, 한 집단 안에 다른 집단이 있으면서 그 집단에 따로 값이 있어서는 안 됩니다. [나무 구조로 gog가 확인하는 것](polar.qmd#what-a-tree-lets-the-grammar-check) 부분의 `mixed` 데이터에서 Housing에는 자기 값 50이 있고, 그 안에 값이 980인 Rent도 있습니다. 그러면 Housing의 폭을 980으로도, 1,030으로도 읽을 수 있으므로, gog는 어느 쪽인지 짐작하지 않고 문장을 거부합니다. 또 크기를 정하는 열이 숫자 열이 아니거나, 그 열에 0보다 작은 값이 있거나, 그 열을 `x`와 `y`에 함께 연결해도 gog는 `partition`을 쓴 문장을 거부합니다.
+
+gog는 계층이 내포된 partition에 쓴 `style(gap = )`도 거부합니다. icicle 차트에서는 한 직사각형에 든 부분들의 폭을 더하면 그 직사각형의 폭과 똑같아야 하므로, 간격으로 비워 둘 폭이 없습니다. 직사각형을 서로 구분하려면, 이 장의 icicle 차트처럼 `style(border_color = "white")`로 흰 테두리를 두르십시오.
 
 ## 정리 {#in-short}
 

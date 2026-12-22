@@ -11128,3 +11128,24 @@ local({
       stop("FAIL: 80 people should be drawn twice as long as 40, not ", twice(bound), " times")
   cat("PASS: two plots that run one column in opposite directions share its scale\n")
 })
+
+# A mosaic's gap is the space between its cells (ruled 2026-12-22): 0 makes them touch,
+# and a nested partition refuses it. The same block runs in all four bindings.
+local({
+  counts <- data.frame(g = c("a", "a", "b", "b"), h = c("k", "m", "k", "m"), n = c(3, 1, 2, 2))
+  between <- function(...) {
+    svg <- render_svg(data(counts) + zone * partition(g, h, cross = TRUE) + x(n) + style(color = "tomato", ...))
+    cells <- regmatches(svg, gregexpr('<rect[^>]*fill="tomato"[^>]*>', svg))[[1]]
+    at <- function(name) as.numeric(sub(paste0(".* ", name, '="([0-9.]+)".*'), "\\1", cells))
+    left <- at("x"); wide <- at("width")
+    round((max(left) - min(left + wide)) / (max(left + wide) - min(left)), 3)
+  }
+  if (any(c(between(), between(gap = 0), between(gap = 0.1)) != c(0.02, 0, 0.1)))
+    stop("FAIL: a mosaic should leave 0.02, 0 and 0.1 of its width between two columns, not ",
+         toString(c(between(), between(gap = 0), between(gap = 0.1))))
+  nested <- tryCatch(render_svg(data(counts) + zone * partition(g, h) + x(n) + style(gap = 0.1)),
+                     error = conditionMessage)
+  if (!grepl("this `partition` is nested", nested, fixed = TRUE))
+    stop("FAIL: a gap on a nested partition should be refused, got: ", substr(nested, 1, 200))
+  cat("PASS: a gap sets the space between a mosaic's cells\n")
+})

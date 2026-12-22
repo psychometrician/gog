@@ -224,6 +224,51 @@ color by city."*
 The columns are as wide as in the plot above, so this plot shows the same
 marginal distribution. Only the legend tells you which column is which city.
 
+### The gap between the cells {#the-gap-between-the-cells}
+
+When a mosaic has many columns, the gaps between them can take up much of its
+width. `style(gap = )` on the `zone` sets the space between the cells. Its value
+is the empty space between two columns, as a share of the mosaic's whole width.
+In a mosaic on its side, it is a share of the height. At each later level, the
+gap is half as large as at the level before. The default is 0.02, so in the
+first mosaic of this chapter the gap between two cities is 2 percent of the
+width, and the gap between two modes is 1 percent of the height.
+
+With four cities, those gaps make each city's column easy to see. When a level
+has many parts, the plot is often easier to read with smaller gaps. The `census`
+table counts the people of two cities, Busan and Seoul, in 18 age bands:
+
+```{r}
+#| echo: false
+peek(census)
+```
+
+A mosaic of this table is drawn twice below, with the default gap on the left
+and with no gap on the right. The cities are named beside each mosaic, so the
+legend is left out:
+
+```{r}
+(data(census) + zone * partition(age, city, cross = TRUE) + x(population) +
+   color(city, legend = FALSE) + title("The default gap")) |
+  (data(census) + zone * partition(age, city, cross = TRUE) + x(population) +
+     color(city, legend = FALSE) + style(gap = 0) + title("gap = 0"))
+```
+
+*"Given census: zones derived by partition through age and city, crossed, x is
+population, color by city, beside the same with gap 0."*
+
+On the left, the 17 gaps between the age bands leave about a third of the width
+empty, and the white stripes are easier to see than the two cities. On the right
+the cells touch, and the top edges of Busan's cells form one line of steps
+across the plot. Busan has just over half of the people in the bands 15 and 20,
+and its share falls to about a quarter in the oldest bands.
+
+Without gaps, no space separates two neighboring cells of one color. Only a step
+in their top edge shows where one age band ends and the next begins, and between
+two bands with nearly equal shares that step is hard to see. Keep the default for
+a few parts, and write a smaller gap, or 0, for many. Write `gap` on the `zone`
+only. Each name in a `text` layer is still written in the middle of its cell.
+
 ## Crossed or nested? {#crossed-or-nested}
 
 Leave `cross` out of the first mosaic's sentence, and `partition` nests `city`
@@ -641,6 +686,12 @@ and holds Rent, with 980. Housing's width can then be read as 980 or as 1,030,
 so gog refuses rather than guess. `partition` also refuses a weight that is not
 a column of numbers, a weight below zero, and a weight bound to both `x` and
 `y`.
+
+gog also refuses `style(gap = )` when the levels are nested. In an icicle chart,
+the parts of a rectangle must together be exactly as wide as the rectangle, so
+there is no width left for gaps. To separate the rectangles, draw a white border
+around them with `style(border_color = "white")`, as the icicle charts in this
+chapter do.
 
 ## In short {#in-short}
 

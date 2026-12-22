@@ -1355,7 +1355,8 @@ impl SvgRenderer {
                             false => (x_field, y_field),
                         };
                         let nodes = crate::transform::partition(
-                            &base, &levels, measure, measure_out, depth_out, cross, turned);
+                            &base, &levels, measure, measure_out, depth_out, cross, turned,
+                            crate::legality::mosaic_gap(spec, layer));
                         // **A zone colored by its ring reads the ring's number**
                         // (spec §8, a written column is a column). `depth` holds
                         // each ring's midpoint, `d + 0.5`, because the same column

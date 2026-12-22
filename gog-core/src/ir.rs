@@ -2329,6 +2329,8 @@ pub struct StyleSpec {
     /// plain mark's place is its slot, the distance between neighboring
     /// categories; a dodged mark's place is its share of the group. Unset, a
     /// category bar leaves 0.2, a binned bar 0, and a box keeps its usual width.
+    /// On a mosaic's `zone` it is the space between the first level's parts, a share
+    /// of the whole length, halved at each level after (`transform::partition`).
     ///
     /// **A setting, not a `dodge` parameter**, because a gap is a matter of
     /// style: no datum decides it, and readers want different gaps for the

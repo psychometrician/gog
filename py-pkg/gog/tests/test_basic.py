@@ -8394,3 +8394,22 @@ for _bound in (x(col.people, reverse=True), x(col.people, ticks=[0, 50]), x(col.
     # The two panels may differ by a pixel or two, for the ticks' own margins.
     assert abs(_longest(_svg, "navy") / _longest(_svg, "tomato") - 2) < 0.05, _bound
 ok("two plots that run one column in opposite directions share its scale")
+
+# A mosaic's gap is the space between its cells (ruled 2026-12-22): 0 makes them touch,
+# and a nested partition refuses it. The same block runs in all four bindings.
+_counts = {"g": ["a", "a", "b", "b"], "h": ["k", "m", "k", "m"], "n": [3, 1, 2, 2]}
+def _between(**how):
+    svg = render_svg(data(_counts) + zone * partition(col.g, col.h, cross=True) + x(col.n)
+                     + style(color="tomato", **how))
+    cells = re.findall(r'<rect[^>]*fill="tomato"[^>]*>', svg)
+    left = [float(re.search(r' x="([0-9.]+)"', c).group(1)) for c in cells]
+    right = [a + float(re.search(r' width="([0-9.]+)"', c).group(1)) for a, c in zip(left, cells)]
+    left, right = sorted(left), sorted(right)
+    return round((left[-1] - right[0]) / (right[-1] - left[0]), 3)
+assert [_between(), _between(gap=0), _between(gap=0.1)] == [0.02, 0, 0.1]
+try:
+    render_svg(data(_counts) + zone * partition(col.g, col.h) + x(col.n) + style(gap=0.1))
+    raise AssertionError("a gap on a nested partition should be refused")
+except GogError as _e:
+    assert "this `partition` is nested" in str(_e), _e
+ok("a gap sets the space between a mosaic's cells")

@@ -153,6 +153,7 @@ pub(super) fn mark_takes_setting(mark: &Mark, setting: Setting) -> bool {
         // book drew their air with two columns computed in the host (`left`/`right`,
         // the slot number ± 0.35). `gap` is that air, as on a bar. Default 0, so cells
         // still touch; `check_gap` refuses it on a zone that takes no side from a slot.
+        // A mosaic's zone takes it too, for the space between its cells (2026-12-22).
         Gap => matches!(mark, Mark::Bar | Mark::Box | Mark::Zone),
         // How the strokes that join the same two nodes are drawn apart (ruled
         // 2026-12-11). Narrow for the reason `reach` is: the geometry class is "a

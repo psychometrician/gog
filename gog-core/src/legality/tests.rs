@@ -14887,6 +14887,25 @@ fn a_gap_is_a_share_beside_a_bar_or_a_box() {
     let band = check(&PlotSpec::new().data("t").x("gdp").y("life").layer(slot_zone), &data());
     assert!(said(band, "takes no side from a slot"), "no category on either axis");
 
+    // **And a mosaic** (ruled 2026-12-22): the space between the first level's parts,
+    // where it was a constant. A nested partition draws every level along one
+    // axis, so a gap is refused there and the border that separates its parts is named.
+    let mosaic = |cross: bool, gap: f64| {
+        let mut layer = with_gap(Mark::Zone, &[Transform::Partition], gap);
+        layer.partition = Some(crate::ir::PartitionSpec {
+            levels: vec!["continent".into()], cross });
+        check(&PlotSpec::new().data("t").layer(layer), &data())
+    };
+    for gap in [0.0, 0.05] {
+        assert!(mosaic(true, gap).iter().all(|d| !d.message.contains("gap")), "{:?}", mosaic(true, gap));
+    }
+    assert!(said(mosaic(true, 1.0), "outside 0 to 1"));
+    assert!(said(mosaic(true, -0.1), "outside 0 to 1"));
+    assert!(said(mosaic(false, 0.05), "this `partition` is nested"));
+    assert!(said(mosaic(false, 0.05), "style(border_color = \"white\")"));
+    assert!(mosaic(true, 0.9).iter().any(|d| d.kind == DiagnosticKind::Assumption
+        && d.message.contains("more than half of the plot")), "{:?}", mosaic(true, 0.9));
+
     // **A date gives it one too** (2026-11-07): the smallest distance between two
     // dates, the slot a bar over the dates takes. A candle body is upright over
     // `x(day)` and horizontal over `y(day)`, a lone zone reads the dates, and a bare

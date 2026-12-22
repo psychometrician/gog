@@ -1936,9 +1936,11 @@ mark_options("zone")
 
 Five of the table's six settings are what a filled shape with an outline takes:
 a color, an opacity and a pattern for the fill, and a color and a width for the
-border. The sixth, `gap`, is the share of a slot left empty. A zone takes it only
-where one of its sides comes from a category's slot, as in the
-[schedule](#which-axis-the-pair-bounds-a-schedule). `opacity` has two defaults,
+border. The sixth, `gap`, is the share of a slot left empty. A zone takes it where
+one of its sides comes from a category's slot, as in the
+[schedule](#which-axis-the-pair-bounds-a-schedule). The zones of a mosaic take
+`gap` too, and there it sets the space between the cells ([The gap between the
+cells](../partition.qmd#the-gap-between-the-cells)). `opacity` has two defaults,
 one for each kind of zone. It is 0.2 for a placed zone: one whose sides
 you named with `bounds`, or one that spans the panel on an axis. It is 1 when
 the data gives every side: cells `bin` cut, cells `density` estimated, the slots

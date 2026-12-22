@@ -245,7 +245,9 @@ labels of a `text` layer by a number of degrees ([Turning a
 label](marks/text.qmd#turning-a-label)). `gap` sets how much of the slot of a
 [`bar`](marks/bar.qmd), a [`box`](marks/box.qmd) or a [`zone`](marks/zone.qmd)
 is left empty ([The gap beside each
-bar](marks/bar.qmd#the-gap-beside-each-bar)). `two_way` sets how an `edge` draws
+bar](marks/bar.qmd#the-gap-beside-each-bar)). In a mosaic it sets the space
+between the cells ([The gap between the
+cells](partition.qmd#the-gap-between-the-cells)). `two_way` sets how an `edge` draws
 two rows that join the same two nodes: as two curves, or as two straight strokes
 side by side ([What you can set](marks/edge.qmd#what-you-can-set)). A row has a ✅ under every mark
 that has the part its setting controls. For `caps` that part is a whisker; for

@@ -3542,7 +3542,8 @@ fn a_mosaic_names_each_level_on_its_own_side() {
         .with_str("c", ["m", "n", "m", "n", "m", "n", "m", "n"].into_iter().map(String::from).collect())
         .with_float("w", vec![1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 0.0]);
     let levels: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
-    let cells = crate::transform::partition(&df, &levels, Some("w"), "w", "", true, false);
+    let cells = crate::transform::partition(&df, &levels, Some("w"), "w", "", true, false,
+                                            crate::transform::MOSAIC_GAP);
     let sides = super::axes::mosaic_sides(&cells, &levels, false);
     let names = |s: &[(f64, String)]| s.iter().map(|x| x.1.clone()).collect::<Vec<_>>();
     assert_eq!(names(&sides.bottom), ["L", "R"]);
@@ -3550,6 +3551,47 @@ fn a_mosaic_names_each_level_on_its_own_side() {
     // The top row is each column's `v` band: L's splits into m and n, R's is all m.
     assert_eq!(names(&sides.top), ["m", "n", "m"]);
     assert!(sides.right.is_empty(), "three levels name no right side");
+}
+
+/// **A mosaic's names move with its cells** (ruled 2026-12-22). `style(gap = )` is
+/// written on the `zone`, and a `text` over the same mosaic has no width to give away,
+/// so it reads the zone's. Each name stays at the middle of its own cell.
+#[test]
+fn a_mosaics_names_follow_the_gap_of_its_cells() {
+    let df = DataFrame::new()
+        .with_str("g", ["a", "a", "b", "b"].map(String::from).to_vec())
+        .with_str("i", ["p", "q", "p", "q"].map(String::from).to_vec())
+        .with_float("v", vec![3.0, 1.0, 2.0, 2.0]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let layer = |mark: Mark| {
+        let mut l = Layer::new(mark).transform(Transform::Partition);
+        l.partition = Some(crate::ir::PartitionSpec {
+            levels: vec!["g".into(), "i".into()], cross: true });
+        l
+    };
+    let num = |s: &str, k: &str| s.split(&format!("{k}=\"")).nth(1).unwrap()
+        .split('"').next().unwrap().parse::<f64>().unwrap();
+    let mut columns = Vec::new();
+    for gap in [None, Some(0.0), Some(0.2)] {
+        let mut zone = layer(Mark::Zone);
+        zone.style.gap = gap;
+        zone.style.color = Some("tomato".into());
+        let mut text = layer(Mark::Text).encode(Channel::Label, "v");
+        text.style.color = Some("navy".into());
+        let svg = SvgRenderer::default().render(
+            &PlotSpec::new().data("t").x("v").layer(zone).layer(text), &data);
+        let cells: Vec<(f64, f64)> = svg.split("<rect ").skip(1).filter(|r| r.contains("tomato"))
+            .map(|r| (num(r, "x") + num(r, "width") / 2.0, num(r, "y") + num(r, "height") / 2.0))
+            .collect();
+        let names: Vec<f64> = svg.split("<text ").skip(1).filter(|t| t.contains("navy"))
+            .map(|t| num(t, "x")).collect();
+        assert_eq!((cells.len(), names.len()), (4, 4), "{gap:?}");
+        for (c, n) in cells.iter().zip(&names) {
+            assert!((c.0 - n).abs() < 0.1, "{gap:?}: the name at {n} in the cell at {}", c.0);
+        }
+        columns.push(cells[0].0);
+    }
+    assert!(columns[0] != columns[1] && columns[2] < columns[0], "the gap moves the cells: {columns:?}");
 }
 
 /// **A partition layer that names no measure reads the first one written**

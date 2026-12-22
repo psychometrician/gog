@@ -4036,7 +4036,10 @@ so is a column symbol given as a value.
   mark it is a share of the mark's part of that space. Unset, a bar over
   categories leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone
   fills its slot (0), as a tile-plot cell does. A zone also takes a slot from a number
-  whose values are evenly spaced, as a measured grid's are.
+  whose values are evenly spaced, as a measured grid's are. In a mosaic,
+  `zone * partition(:a, :b, cross = true)`, it is the share of the plot's width left
+  empty between two parts of the first level; each level after it leaves half as much,
+  and the default is 0.02.
 - `two_way`: how an `edge` draws two or more rows that join the same two nodes,
   in either direction: `"curved"` (the default, strokes that curve away from
   each other) or `"parallel"` (straight strokes side by side). A row alone

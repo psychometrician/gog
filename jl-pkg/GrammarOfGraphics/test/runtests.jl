@@ -7236,3 +7236,21 @@ end
         @test abs(longest(svg, "navy") / longest(svg, "tomato") - 2) < 0.05
     end
 end
+
+# A mosaic's gap is the space between its cells (ruled 2026-12-22): 0 makes them touch,
+# and a nested partition refuses it. The same block runs in all four bindings.
+@testset "a gap sets the space between a mosaic's cells" begin
+    counts = data((g = ["a", "a", "b", "b"], h = ["k", "m", "k", "m"], n = [3, 1, 2, 2]))
+    function between(; how...)
+        svg = render_svg(counts + zone * partition(:g, :h, cross = true) + x(:n) +
+                         style(; color = "tomato", how...))
+        cells = [m.match for m in eachmatch(r"<rect[^>]*fill=\"tomato\"[^>]*>", svg)]
+        at(c, name) = parse(Float64, match(Regex(" $(name)=\"([0-9.]+)\""), c)[1])
+        left = [at(c, "x") for c in cells]
+        right = [at(c, "x") + at(c, "width") for c in cells]
+        round((maximum(left) - minimum(right)) / (maximum(right) - minimum(left)), digits = 3)
+    end
+    @test [between(), between(gap = 0), between(gap = 0.1)] == [0.02, 0, 0.1]
+    @test_throws "this `partition` is nested" render_svg(
+        counts + zone * partition(:g, :h) + x(:n) + style(gap = 0.1))
+end
