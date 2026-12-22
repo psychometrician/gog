@@ -647,11 +647,51 @@ data(titanic) + bar * sum * stack + x(class) + y(n) + color(survived) +
   text * sum * stack + label(n)
 ```
 
+### Numbers in the cells of a heatmap {#numbers-in-the-cells-of-a-heatmap}
+
+A **heatmap** is a grid of cells, drawn by [`zone`](zone.qmd), that shows each
+number as a color. The colors show where the values are high and low, but you
+cannot read an exact value from them. A `text` layer prints the number in its
+cell. The `gm_twelve` table holds the life expectancy
+of twelve Asian countries every five years from 1952 to 2007, one row for each
+country and year:
+
+```{r}
+#| echo: false
+peek(gm_twelve)
+```
+
+The cells and the labels have the same `x` and `y`, so each number is in the
+middle of its cell. `color(life)` is written after `zone`, so it colors only the
+cells. `decimals = 0` prints whole years:
+
+```{r}
+data(gm_twelve) + zone + x(year) + y(country) + color(life) +
+  text + label(life, decimals = 0) +
+  title("Life expectancy, printed in each cell")
+```
+
+*"Given the gapminder twelve: zones, x is year, y is country, colored by life,
+and also text, label by life with 0 decimal places."*
+
+In almost every row the cells become darker from left to right, so life
+expectancy rose. The numbers say by how much. Japan went from 63 years in 1952
+to 83 in 2007, and India from 37 to 65. The only fall is China's, from 51 in
+1957 to 45 in 1962.
+
+The sentence sets no color for the numbers, so gog chose one for each: dark on a
+pale cell, white on a dark cell. It takes whichever of the two is easier to read
+on the color under the number. It does the same on a bar, a slice of a pie or
+any other shape. A label with no shape under it is dark on a light panel and
+white on a dark one. To print every number in one color, set it with
+`style(color = )`, as the section [Styling: one color, one
+size](#styling-one-color-one-size) shows.
+
 ## Color {#color}
 
 You see a hue faster than you can read a word, so a color split shows you the
-groups before you read a single name. Every label so far has been printed in one
-color, which is the default. Map a categorical column to `color` and the labels
+groups before you read a single name. So far, gog has chosen the color of every
+label, dark or white. Map a categorical column to `color` and the labels
 split by that column. A continuous column on `color` is refused on a text mark,
 and the message suggests `size` or `opacity` instead, as the section [What it
 refuses](#what-it-refuses) shows. The mapping
@@ -1415,8 +1455,9 @@ A `text` mark writes words where a plot needs them: the names in a labeled
 scatter, the number on each bar, and the names of a partition's parts. Its words
 always come from a column, through `label()`, so even a fixed note is a table of
 one row. This chapter moved labels off their points with `nudge` and off one
-another with `repel`, put a count on each bar, plain, dodged or stacked, and
-changed how the words look: their color, size and opacity, a halo, and an angle.
+another with `repel`, and put a count on each bar, plain, dodged or stacked, and
+a value in each cell of a heatmap. It also changed how the words look: their
+color, size and opacity, a halo, and an angle.
 
 ## What comes next {#what-comes-next}
 

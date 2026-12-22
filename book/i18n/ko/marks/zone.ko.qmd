@@ -839,7 +839,7 @@ data(gm_twelve) + zone + x(year) + y(country) + color(life) +
 
 *"gapminder twelve에서: zone, x는 year, y는 country, color는 life별."*
 
-tile plot에서처럼 칸 하나에는 데이터의 행이 하나씩 들어야 합니다. `gm_all` 데이터에는 모든 나라가 들어 있으므로, 대륙 하나와 해 하나가 만나는 칸에 `life` 값이 서로 다른 행이 여럿 듭니다. gog는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column) 부분에서 `winds`의 tile plot을 거부했듯이 이 문장을 거부합니다.
+tile plot에서처럼 칸 하나에는 데이터의 행이 하나씩 들어야 합니다. 칸마다 값을 적으려면 [heatmap의 칸에 숫자 적기](text.qmd#numbers-in-the-cells-of-a-heatmap) 부분에서처럼 `text` 레이어를 더합니다. `gm_all` 데이터에는 모든 나라가 들어 있으므로, 대륙 하나와 해 하나가 만나는 칸에 `life` 값이 서로 다른 행이 여럿 듭니다. gog는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column) 부분에서 `winds`의 tile plot을 거부했듯이 이 문장을 거부합니다.
 
 ```{r}
 #| error: true

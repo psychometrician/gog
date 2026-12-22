@@ -4413,6 +4413,8 @@ impl SvgRenderer {
         for panel in &grid.panels {
             let l = &panel.rect;
             let clip = clip_id(l);
+            // What a label in this panel is read against (`render::ground`).
+            let under = crate::render::ground::Ground { color: &ground, from: svg.len() };
 
             // This panel's own axes, when a binding freed one. `per_panel` is
             // empty otherwise, and every name below then refers to the shared fit
@@ -4703,7 +4705,7 @@ impl SvgRenderer {
                                     };
                                     let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                         x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                        color_maps.layer(li), &label_clip, &ground, None, None, Some(g), None, &dots, &mut remarks,
+                                        color_maps.layer(li), &label_clip, &under, None, None, Some(g), None, &dots, &mut remarks,
                                         &mut Vec::new(),
                                         label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                     repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
@@ -4905,7 +4907,7 @@ impl SvgRenderer {
                                 };
                                 let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                    color_maps.layer(li), &clip, &ground, None, None, None,
+                                    color_maps.layer(li), &clip, &under, None, None, None,
                                     Some((&scene, zs, z_field)), &dots, &mut remarks, &mut Vec::new(),
                                     label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                 repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
@@ -5106,7 +5108,7 @@ impl SvgRenderer {
                             } else {
                                 Vec::new()
                             };
-                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &ground, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink,
+                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &under, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink,
                                 label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of)]));
                             repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                         }
@@ -5640,6 +5642,10 @@ pub(crate) fn unit_norm(v: f64, range: (f64, f64)) -> f64 {
 /// white panel, matching the axis-label ink. `style(color = )` overrides it, and
 /// `color(<category>)` recolors per group.
 pub(crate) const TEXT_FILL: &str = "#28283a";
+
+/// The other default ink a label can take, where it is easier to read than
+/// [`TEXT_FILL`] on what is painted under it ([`crate::render::ground`]).
+pub(crate) const TEXT_FILL_LIGHT: &str = "#ffffff";
 
 /// Say when a dot plot's piles have grown too tall to be dots any more (spec §12,
 /// an Assumption: it renders, and here is what you should know).

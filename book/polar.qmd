@@ -569,7 +569,8 @@ the same two transforms does that, as it labels the segments of a stacked bar
 ([Labels on stacked bars](marks/text.qmd#labels-on-stacked-bars)).
 `group(direction)` splits the labels the way `color(direction)` splits the bars,
 so each label lands in its own slice. `percent = TRUE` writes each share as a
-percent, and `style(color = "white")` makes the letters readable on every color:
+percent. With no color set, some labels are dark and others white, so
+`style(color = "white")` gives them all one color:
 
 ```{r}
 data(winds) + bar * proportion * stack + color(direction) +

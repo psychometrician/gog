@@ -1560,7 +1560,9 @@ export declare const ribbon: Atom;
  *
  * `label()` is its required channel. For a labeled scatter plot, write `point`
  * and `text` as two marks with the same positions. `layer(text, repel)` moves
- * labels apart when they overlap.
+ * labels apart when they overlap. A label is dark, or white where white is
+ * easier to read on what is under it. `color()` and `style({ color })` set
+ * another color.
  *
  * Write `text` bare, without parentheses. Calling it, as `text()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -5895,7 +5897,8 @@ export declare function card(...columns: Column[]): Atom;
  *
  * @param {object} props The settings, by name. At least one.
  * @param {string} [props.color] A color name (`"steelblue"`) or a hex code
- *   (`"#4e79a7"`).
+ *   (`"#4e79a7"`). With no color set, a `text` label is dark, or white where
+ *   white is easier to read on what is under it.
  * @param {number} [props.opacity] A number from 0 to 1, set as given: unlike
  *   the `opacity()` channel, there is no range of data to rescale from.
  * @param {number} [props.size] Pixels: a point's radius (4.5 unless set), a
@@ -5979,7 +5982,9 @@ export declare function card(...columns: Column[]): Atom;
  */
 export declare function style(props: {
   /**
-   * A color name (`"steelblue"`) or a hex code (`"#4e79a7"`).
+   * A color name (`"steelblue"`) or a hex code (`"#4e79a7"`). With no color
+   * set, a `text` label is dark, or white where white is easier to read on what
+   * is under it.
    */
   color?: string;
   /**

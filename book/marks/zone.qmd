@@ -1462,7 +1462,9 @@ data(gm_twelve) + zone + x(year) + y(country) + color(life) +
 
 *"Given the gapminder twelve: zones, x is year, y is country, color by life."*
 
-Each cell holds one row of the table, as in the tile plot. The `gm_all` table
+Each cell holds one row of the table, as in the tile plot. To print each value in
+its cell, add a `text` layer, as the section [Numbers in the cells of a
+heatmap](text.qmd#numbers-in-the-cells-of-a-heatmap) shows. The `gm_all` table
 holds every country, so the cell for one continent and one year holds many rows
 with different values of `life`. gog refuses the sentence, as it refused the
 tile plot of `winds` in the section [`count` tallies rows, `mean` reduces a

@@ -161,7 +161,9 @@ text_value <- function(value, atom) {
 #'   \item{`interval`}{A segment from a low value to a high one. Needs a pair, so
 #'     it is usually written with `range` or `confidence`.}
 #'   \item{`ribbon`}{A band between two values across a span.}
-#'   \item{`text`}{Draws the string given by `label` at each position.}
+#'   \item{`text`}{Draws the string given by `label` at each position. A label is
+#'     dark, or white where white is easier to read on what is under it.
+#'     `color` and `style(color = )` set another color.}
 #'   \item{`rule`}{A reference line across the panel -- the threshold everything
 #'     else is compared against. Joined to a statistic that gives one value
 #'     (`mean`, `median`, `sum`, `max`, `min`, `quantile` or `count`), it marks
@@ -3677,6 +3679,8 @@ reject_setting <- function(name) {
 #' instead.  It maps no column and draws no legend.
 #'
 #' @param color   CSS color name (\code{"steelblue"}) or hex (\code{"#4e79a7"}).
+#'   With no color set, a `text` label is dark, or white where white is easier
+#'   to read on what is under it.
 #' @param opacity Number in 0–1.  Set literally — unlike the \code{opacity}
 #'   channel there is no data range to rescale from.
 #' @param size    Pixels: a point's radius (default 4.5), a line's stroke width

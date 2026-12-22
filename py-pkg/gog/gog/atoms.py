@@ -240,7 +240,9 @@ ribbon = _helped(Atom("mark", mark="ribbon"), "The ribbon mark: a band between t
 text = _helped(Atom("mark", mark="text"), "The text mark: a string at each position.",
                _MARK_FAMILY, """
     `text` draws the string given by `label` at each position. `label` is its
-    required channel, the way `x` and `y` are its position.
+    required channel, the way `x` and `y` are its position. A label is dark, or
+    white where white is easier to read on what is under it. `color` and
+    `style(color=)` set another color.
 """, """
     Each car's name, written at its weight and mileage.
 
@@ -4737,6 +4739,8 @@ def style(**props: Any) -> Atom:
         The settings, each written by name. These are all of them:
     color : str
         A color name, such as "steelblue", or a hex code, such as "#4e79a7".
+        With no color set, a `text` label is dark, or white where white is
+        easier to read on what is under it.
     opacity : float
         A number from 0 to 1, used as it is: unlike the `opacity` channel,
         there is no data range to rescale from.

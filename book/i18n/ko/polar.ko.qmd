@@ -345,7 +345,7 @@ data(winds) + bar * sum * stack + y(speed) + color(direction) + polar()
 
 이제 층마다 높이가 그 층의 비율을 나타냅니다. W의 층은 0.66에서 0.90까지이므로 비율은 0.24입니다. 0.24는 개수로 그린 pie chart에서 W의 조각이 차지한 원의 4분의 1에 해당합니다.
 
-pie chart에는 보통 조각마다 그 조각의 비율도 적혀 있습니다. 같은 두 변환을 쓴 `text` 레이어를 더하면 이렇게 적을 수 있습니다. 쌓은 막대의 층에 값을 적을 때와 같은 방법입니다([쌓은 막대 위의 레이블](marks/text.qmd#labels-on-stacked-bars)). `color(direction)`가 막대를 나누듯 `group(direction)`가 레이블을 나누므로, 레이블이 저마다 자기 조각에 놓입니다. `percent = TRUE`는 비율을 퍼센트로 적고, `style(color = "white")`는 어느 색 위에서도 글자가 잘 보이게 합니다.
+pie chart에는 보통 조각마다 그 조각의 비율도 적혀 있습니다. 같은 두 변환을 쓴 `text` 레이어를 더하면 이렇게 적을 수 있습니다. 쌓은 막대의 층에 값을 적을 때와 같은 방법입니다([쌓은 막대 위의 레이블](marks/text.qmd#labels-on-stacked-bars)). `color(direction)`가 막대를 나누듯 `group(direction)`가 레이블을 나누므로, 레이블이 저마다 자기 조각에 놓입니다. `percent = TRUE`는 비율을 퍼센트로 적습니다. 색을 정하지 않으면 어떤 레이블은 어둡고 어떤 레이블은 흰색이므로, `style(color = "white")`로 모두 같은 색으로 적습니다.
 
 ```{r}
 data(winds) + bar * proportion * stack + color(direction) +

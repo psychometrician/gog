@@ -7795,3 +7795,18 @@ test("what the 0.6.6 test round found offers a sentence that draws", () => {
   const arranged = said(() => beside(q, q, theme({ grid: "none" })));
   assert.ok(arranged.includes("plot(…, theme") && !arranged.includes("data(df)"), arranged);
 });
+
+// A label with no color of its own is dark, or white where white is easier to read on
+// the shape under it (ruled 2026-12-22). A color that is written stays, and a halo is
+// the ground of its own letters. The same block runs in all four bindings.
+test("a label is dark or white, whichever reads on the shape under it", () => {
+  const cells = data({ g: ["a", "b"], h: ["k", "k"], v: [1, 9], n: ["low", "high"] });
+  const inks = (...extra) => {
+    const svg = render_svg(plot(cells, zone, x(col.g), y(col.h), color(col.v),
+      palette(["white", "navy"]), text, label(col.n), ...extra));
+    return ["low", "high"].map((n) => svg.match(new RegExp(`<text[^>]*fill="([^"]+)"[^>]*>${n}<`))[1]);
+  };
+  assert.deepEqual(inks(), ["#28283a", "#ffffff"]);
+  assert.deepEqual(inks(style({ color: "gold" })), ["gold", "gold"]);
+  assert.deepEqual(inks(style({ border_color: "white" })), ["#28283a", "#28283a"]);
+});

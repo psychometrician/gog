@@ -11086,3 +11086,23 @@ local({
     stop("FAIL: a plot in a PDF page should fit its width and its height: ", out)
   cat("PASS: a plot in a PDF page fits the page both ways\n")
 })
+
+# A label with no color of its own is dark, or white where white is easier to read on
+# the shape under it (ruled 2026-12-22). A color that is written stays, and a halo is
+# the ground of its own letters. The same block runs in all four bindings.
+local({
+  t <- data.frame(g = c("a", "b"), h = c("k", "k"), v = c(1, 9), n = c("low", "high"))
+  p <- data(t) + zone + x(g) + y(h) + color(v) + palette(c("white", "navy")) + text + label(n)
+  ink <- function(p) {
+    svg <- render_svg(p)
+    vapply(c("low", "high"), function(n) sub(".*fill=\"([^\"]+)\".*", "\\1",
+      regmatches(svg, regexpr(paste0("<text[^>]*fill=[^>]*>", n, "<"), svg))), "")
+  }
+  if (!identical(unname(ink(p)), c("#28283a", "#ffffff")))
+    stop("FAIL: a label should be dark on a pale cell and white on a dark one")
+  if (!identical(unname(ink(p + style(color = "gold"))), c("gold", "gold")))
+    stop("FAIL: a color set on the labels should be kept on every cell")
+  if (!identical(unname(ink(p + style(border_color = "white"))), c("#28283a", "#28283a")))
+    stop("FAIL: a label inside a white halo should be dark")
+  cat("PASS: a label is dark or white, whichever reads on the shape under it\n")
+})

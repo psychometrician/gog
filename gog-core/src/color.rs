@@ -197,7 +197,7 @@ fn contrast(a: u32, b: u32) -> f64 {
 /// actually contrasts more is the same question with no constant in it, and it
 /// stays right if either ink is ever changed.
 ///
-/// Its one caller is the facet strip, where `theme(strip = "black")` would
+/// It was written for the facet strip, where `theme(strip = "black")` would
 /// otherwise paint the default near-black label on a near-black band and print a
 /// panel name nobody can read — a silently empty guide, which §12 forbids.
 pub fn better_ink<'a>(background: &str, a: &'a str, b: &'a str) -> Option<&'a str> {
@@ -207,8 +207,18 @@ pub fn better_ink<'a>(background: &str, a: &'a str, b: &'a str) -> Option<&'a st
         return None;
     }
     let bg = parse_rgb(background)?;
-    let (ra, rb) = (parse_rgb(a)?, parse_rgb(b)?);
-    Some(if contrast(bg, ra) >= contrast(bg, rb) { a } else { b })
+    (parse_rgb(a)?, parse_rgb(b)?);
+    Some(clearer_ink(&[bg], a, b))
+}
+
+/// Which of two inks reads better over several grounds at once: the one whose worst
+/// contrast is the higher, `a` when they tie. A word that runs from a dark bar onto a
+/// pale panel keeps the ink that can be read on both.
+pub(crate) fn clearer_ink<'a>(grounds: &[u32], a: &'a str, b: &'a str) -> &'a str {
+    let worst = |ink: &str| parse_rgb(ink).map_or(0.0, |rgb| {
+        grounds.iter().map(|&g| contrast(g, rgb)).fold(f64::INFINITY, f64::min)
+    });
+    if worst(a) >= worst(b) { a } else { b }
 }
 
 /// Suggest the closest known color name, for a directional error message.

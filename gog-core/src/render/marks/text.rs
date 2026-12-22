@@ -8,7 +8,8 @@ use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::nest::Nest;
 use crate::render::polar::Polar;
 use crate::render::encode::{opacity_at, text_size_at};
-use crate::render::svg::{SvgRenderer, AXIS_EXPAND, TEXT_FILL};
+use crate::render::ground::{self, Ground, Word};
+use crate::render::svg::{SvgRenderer, AXIS_EXPAND, TEXT_FILL, TEXT_FILL_LIGHT};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
 use crate::render::svg::unit_norm;
 use crate::render::{hash01, Layout, Whole};
@@ -38,9 +39,9 @@ impl SvgRenderer {
         cat_x: Option<&[String]>, cat_y: Option<&[String]>,
         color_map: &HashMap<String, String>,
         clip: &str,
-        // The panel's background color, which a halo takes when `border_color` is unset:
-        // the ground the label sits on, so the letters read as cut out of it.
-        ground: &str,
+        // What the label is read against: the panel's background color, which a halo
+        // takes when `border_color` is unset, and where the panel's drawing begins.
+        ground: &Ground<'_>,
         // Polar: the label sits at an angle and a radius. `style(nudge = )` still
         // moves it in page directions ("up" is up the page, not outward from the
         // center) — a nudge is a constant offset on the finished glyph, and the
@@ -474,36 +475,10 @@ impl SvgRenderer {
             None => (None, Crowding::default()),
         };
 
-        let fill_for = |i: usize| -> String {
-            if let Some(sc) = &set_color {
-                sc.clone()
-            } else if let Some(gv) = group_vals {
-                gv.get(i).and_then(|g| color_map.get(g).cloned()).unwrap_or_else(|| TEXT_FILL.to_string())
-            } else {
-                TEXT_FILL.to_string()
-            }
+        // The color the sentence chose for each label, if it chose one.
+        let chosen = |i: usize| -> Option<String> {
+            set_color.clone().or_else(|| group_vals?.get(i).and_then(|g| color_map.get(g).cloned()))
         };
-
-        // The leaders first, as one group, so that no connector is drawn over a
-        // word. A label crosses nothing of its own — its leader stops at its own
-        // border — but it can be crossed by a *neighbor's*, and the reader is
-        // reading the words.
-        if let Some(boxes) = &repelled {
-            let mut leaders = String::new();
-            for (k, &(i, _, _)) in rows.iter().enumerate() {
-                if let Some((fx, fy, tx, ty)) = boxes[k].leader() {
-                    writeln!(&mut leaders,
-                        r#"    <line x1="{fx:.2}" y1="{fy:.2}" x2="{tx:.2}" y2="{ty:.2}" stroke="{}" stroke-width="0.7" stroke-opacity="{:.3}"/>"#,
-                        fill_for(i), mapped.opacity(i) * 0.55
-                    ).unwrap();
-                }
-            }
-            if !leaders.is_empty() {
-                writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
-                svg.push_str(&leaders);
-                writeln!(svg, "  </g>").unwrap();
-            }
-        }
 
         // A repelled label is placed by its **center**, since a box is what was
         // moved, so the group's anchor is `middle` whatever the nudge asked for —
@@ -517,7 +492,7 @@ impl SvgRenderer {
         // Each label's share of `fs`: its mapped size, times what its sector let
         // it keep. A nudge is measured in the label's own size, as it is in `fs`.
         let share_at = |k: usize| mapped.share(rows[k].0) * scale_at(k);
-        let placed: Vec<(usize, f64, f64, String, &String)> = rows.iter().enumerate()
+        let placed: Vec<(usize, f64, f64, Option<String>, &String)> = rows.iter().enumerate()
             .filter(|(k, _)| fitted.as_ref().map_or(true, |f| f[*k].1 >= 1e-3))
             .map(|(k, &(i, bx, by))| {
                 let own = mapped.share(i);
@@ -525,9 +500,47 @@ impl SvgRenderer {
                     Some(boxes) => (boxes[k].cx, boxes[k].cy + dy * own),
                     None => (bx + ndx * own, by + dy * share_at(k) + ndy * own),
                 };
-                (k, px, py, fill_for(i).to_string(), &labels[i])
+                (k, px, py, chosen(i), &labels[i])
             })
             .collect();
+        // The letters' reach along their line, from the point they turn about.
+        let along = |w: f64| match anchor {
+            "start" => (0.0, w),
+            "end" => (-w, 0.0),
+            _ => (-w / 2.0, w / 2.0),
+        };
+        let fills = default_inks(svg, st, ground, placed.iter().map(|(k, px, py, chosen, label)| {
+            let fs_k = fs * share_at(*k);
+            let half = estimate_cap_height(fs_k) / 2.0;
+            (chosen.clone(), Word {
+                at: (*px, py - half), along: along(estimate_text_width(label, fs_k)), half,
+                turn: turn_at(*k).unwrap_or(0.0),
+            })
+        }));
+        let placed: Vec<(usize, f64, f64, String, &String)> = placed.into_iter().zip(fills)
+            .map(|((k, px, py, _, label), fill)| (k, px, py, fill, label)).collect();
+
+        // The leaders first, as one group, so that no connector is drawn over a
+        // word. A label crosses nothing of its own — its leader stops at its own
+        // border — but it can be crossed by a *neighbor's*, and the reader is
+        // reading the words.
+        if let Some(boxes) = &repelled {
+            let mut leaders = String::new();
+            for (k, _, _, fill, _) in &placed {
+                if let Some((fx, fy, tx, ty)) = boxes[*k].leader() {
+                    writeln!(&mut leaders,
+                        r#"    <line x1="{fx:.2}" y1="{fy:.2}" x2="{tx:.2}" y2="{ty:.2}" stroke="{}" stroke-width="0.7" stroke-opacity="{:.3}"/>"#,
+                        fill, mapped.opacity(rows[*k].0) * 0.55
+                    ).unwrap();
+                }
+            }
+            if !leaders.is_empty() {
+                writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+                svg.push_str(&leaders);
+                writeln!(svg, "  </g>").unwrap();
+            }
+        }
+
         if let Some(message) = label_report(placed.len(), rows.len(), no_room) {
             remarks.push(Diagnostic { kind: DiagnosticKind::Assumption, message });
         }
@@ -548,11 +561,7 @@ impl SvgRenderer {
                 let w = estimate_text_width(label, fs_k);
                 let h = estimate_cap_height(fs_k);
                 // The glyph's box about its turning point, `(px, py - h / 2)`.
-                let (x0, x1) = match anchor {
-                    "start" => (0.0, w),
-                    "end" => (-w, 0.0),
-                    _ => (-w / 2.0, w / 2.0),
-                };
+                let (x0, x1) = along(w);
                 let (s, c) = turn_at(*k).map_or((0.0, 1.0), |a| a.to_radians().sin_cos());
                 let corners = [(x0, -h / 2.0), (x1, -h / 2.0), (x0, h / 2.0), (x1, h / 2.0)]
                     .map(|(x, y)| (px + x * c + y * s, py - h / 2.0 - x * s + y * c));
@@ -572,7 +581,7 @@ impl SvgRenderer {
                 });
             }
         }
-        write_halos(svg, st, ground, clip, fs, anchor, dy,
+        write_halos(svg, st, ground.color, clip, fs, anchor, dy,
                     placed.iter().map(|(k, x, y, _, l)| (*x, *y, l.as_str(), turn_at(*k), share_at(*k))));
         writeln!(svg,
             r##"  <g clip-path="url(#{clip})" font-family="system-ui,sans-serif" font-size="{fs}" text-anchor="{anchor}">"##
@@ -621,7 +630,7 @@ impl SvgRenderer {
         labels: &[String],
         color_map: &HashMap<String, String>,
         clip: &str,
-        ground: &str,
+        ground: &Ground<'_>,
         nest: &Nest,
         remarks: &mut Vec<Diagnostic>,
     ) {
@@ -659,7 +668,7 @@ impl SvgRenderer {
         // than ignored here, which is what keeps this line from being the
         // accept-and-drop §12 forbids: nothing reaches this function carrying one.
         let mut no_room = 0usize;
-        let mut placed: Vec<(f64, f64, f64, String, &String, f64)> = Vec::new();
+        let mut placed: Vec<(f64, f64, f64, Option<String>, &String, f64)> = Vec::new();
         for i in 0..n {
             let c = cells[i];
             let label = &labels[i];
@@ -690,22 +699,23 @@ impl SvgRenderer {
                                 estimate_cap_height(fs * own), turn);
             let room = |side: f64| (side - 2.0).max(side / 2.0);
             let sc = own * (room(c.w) / w).min(room(c.h) / h).min(1.0);
-            let fill: String = if let Some(sc) = &set_color {
-                sc.clone()
-            } else if let Some(gv) = group_vals {
-                gv.get(i).and_then(|g| color_map.get(g).cloned()).unwrap_or_else(|| TEXT_FILL.to_string())
-            } else {
-                TEXT_FILL.to_string()
-            };
+            let fill = set_color.clone()
+                .or_else(|| group_vals?.get(i).and_then(|g| color_map.get(g).cloned()));
             placed.push((c.x + c.w / 2.0, c.y + c.h / 2.0 + dy * sc, sc, fill, label, mapped.opacity(i)));
         }
         let drawn = placed.len();
-        write_halos(svg, st, ground, clip, fs, "middle", dy,
+        let fills = default_inks(svg, st, ground, placed.iter().map(|(x, y, sc, chosen, label, _)| {
+            let (w, half) = (estimate_text_width(label, fs * sc), estimate_cap_height(fs * sc) / 2.0);
+            (chosen.clone(), Word {
+                at: (*x, y - half), along: (-w / 2.0, w / 2.0), half, turn: turn.unwrap_or(0.0),
+            })
+        }));
+        write_halos(svg, st, ground.color, clip, fs, "middle", dy,
                     placed.iter().map(|(x, y, sc, _, l, _)| (*x, *y, l.as_str(), turn, *sc)));
         writeln!(svg,
             r##"  <g clip-path="url(#{clip})" font-family="system-ui,sans-serif" font-size="{fs}" text-anchor="middle">"##
         ).unwrap();
-        for (x, y, sc, fill, label, op) in &placed {
+        for ((x, y, sc, _, label, op), fill) in placed.iter().zip(&fills) {
             writeln!(svg,
                 r#"    <text x="{x:.2}" y="{y:.2}"{}{} fill="{fill}" fill-opacity="{op:.3}">{}</text>"#,
                 turn_attr(turn, *x, y - dy * sc), size_attr(fs, *sc), esc(label)
@@ -1240,14 +1250,8 @@ fn write_halos<'a>(
     dy: f64,
     labels: impl Iterator<Item = (f64, f64, &'a str, Option<f64>, f64)>,
 ) {
-    if st.border_color.is_none() && st.border_size.is_none() {
-        return;
-    }
-    let w = st.border_size.unwrap_or(3.0);
-    if w <= 0.0 {
-        return;
-    }
-    let c = st.border_color.as_deref().map(esc).unwrap_or_else(|| ground.to_string());
+    let Some((w, c)) = halo(st, ground) else { return };
+    let c = esc(c);
     writeln!(svg,
         r##"  <g clip-path="url(#{clip})" font-family="system-ui,sans-serif" font-size="{fs}" text-anchor="{anchor}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round">"##
     ).unwrap();
@@ -1256,6 +1260,39 @@ fn write_halos<'a>(
             turn_attr(turn, x, y - dy * sc), size_attr(fs, sc), esc(label)).unwrap();
     }
     writeln!(svg, "  </g>").unwrap();
+}
+
+/// Each label's color: the one the sentence chose, or else the default ink that is
+/// easier to read on what is under the label, dark or white (ruled 2026-12-22).
+///
+/// One dark default was printed on every ground, so a number on a heatmap's darkest
+/// cells could not be read. A halo is the ground of its own letters, so with one
+/// drawn its color decides. A default ink never overrides a color somebody wrote.
+fn default_inks(
+    drawn: &str, st: &StyleSpec, ground: &Ground<'_>,
+    labels: impl Iterator<Item = (Option<String>, Word)>,
+) -> Vec<String> {
+    let (chosen, words): (Vec<Option<String>>, Vec<Word>) = labels.unzip();
+    if chosen.iter().all(Option::is_some) {
+        return chosen.into_iter().flatten().collect();
+    }
+    let inks = match halo(st, ground.color) {
+        Some((_, color)) => {
+            let ink = crate::color::better_ink(color, TEXT_FILL, TEXT_FILL_LIGHT).unwrap_or(TEXT_FILL);
+            vec![ink; words.len()]
+        }
+        None => ground::inks(&drawn[ground.from..], &words, TEXT_FILL, TEXT_FILL_LIGHT),
+    };
+    chosen.into_iter().zip(inks).map(|(c, ink)| c.unwrap_or_else(|| ink.to_string())).collect()
+}
+
+/// The halo these settings draw, as its width and its color, or `None` for none.
+fn halo<'a>(st: &'a StyleSpec, ground: &'a str) -> Option<(f64, &'a str)> {
+    if st.border_color.is_none() && st.border_size.is_none() {
+        return None;
+    }
+    let w = st.border_size.unwrap_or(3.0);
+    (w > 0.0).then(|| (w, st.border_color.as_deref().unwrap_or(ground)))
 }
 
 /// A label's own `font-size`, when it is drawn at another size than its layer's

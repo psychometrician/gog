@@ -357,7 +357,9 @@ const ribbon   = mark_atom("ribbon")
 """
     text
 
-Draws the text given by [`label`](@ref) at each position.
+Draws the text given by [`label`](@ref) at each position. A label is dark, or
+white where white is easier to read on what is under it. [`color`](@ref) and
+`style(color = )` set another color.
 
 $MARK_HELP
 
@@ -3996,7 +3998,9 @@ so is a column symbol given as a value.
 # Arguments
 - `props...`: the settings, each given by name. A name that is not a setting is
   refused, and the message lists the settings. These are the settings:
-- `color`: a color name (`"steelblue"`) or a hex code (`"#4e79a7"`).
+- `color`: a color name (`"steelblue"`) or a hex code (`"#4e79a7"`). With no
+  color set, a `text` label is dark, or white where white is easier to read on
+  what is under it.
 - `opacity`: a number from 0 to 1. It is set as written: unlike the `opacity`
   channel, there is no range of data to rescale from.
 - `size`: in pixels, the radius of a point (4.5 when unset), the width of a

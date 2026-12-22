@@ -89,7 +89,9 @@ its own category, and the outline starts and ends at 0.}
 \item{\code{interval}}{A segment from a low value to a high one. Needs a pair, so
 it is usually written with \code{range} or \code{confidence}.}
 \item{\code{ribbon}}{A band between two values across a span.}
-\item{\code{text}}{Draws the string given by \code{label} at each position.}
+\item{\code{text}}{Draws the string given by \code{label} at each position. A label is
+dark, or white where white is easier to read on what is under it.
+\code{color} and \code{style(color = )} set another color.}
 \item{\code{rule}}{A reference line across the panel -- the threshold everything
 else is compared against. Joined to a statistic that gives one value
 (\code{mean}, \code{median}, \code{sum}, \code{max}, \code{min}, \code{quantile} or \code{count}), it marks

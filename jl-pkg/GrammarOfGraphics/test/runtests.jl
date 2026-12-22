@@ -7208,3 +7208,16 @@ end
     @test GrammarOfGraphics.map("angle") isa GrammarOfGraphics.Atom
     @test occursin("`bar * sum * dodge(along = \"x\")`", said(() -> GrammarOfGraphics.dodge(1)))
 end
+
+# A label with no color of its own is dark, or white where white is easier to read on
+# the shape under it (ruled 2026-12-22). A color that is written stays, and a halo is
+# the ground of its own letters. The same block runs in all four bindings.
+@testset "a label is dark or white, whichever reads on the shape under it" begin
+    cells = data((g = ["a", "b"], h = ["k", "k"], v = [1, 9], n = ["low", "high"])) + zone +
+            x(:g) + y(:h) + color(:v) + palette(["white", "navy"]) + text + label(:n)
+    inks(p) = (svg = render_svg(p);
+               [match(Regex("<text[^>]*fill=\"([^\"]+)\"[^>]*>$(n)<"), svg)[1] for n in ("low", "high")])
+    @test inks(cells) == ["#28283a", "#ffffff"]
+    @test inks(cells + style(color = "gold")) == ["gold", "gold"]
+    @test inks(cells + style(border_color = "white")) == ["#28283a", "#28283a"]
+end

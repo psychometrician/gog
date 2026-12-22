@@ -19631,3 +19631,78 @@ fn stated_names_are_the_ones_labeled_and_no_category_moves() {
     assert_eq!(page(&["place007", "place061"], &["place061", "place007"]), 2);
     assert_eq!(page(&["place007", "place061"], &["place061"]), 3);
 }
+
+/// Each label's ink, by its words.
+fn label_inks(svg: &str, words: &[&str]) -> Vec<String> {
+    words.iter().map(|w| {
+        // A halo writes the word a first time, with no fill of its own.
+        let line = svg.lines().find(|l| l.contains(&format!(">{w}</text>")) && l.contains(" fill=\""))
+            .unwrap_or_else(|| panic!("no {w}: {svg}"));
+        line.split(" fill=\"").nth(1).and_then(|r| r.split('"').next()).expect("a fill").to_string()
+    }).collect()
+}
+
+/// **A label in the default ink reads on every closed mark** (ruled 2026-12-22): white
+/// on a dark shape, dark on a pale one, and dark with no shape under it. Swept over
+/// every mark that fills, because the drawing is read rather than each mark asked, and
+/// a mark whose shape could not be read back would leave its labels dark in silence.
+#[test]
+fn a_label_reads_on_every_mark_that_fills() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("lo", vec![0.0, 0.0, 0.0])
+        .with_float("mid", vec![5.0, 5.0, 5.0])
+        .with_float("hi", vec![10.0, 10.0, 10.0])
+        .with_str("k", ["k", "k", "k"].map(String::from).to_vec())
+        .with_str("n", ["one", "two", "three"].map(String::from).to_vec()))]);
+    // Each mark, the plot's own x and y, and the column its labels stand at on y.
+    let plots = [
+        (Layer::new(Mark::Bar), "a", "hi", "mid"),
+        (Layer::new(Mark::Area), "a", "hi", "mid"),
+        (Layer::new(Mark::Ribbon).bounds("lo", "hi"), "a", "hi", "mid"),
+        (Layer::new(Mark::Zone), "n", "k", "k"),
+        (Layer::new(Mark::Box), "k", "a", "a"),
+        (Layer::new(Mark::Point), "a", "hi", "hi"),
+    ];
+    for (under, x, y, at) in plots {
+        for (fill, ink) in [("navy", "#ffffff"), ("khaki", "#28283a")] {
+            let mut under = under.clone();
+            under.style.color = Some(fill.into());
+            under.style.opacity = Some(1.0);
+            if under.mark == Mark::Point { under.style.size = Some(30.0); }
+            let mark = under.mark.clone();
+            let spec = PlotSpec::new().data("t").x(x).y(y).layer(under)
+                .layer(Layer::new(Mark::Text).encode(Channel::Y, at).encode(Channel::Label, "n"));
+            let svg = SvgRenderer::default().render(&spec, &t);
+            assert_eq!(label_inks(&svg, &["two"]), [ink], "{mark:?} in {fill}: {svg}");
+        }
+    }
+    // Drawn before its shape, a label has nothing under it.
+    let mut bar = Layer::new(Mark::Bar).encode(Channel::Y, "hi");
+    bar.style.color = Some("navy".into());
+    let label = Layer::new(Mark::Text).encode(Channel::Y, "mid").encode(Channel::Label, "n");
+    let spec = PlotSpec::new().data("t").x("a").y("hi").layer(label).layer(bar);
+    assert_eq!(label_inks(&SvgRenderer::default().render(&spec, &t), &["two"]), ["#28283a"]);
+}
+
+/// A dark panel is a ground too, and a halo is the ground of its own letters.
+#[test]
+fn a_label_reads_on_its_panel_and_inside_its_halo() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0])
+        .with_str("n", ["one", "two"].map(String::from).to_vec()))]);
+    let draw = |background: Option<&str>, halo: Option<&str>, color: Option<&str>| {
+        let mut text = Layer::new(Mark::Text).encode(Channel::Label, "n");
+        text.style.border_color = halo.map(String::from);
+        text.style.color = color.map(String::from);
+        let mut spec = PlotSpec::new().data("t").x("a").y("a").layer(text);
+        spec.theme.background = background.map(String::from);
+        label_inks(&SvgRenderer::default().render(&spec, &t), &["one", "two"])
+    };
+    assert_eq!(draw(None, None, None), ["#28283a"; 2]);
+    assert_eq!(draw(Some("black"), None, None), ["#ffffff"; 2]);
+    assert_eq!(draw(Some("transparent"), None, None), ["#28283a"; 2]);
+    assert_eq!(draw(Some("black"), Some("white"), None), ["#28283a"; 2]);
+    assert_eq!(draw(None, Some("black"), None), ["#ffffff"; 2]);
+    assert_eq!(draw(Some("black"), None, Some("tomato")), ["tomato"; 2], "a color that is set is kept");
+}

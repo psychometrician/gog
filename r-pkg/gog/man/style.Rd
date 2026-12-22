@@ -24,7 +24,9 @@ style(
 )
 }
 \arguments{
-\item{color}{CSS color name (\code{"steelblue"}) or hex (\code{"#4e79a7"}).}
+\item{color}{CSS color name (\code{"steelblue"}) or hex (\code{"#4e79a7"}).
+With no color set, a \code{text} label is dark, or white where white is easier
+to read on what is under it.}
 
 \item{opacity}{Number in 0–1.  Set literally — unlike the \code{opacity}
 channel there is no data range to rescale from.}

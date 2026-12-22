@@ -1,6 +1,7 @@
 pub(crate) mod encode;
 pub(crate) mod geo;
 pub(crate) mod globe;
+pub(crate) mod ground;
 pub mod layout;
 pub(crate) mod page;
 pub(crate) mod pattern;

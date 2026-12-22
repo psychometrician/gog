@@ -8362,3 +8362,20 @@ if os.path.exists(_page):
             except Exception as _e:
                 raise AssertionError(f"the matplotlib phrasebook's `{_s}` does not draw: {_e}")
     ok(f"every gog sentence in the matplotlib and seaborn phrasebook draws ({len(_spoken)})")
+
+# A label with no color of its own is dark, or white where white is easier to read on
+# the shape under it (ruled 2026-12-22). A color that is written stays, and a halo is
+# the ground of its own letters. The same block runs in all four bindings.
+_cells = (data({"g": ["a", "b"], "h": ["k", "k"], "v": [1, 9], "n": ["low", "high"]}, name="ink")
+          + zone + x(col.g) + y(col.h) + color(col.v) + palette(["white", "navy"]) + text + label(col.n))
+
+
+def _inks(p):
+    svg = render_svg(p)
+    return [re.search(rf'<text[^>]*fill="([^"]+)"[^>]*>{n}<', svg).group(1) for n in ("low", "high")]
+
+
+assert _inks(_cells) == ["#28283a", "#ffffff"], _inks(_cells)
+assert _inks(_cells + style(color="gold")) == ["gold", "gold"]
+assert _inks(_cells + style(border_color="white")) == ["#28283a", "#28283a"]
+ok("a label is dark or white, whichever reads on the shape under it")

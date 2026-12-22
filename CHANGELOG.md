@@ -91,6 +91,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A label is printed in white where white is easier to read.** With no color
+  set, `text` printed every label in one dark color, so a number on a dark cell
+  or bar was hard to read. Each label is now dark or white, whichever is easier
+  to read on what is under it: a shape, the panel, or the label's own halo. A
+  label partly on a dark bar and partly on a light panel stays dark.
+  `style(color = )` and a mapped `color` are used as before.
 - **A misspelled category is answered only with a close one.** A refusal that
   ends with "Did you mean" no longer suggests a short name that shares only a
   letter or two, as `Cuba` for `USA`.
