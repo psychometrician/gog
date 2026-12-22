@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: operators.qmd, commit: 2dbc765e}
+gog-translation: {lang: ko, source: operators.qmd, commit: 4dec18e5}
 ---
 
 # 연산자

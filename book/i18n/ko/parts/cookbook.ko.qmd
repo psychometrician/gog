@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: b7bca7f1}
 ---
 
 # 쿡북

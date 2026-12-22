@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: scales.qmd, commit: 4ae6267d}
+gog-translation: {lang: ko, source: scales.qmd, commit: dc2c74d7}
 ---
 
 # 척도

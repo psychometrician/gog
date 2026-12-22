@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage.qmd, commit: 09475a5f}
+gog-translation: {lang: ko, source: coverage.qmd, commit: 4dec18e5}
 ---
 
 # 지원 범위: ggplot2와 비교하기

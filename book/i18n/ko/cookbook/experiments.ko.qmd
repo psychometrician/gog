@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/experiments.qmd, commit: DRAFT}
+gog-translation: {lang: ko, source: cookbook/experiments.qmd, commit: b7bca7f1}
 ---
 
 # 실험 결과

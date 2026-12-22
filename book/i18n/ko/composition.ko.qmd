@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: composition.qmd, commit: f554381e}
+gog-translation: {lang: ko, source: composition.qmd, commit: 4dec18e5}
 ---
 
 # 합성

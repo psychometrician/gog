@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage-matplotlib.qmd, commit: e1516484}
+gog-translation: {lang: ko, source: coverage-matplotlib.qmd, commit: 4dec18e5}
 ---
 
 # 지원 범위: matplotlib, seaborn과 비교하기
