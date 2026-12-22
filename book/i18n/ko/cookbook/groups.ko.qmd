@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/groups.qmd, commit: a2f7c398}
+gog-translation: {lang: ko, source: cookbook/groups.qmd, commit: 013677e3}
 ---
 
 # 여러 집단
