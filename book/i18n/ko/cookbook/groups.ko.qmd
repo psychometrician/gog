@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: cookbook/groups.qmd, commit: 06b2782d}
 source("../R/setup.R")
 ```
 
-여러 집단은 서로 어떻게 다를까요? 같은 종에 속한 붓꽃을 모두 모은 것처럼, 범주형(categorical) 열(column)에서 값이 같은 행(row)을 모두 모은 것을 집단(group)이라고 합니다. 집단을 나누어 그리는 방법은 두 가지입니다. `color`나 `group`으로 한 패널(panel) 안에서 집단마다 마크(mark)를 따로 그릴 수도 있고, `|`나 `/` 뒤에 `facet()`을 써서 그래프(plot)를 여러 패널로 나눌 수도 있습니다. 아래 레시피에서는 두 방법을 모두 씁니다. 그 가운데 두 레시피에서는 한 열에 든 범주(category)를 놓는 순서도 여러분이 직접 정합니다. 마지막 부분에서는 막대(bar)에 `shape`을 쓴 문장을 gog가 거부(refusal)합니다. 거부 메시지에는 그 대신 무엇을 쓰면 되는지가 나옵니다.
+여러 집단은 서로 어떻게 다를까요? 같은 종에 속한 붓꽃을 모두 모은 것처럼, 범주형(categorical) 열(column)에서 값이 같은 행(row)을 모두 모은 것을 집단(group)이라고 합니다. 집단을 나누어 그리는 방법은 세 가지입니다. `color`나 `group`으로 한 패널(panel) 안에서 집단마다 마크(mark)를 따로 그릴 수도 있고, `|`나 `/` 뒤에 `facet()`을 써서 그래프(plot)를 여러 패널로 나눌 수도 있습니다. 또 population pyramid를 그릴 때처럼, 집단마다 그래프를 따로 그려 `|`로 이을 수도 있습니다. 아래 레시피에서는 세 방법을 모두 씁니다. 그 가운데 두 레시피에서는 한 열에 든 범주(category)를 놓는 순서도 여러분이 직접 정합니다. 마지막 부분에서는 막대(bar)에 `shape`을 쓴 문장을 gog가 거부(refusal)합니다. 거부 메시지에는 그 대신 무엇을 쓰면 되는지가 나옵니다.
 
 ## 집단마다 분포는 어떻게 다를까요? {#how-do-the-groups-distributions-compare}
 
@@ -134,7 +134,53 @@ data(medals) + bar + x(country) + y(gold) + order(gold)
 peek(census)
 ```
 
-두 도시의 막대를 0의 양쪽에 나누어 그리려면, Busan의 인구를 음수로 바꾸면 됩니다. 그러면 Busan의 막대가 0의 왼쪽에 그려집니다. gog에는 열의 값을 음수로 바꾸는 기본 단위(atom)가 없으므로, 문장을 쓰기 전에 데이터를 먼저 바꿉니다.
+pyramid의 왼쪽에는 한 도시의 막대를, 오른쪽에는 다른 도시의 막대를 그립니다. 아래에서는 그래프 두 개로 pyramid를 그리며, 그래프마다 쓰는 데이터가 다릅니다. 그래서 위 데이터에 든 행을 도시별로 나누어 데이터를 두 개 더 만들어 두었습니다. Busan의 행은 `census_busan`에, Seoul의 행은 `census_seoul`에 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(census_busan)
+peek(census_seoul)
+```
+
+두 그래프를 `|`로 이어 옆으로 나란히 놓습니다. 왼쪽 그래프에서는 `reverse = TRUE`로 인구 축의 방향을 거꾸로 바꾸어, 왼쪽으로 갈수록 값이 커지게 합니다. 그러면 Busan의 막대는 그림 한가운데에서 시작해 왼쪽으로 그려집니다.
+
+```{r}
+(data(census_busan) + bar + y(age) +
+   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   order(age, desc = TRUE) + style(color = "steelblue") + title("Busan")) |
+  (data(census_seoul) + bar + y(age) +
+     x(population, limits = c(0, 50000)) +
+     order(age, desc = TRUE) + style(color = "darkorange") + title("Seoul"))
+```
+
+*"census Busan에서: bar, y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: bar, y는 age, x는 0부터 50000까지의 population, age의 정해 둔 순서를 거꾸로 정렬."*
+
+두 도시 모두 연령대 25의 막대가 가장 길고, 연령대 0부터 10까지는 막대가 짧습니다. Seoul의 막대는 15와 20을 뺀 모든 연령대에서 Busan의 막대보다 깁니다. 연령대 60부터는 Seoul의 막대가 Busan의 막대보다 두 배 이상 깁니다.
+
+옆으로 나란히 놓은 두 그래프가 `y`축에 같은 열을 적고 같은 방식으로 읽으면, 두 그래프는 이 축 하나를 함께 씁니다. 그래서 연령대는 왼쪽에 한 번만 적힙니다. 인구 축은 그래프마다 따로 그려집니다. 두 인구 축은 모두 그림 한가운데에서 0으로 시작하며, 어느 축에도 빼기 부호가 없습니다.
+
+두 그래프에는 같은 `limits`를 적으십시오. 방향이 서로 반대인 두 축은 척도(scale)를 함께 쓰지 않습니다([두 그래프가 함께 쓰는 열](../composition.qmd#a-column-two-plots-share)). `limits`를 적지 않으면 gog는 축의 범위를 도시마다 그 도시의 인구에 맞추며, 아무 메시지도 출력하지 않습니다. 그러면 연령대 25의 인구가 Busan은 38,900명이고 Seoul은 45,800명인데도, 두 막대의 길이가 같아집니다. 같은 `limits`를 적으면, 길이가 같은 두 막대가 같은 인구를 나타냅니다. 여기서는 두 축의 범위를 모두 0부터 50,000까지로 정했습니다. 가장 긴 막대의 값도 50,000보다 작습니다.
+
+새 기본 단위(atom)는 필요하지 않았습니다. pyramid는 문법에 이미 있는 규칙만으로 그릴 수 있습니다. `y`에 범주형 열을 놓으면 막대가 가로로 그려집니다. 막대는 0에서 그 값까지 그려집니다. 거꾸로 놓은 축에서는 왼쪽으로 갈수록 값이 커지므로, 막대도 왼쪽으로 그려집니다. matplotlib에서는 가로 막대를 그릴 때 `barh()`라는 함수를 따로 씁니다. gog에서는 가로 막대도 `bar`로 그립니다.
+
+`order(age, desc = TRUE)`에서는 앞의 [어느 집단이 가장 클까요?](#which-group-is-biggest) 레시피에서 금메달 수로 막대를 정렬할 때 쓴 기본 단위를 이번에는 다르게 썼습니다. 그때는 `order()`에 값이 든 열인 `gold`를 적었습니다. 이렇게 값이 든 열을 적으면, 범주의 순서를 정해 두었더라도 범주는 그 값에 따라 정렬됩니다([범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories)). 여기서는 `order()`에 범주형 열 자체를 적었으므로, 범주는 그 열에 정해 둔 순서를 따라 가장 어린 연령대부터 놓입니다. gog는 `y`축에서 첫 범주를 맨 위에 놓습니다. 그래서 `order(age)`만 쓰면 연령대 0이 맨 위에 옵니다. population pyramid에서는 가장 어린 연령대가 맨 아래에 있습니다. `desc = TRUE`를 더하면 순서가 뒤집혀 연령대 0이 맨 아래에 놓입니다. 두 그래프에는 `order()`를 똑같이 적으십시오. 그래야 연령대마다 양쪽 막대가 같은 높이에 놓입니다.
+
+pyramid는 `step`이 아니라 `bar`로 그리십시오. 앞의 [막대가 더 많이 겹친다면?](#what-if-the-overlap-gets-worse) 레시피에서는 `step * bin`으로 histogram의 윤곽선을 그렸습니다. 계단(step)이 구간의 경계를 따라 그려지므로, 그 윤곽선은 정확합니다. 하지만 연령대는 범주입니다. 범주 축에 계단을 그리면, 한 범주의 값이 그 범주가 차지하는 자리(slot)의 가운데부터 다음 자리의 가운데까지 그대로 이어집니다([기준 축의 범주](../marks/step.qmd#a-category-on-the-domain)). 그래서 계단으로 그린 윤곽선은 막대와 맞지 않습니다. 아래 왼쪽 그래프에서는 Seoul의 막대에 계단을 겹쳐 그렸습니다. 오른쪽 그래프에서는 윤곽선을 제대로 그렸습니다. 같은 막대를 그리되, 안은 칠하지 않고 테두리(border)만 그렸습니다.
+
+```{r}
+(data(census_seoul) + y(age) + x(population) +
+   bar + style(color = "darkorange") + step + style(color = "black") +
+   order(age, desc = TRUE) + title("Not correct: step")) |
+  (data(census_seoul) + bar + y(age) + x(population) +
+     style(color = "transparent", border_color = "black") +
+     order(age, desc = TRUE) + title("Correct: bar with a border"))
+```
+
+*"census Seoul에서: y는 age, x는 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 bar, y는 age, x는 population, color는 transparent, border color는 black, age의 정해 둔 순서를 거꾸로 정렬."*
+
+왼쪽 그래프의 계단에서는 연령대 25의 인구인 45,800명이 바로 아래 연령대 20의 자리 가운데까지 그대로 이어집니다. 하지만 연령대 20의 인구는 32,000명입니다. 이처럼 어느 연령대의 인구든 그 연령대의 막대보다 자리의 절반만큼 아래에 그려집니다. gog는 이 그래프를 그대로 그리며, 아무 메시지도 출력하지 않습니다.
+
+같은 pyramid를 데이터 하나와 그래프 하나로 그릴 수도 있습니다. `facet()`은 그래프 하나를 여러 패널로 나눌 때 쓰며, 그래프 두 개를 이은 문장에 쓰면 gog가 거부합니다. 그러니 패널마다 pyramid를 하나씩 그리려면 아래 방법을 쓰십시오. 이 방법에서는 Busan의 인구를 음수로 바꿉니다. 그러면 Busan의 막대가 0의 왼쪽에 그려집니다. gog에는 열의 값을 음수로 바꾸는 기본 단위가 없으므로, 문장을 쓰기 전에 데이터를 먼저 바꿉니다.
 
 ```{r}
 mirrored <- census
@@ -156,13 +202,9 @@ data(mirrored) + bar + y(age) + x(population) + color(city) +
 
 *"mirrored 데이터에서: bar, y는 age, x는 population, color는 city별, age의 정해 둔 순서를 거꾸로 정렬."*
 
-Busan의 막대는 0의 왼쪽에, Seoul의 막대는 오른쪽에 그려지고, 가장 어린 연령대가 맨 아래에 놓입니다. 두 도시 모두 연령대 25의 막대가 가장 길고, 연령대 0부터 10까지는 막대가 짧습니다. Seoul의 막대는 15와 20을 뺀 모든 연령대에서 Busan의 막대보다 깁니다. 연령대 60부터는 Seoul의 막대가 Busan의 막대보다 두 배 이상 깁니다.
+막대가 나타내는 인구는 앞의 pyramid와 같습니다. 이번에는 두 도시의 막대를 한 패널에 그렸고, 두 도시를 구별하는 범례도 하나 있습니다. 막대는 문장에 `stack`을 적었을 때만 쌓입니다. 이 문장에는 `stack`이 없으므로, 한 연령대의 두 막대는 모두 0에서 시작해 하나는 왼쪽에, 하나는 오른쪽에 그려집니다.
 
-새 기본 단위는 필요하지 않았습니다. pyramid는 문법에 이미 있는 규칙 세 가지만으로 그릴 수 있습니다. 첫째, `y`에 범주형 열을 놓으면 막대가 가로로 그려집니다. 둘째, 막대는 0에서 그 값까지 그려집니다. 음수는 0의 왼쪽에 있으므로, 값이 음수인 막대는 0에서 왼쪽으로 그려집니다. 직사각형은 같고, 그려지는 방향만 반대입니다. 셋째, 막대는 문장에 `stack`을 적었을 때만 쌓입니다. pyramid를 그린 문장에는 `stack`이 없으므로, 한 연령대의 두 막대는 모두 0에서 시작해 하나는 왼쪽에, 하나는 오른쪽에 그려집니다. matplotlib에서는 가로 막대를 그릴 때 `barh()`라는 함수를 따로 씁니다. gog에서는 `y`에 범주형 열을 놓기만 해도 막대가 가로로 그려지므로, 이런 단어가 따로 없습니다.
-
-`order(age, desc = TRUE)`에서는 앞의 [어느 집단이 가장 클까요?](#which-group-is-biggest) 레시피에서 금메달 수로 막대를 정렬할 때 쓴 기본 단위를 이번에는 다르게 썼습니다. 그때는 `order()`에 값이 든 열인 `gold`를 적었습니다. 이렇게 값이 든 열을 적으면, 범주의 순서를 정해 두었더라도 범주는 그 값에 따라 정렬됩니다([범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories)). 여기서는 `order()`에 범주형 열 자체를 적었으므로, 범주는 그 열에 정해 둔 순서를 따라 가장 어린 연령대부터 놓입니다. gog는 `y`축에서 첫 범주를 맨 위에 놓습니다. 그래서 `order(age)`만 쓰면 연령대 0이 맨 위에 옵니다. population pyramid에서는 가장 어린 연령대가 맨 아래에 있습니다. `desc = TRUE`를 더하면 순서가 뒤집혀 연령대 0이 맨 아래에 놓입니다.
-
-이제 인구 축의 왼쪽 끝을 보십시오. 40K가 아니라 -40K라고 적혀 있습니다. population pyramid를 그린 예 가운데에는 눈금(tick)마다 값 대신 절댓값을 적은 것이 많습니다. 그런 그래프의 축에는 빼기 부호가 하나도 없고, 40K라고 적힌 눈금이 두 개 있습니다. 이런 축을 읽으려면 왼쪽의 40K가 -40K를 뜻한다는 것을 알아야 합니다. 이것을 아는 사람이라면 -40K라고 적혀 있어도 똑같이 잘 읽을 수 있습니다. 하지만 모르는 사람이 보기에는 막대가 놓인 위치와 축에 적힌 숫자가 서로 맞지 않습니다. 그래서 gog는 눈금마다 그 눈금이 놓인 위치의 숫자를 그대로 적습니다. gog에는 눈금에 적을 글을 여러분이 직접 정하는 방법이 없습니다. 이 기능은 넣을지 말지 아직 정하지 않은 기능 가운데 하나입니다([지원 범위](../coverage.qmd#not-decided-either-way)). 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [데이터](../data.qmd#declaring-the-order-of-categories).
+이제 인구 축의 왼쪽 끝을 보십시오. 40K가 아니라 -40K라고 적혀 있습니다. population pyramid를 그린 예 가운데에는 눈금(tick)마다 값 대신 절댓값을 적은 것이 많습니다. 그런 그래프의 축에는 빼기 부호가 하나도 없고, 40K라고 적힌 눈금이 두 개 있습니다. 이런 축을 읽으려면 왼쪽의 40K가 -40K를 뜻한다는 것을 알아야 합니다. 이것을 아는 사람이라면 -40K라고 적혀 있어도 똑같이 잘 읽을 수 있습니다. 하지만 모르는 사람이 보기에는 막대가 놓인 위치와 축에 적힌 숫자가 서로 맞지 않습니다. 그래서 gog는 눈금마다 그 눈금이 놓인 위치의 숫자를 그대로 적습니다. gog에는 눈금에 적을 글을 여러분이 직접 정하는 방법이 없습니다. 이 기능은 넣을지 말지 아직 정하지 않은 기능 가운데 하나입니다([지원 범위](../coverage.qmd#not-decided-either-way)). 그래프 두 개로 그린 pyramid에는 빼기 부호가 필요 없습니다. Busan의 인구는 양수 그대로 두고 축만 거꾸로 놓았으므로, Busan의 축에서 40K라고 적힌 눈금은 40,000의 위치에 있습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [합성](../composition.qmd), [척도](../scales.qmd#reverse-an-axis-from-high-to-low), [데이터](../data.qmd#declaring-the-order-of-categories).
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 

@@ -178,6 +178,10 @@ inventory     <- .gog_read("inventory")
 # -- The frames whose category order is the point ----------------------------
 census <- .gog_read("census", chr = "age")
 census$age <- .gog_ordered(census$age, as.character(seq(0, 85, by = 5)))
+census_busan <- .gog_read("census_busan", chr = "age")
+census_busan$age <- .gog_ordered(census_busan$age, as.character(seq(0, 85, by = 5)))
+census_seoul <- .gog_read("census_seoul", chr = "age")
+census_seoul$age <- .gog_ordered(census_seoul$age, as.character(seq(0, 85, by = 5)))
 
 trade_partners <- .gog_read("trade_partners")
 
@@ -373,7 +377,8 @@ stopifnot(
   !anyNA(quakes_fiji$depth_class),
   nrow(mpg) == 234, !anyNA(mpg$cyl),
   nrow(diamonds) == 53940,
-  !anyNA(census$age),
+  !anyNA(census$age), nrow(census_busan) == 18, nrow(census_seoul) == 18,
+  !anyNA(census_busan$age), !anyNA(census_seoul$age),
   !anyNA(winds$direction),
   !anyNA(six_weeks$day),
   !anyNA(revenue$day),

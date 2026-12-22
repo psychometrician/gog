@@ -321,10 +321,10 @@ negative numbers.
 Each class has four rows for each value of `survived`, one for each combination
 of `sex` and `age`. `color(survived)` splits each class's rows into the people
 who survived and the people who died. `sum` adds up the `people` of each part,
-so each class has one bar on each side of zero. A population pyramid is a
-back-to-back bar chart too, with age bands on `y` and the populations of two
-cities. That plot, and the reason gog keeps the minus sign on the axis, are in
-the section [Where does a population pyramid come
+so each class has one bar on each side of zero. A population pyramid drawn as
+one plot is a back-to-back bar chart too, with age bands on `y` and the
+populations of two cities. That plot, the reason gog keeps the minus sign on the
+axis, and a form with no minus sign are in the section [Where does a population pyramid come
 from?](groups.qmd#where-does-a-population-pyramid-come-from). Owning chapter:
 [Bar](../marks/bar.qmd#negative-values).
 

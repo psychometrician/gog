@@ -78,7 +78,7 @@ how a legend and a palette spell them. Every other column stays text, apart from
 the dates described below. This rule gives
 the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
-`gog_table()` keeps them as text. Fourteen columns in these tables are such labels,
+`gog_table()` keeps them as text. Sixteen columns in these tables are such labels,
 and the section [Labels that look like numbers](#labels-that-look-like-numbers)
 below names them. A date column comes back as dates ([A date](#a-date)). `gog_table()`
 decides types this way so that the book's examples run with
@@ -101,7 +101,7 @@ JavaScript.
 Read a file with a CSV reader of your own, and the rest of this chapter still
 applies, because `data()` takes any table already in memory. You then do two
 things yourself. First, check each column's type: your CSV reader decides it.
-Fourteen columns need whatever that reader offers for keeping a column as text,
+Sixteen columns need whatever that reader offers for keeping a column as text,
 and they are listed in the section [Labels that look like
 numbers](#labels-that-look-like-numbers). Second, declare the category order, because a CSV never records
 one. You declare it with `factor()` in R, a pandas `Categorical` in Python, a
@@ -260,6 +260,8 @@ the declared order.
 | `storm_seasons` | the same storms, counted by month, category and hemisphere | `month` | Jan to Dec | yes |
 | | | `category` | 1 to 5 | yes |
 | `census` | the population of two cities in each five-year age band | `age` | 0 to 85, youngest first | yes |
+| `census_busan` | the rows of `census` for Busan | `age` | 0 to 85, youngest first | yes |
+| `census_seoul` | the rows of `census` for Seoul | `age` | 0 to 85, youngest first | yes |
 | `nightingale` | British army deaths in the Crimean War, by month and cause | `month` | Apr to Mar | yes |
 | | | `cause` | Disease, Wounds, Other | yes |
 | `titanic` | the people aboard the Titanic, in 32 groups | `class` | 1st, 2nd, 3rd, Crew | yes |
@@ -293,19 +295,21 @@ list, alphabetical order is also wrong: `10th` comes before `1st`, `10` comes be
 
 ### Labels that look like numbers {#labels-that-look-like-numbers}
 
-The second thing a CSV cannot record is which columns are text. Fourteen
+The second thing a CSV cannot record is which columns are text. Sixteen
 columns in these tables hold labels written as numbers. A CSV reader reads them
 as numbers, so the book lists them beside its tables, and `gog_table()` keeps
-each one as text. Ten of their tables are in the list above. The other four are
+each one as text. Twelve of their tables are in the list above. The other four are
 new: `eras` holds the outline of every country, with its life expectancy in
 1957 and 2007. `ohio_turnout` holds the share of each Ohio county's citizens who
 voted in three elections. `sleep_trial` holds the extra sleep of ten patients
 under two drugs, and `chicks` the weight of 50 chicks on four diets. The list
-below names the fourteen columns.
+below names the sixteen columns.
 
 | Table | Column | Example values | What the values name |
 |---|---|---|---|
 | `census` | `age` | `0`, `5`, `10`, ..., `85` | five-year age bands |
+| `census_busan` | `age` | `0`, `5`, `10`, ..., `85` | the same age bands, as in `census` |
+| `census_seoul` | `age` | `0`, `5`, `10`, ..., `85` | the same age bands, as in `census` |
 | `sessions` | `session` | `01`, `02`, ..., `14` | trading sessions |
 | `candles` | `session` | `01`, `02`, ..., `14` | the same trading sessions, as in `sessions` |
 | `gm_eras` | `era` | `1957`, `2007` | the two eras the rows compare |

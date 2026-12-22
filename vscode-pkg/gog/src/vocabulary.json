@@ -849,6 +849,16 @@
       "city",
       "population"
     ],
+    "census_busan": [
+      "age",
+      "city",
+      "population"
+    ],
+    "census_seoul": [
+      "age",
+      "city",
+      "population"
+    ],
     "channel_sales": [
       "quarter",
       "channel",

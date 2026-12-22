@@ -17,7 +17,7 @@ These frames are written out as literals or generated from a fixed seed by
 this project's author, and carry the same license as the rest of the code:
 
 `actuals` · `botswana_arrow` · `botswana_label` · `budget` · `candles` · `capitals` ·
-`cashflow` · `census` · `channel_sales` · `cities` · `coarse` · `coefs` · `commutes` ·
+`cashflow` · `census` · `census_busan` · `census_seoul` · `channel_sales` · `cities` · `coarse` · `coefs` · `commutes` ·
 `crop_response` ·
 `day_cycle` · `decay` · `departments` · `depth_readings` · `descent_steps` · `descent_surface` · `drawdown` ·
 `equator` · `far_north` · `fine` · `flight` · `forecast` · `forecast_bands` · `forecast_from_2024` ·
@@ -30,7 +30,7 @@ this project's author, and carry the same license as the rest of the code:
 `thermal_moments` · `thermals` · `tide` · `trade_partners` · `winds`
 
 Illustrative rather than authoritative. `census` is two plausible city age
-profiles, not a census; `medals` is a medal table's shape, not a record of any
+profiles, not a census, and `census_busan` and `census_seoul` are its rows for each city; `medals` is a medal table's shape, not a record of any
 particular games; `trade_partners` is a few trade relations at roughly their
 size, rounded by hand to the nearest five billion dollars, not a trade record. Do not cite them as data about the world.
 

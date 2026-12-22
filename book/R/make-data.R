@@ -428,6 +428,15 @@ census <- data.frame(
 )
 rm(.bands)
 
+# The same rows, one table for each city. Two plots joined with `|` draw the
+# pyramid with no negative number in either table: `reverse` runs Busan's axis
+# from right to left, and each plot reads its own city's rows.
+census_busan <- census[census$city == "Busan", ]
+census_seoul <- census[census$city == "Seoul", ]
+rownames(census_busan) <- rownames(census_seoul) <- NULL
+stopifnot(nrow(census_busan) == 18, nrow(census_seoul) == 18,
+          identical(census_busan$age, census_seoul$age))
+
 # -- Multi-table example (actuals + forecast) --------------------------------
 set.seed(42)
 actuals <- data.frame(
