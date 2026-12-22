@@ -719,6 +719,28 @@ that one row was dropped. A row that is missing some other mapped value, such
 as the column that gives its color, has no line to break, so it is only
 dropped.
 
+A missing value does not move a category. Categories with no declared order
+come in the order they first appear in your table, and a dropped row still
+counts for that order. `week` has no value for Wednesday:
+
+```{r}
+#| message: true
+week <- data.frame(
+  day    = c("Mon", "Tue", "Wed", "Thu", "Fri"),
+  visits = c(42, 45, NA, 58, 63)
+)
+data(week) + line + point + x(day) + y(visits) +
+  title("Wednesday was not recorded")
+```
+
+*"Given the week table: a line and also points, x is day, y is visits."*
+
+Wednesday keeps its place between Tuesday and Thursday, and the line breaks
+there. A `bar` or a `point` joins nothing, so it has nothing to break. Drawn as
+bars or points alone, the same table shows four days, and Wednesday is not on the
+axis. `line * mean` joins the means, and Wednesday has no mean, so that line runs
+from Tuesday to Thursday.
+
 An infinite value, such as the one a computer returns for the logarithm of 0,
 is not a missing value, so gog does not drop its row. No scale can place it
 either, so gog refuses the plot when a column the plot maps holds one. If you want such a

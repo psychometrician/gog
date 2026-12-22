@@ -3,7 +3,8 @@
 /// This is a thin stand-in until Apache Arrow integration lands.
 /// Every column is either a float (f64) or a string sequence.
 use crate::time::TimeUnit;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 #[derive(Debug, Clone)]
 pub enum Column {
@@ -40,6 +41,16 @@ pub struct DataFrame {
     /// decoded carries them: every frame derived from it is built afresh and has
     /// none, which is what keeps them out of every reading but the one that asks.
     gaps: Option<Box<Gaps>>,
+    /// The order a text column's categories had in the table as it arrived, for
+    /// each column whose order a dropped row changed ([`with_gaps`](Self::with_gaps)).
+    /// `None` for a table that lost no row, and for one whose drops moved nothing.
+    ///
+    /// **A missing value moves no category** (ruled 2026-12-21). First appearance
+    /// was read after the drop, so a category whose first row had a missing value
+    /// went behind the ones after it: `a b c` was drawn `a c b`, on the axis, in
+    /// the legend and across the panels. Unlike [`Gaps`], a subset of the rows keeps
+    /// it, because a panel's categories are ordered by the same table.
+    seen: Option<Arc<HashMap<String, Vec<String>>>>,
 }
 
 /// The whole table as it arrived, dropped rows included, for the one reading
@@ -73,6 +84,13 @@ pub struct Gaps {
 /// the facets, moments and transforms between the table and the mark. Its name
 /// begins with a control character, so no column a sentence binds can meet it.
 pub const ROW: &str = "\u{1f}row";
+
+/// What a missing value of a mapped text column reads as in [`Gaps::all`]. It is
+/// no category: [`categories_across`] never lists it, and a position read from it
+/// is `NaN`, so a `path` breaks there as it does at a missing number. An empty
+/// string stood here, which was listed as a category with no name, and the path
+/// went through its slot. An empty string in the table itself is still a category.
+pub const NO_CATEGORY: &str = "\u{1f}missing";
 
 impl DataFrame {
     pub fn new() -> Self {
@@ -121,8 +139,13 @@ impl DataFrame {
     }
 
     pub fn with_str(mut self, name: impl Into<String>, values: Vec<String>) -> Self {
+        let name = name.into();
         self.len = self.len.max(values.len());
-        self.columns.insert(name.into(), Column::Str { values, levels: None });
+        // New values have their own order, not the arrived column's.
+        if self.seen_order(&name).is_some() {
+            if let Some(seen) = &mut self.seen { Arc::make_mut(seen).remove(&name); }
+        }
+        self.columns.insert(name, Column::Str { values, levels: None });
         self
     }
 
@@ -186,9 +209,41 @@ impl DataFrame {
     }
 
     /// Keep [`Gaps`] beside this table: the rows a missing value took out.
-    pub fn with_gaps(mut self, gaps: Gaps) -> Self {
+    pub fn with_gaps(mut self, mut gaps: Gaps) -> Self {
+        let mut seen: HashMap<String, Vec<String>> = HashMap::new();
+        for (name, col) in &gaps.all.columns {
+            let Column::Str { values, levels: None } = col else { continue };
+            let sent = first_appearance(values);
+            if self.str_col(name).is_some_and(|kept| first_appearance(kept) != sent) {
+                seen.insert(name.clone(), sent.into_iter().map(str::to_string).collect());
+            }
+        }
+        if !seen.is_empty() {
+            let seen = Arc::new(seen);
+            gaps.all.seen = Some(Arc::clone(&seen));
+            self.seen = Some(seen);
+        }
         self.gaps = Some(Box::new(gaps));
         self
+    }
+
+    /// The order `field`'s categories had in the table as it arrived, when a
+    /// dropped row changed it.
+    fn seen_order(&self, field: &str) -> Option<&[String]> {
+        self.seen.as_ref()?.get(field).map(Vec::as_slice)
+    }
+
+    /// Give column `to` the arrived order of column `from`, whose values it copies.
+    pub fn with_order_of(mut self, from: &str, to: &str) -> Self {
+        if let Some(order) = self.seen_order(from).map(<[String]>::to_vec) {
+            if let Some(seen) = &mut self.seen { Arc::make_mut(seen).insert(to.to_string(), order); }
+        }
+        self
+    }
+
+    /// The table as it arrived, dropped rows included; itself when none was.
+    pub fn as_sent(&self) -> &DataFrame {
+        self.gaps().map_or(self, |g| &g.all)
     }
 
     /// The rows a missing value took out when this table arrived, if any did.
@@ -253,6 +308,7 @@ impl DataFrame {
             out.columns.insert(name.clone(), filtered);
         }
         out.len = keep.iter().filter(|&&k| k).count();
+        out.seen = self.seen.clone();
         out
     }
 
@@ -277,6 +333,7 @@ impl DataFrame {
             };
             out.columns.insert(name.clone(), taken);
         }
+        out.seen = self.seen.clone();
         out.len = idx.len();
         out
     }
@@ -311,6 +368,7 @@ impl DataFrame {
             };
             out.columns.insert(name.clone(), expanded);
         }
+        out.seen = self.seen.clone();
         out.len = idx.len();
         out
     }
@@ -329,6 +387,7 @@ impl DataFrame {
     pub fn vconcat(frames: &[DataFrame]) -> DataFrame {
         let mut out = DataFrame::new();
         let Some(first) = frames.first() else { return out };
+        out.seen = first.seen.clone();
         let names: Vec<String> = first.columns.keys().cloned().collect();
         for name in names {
             let col = match &first.columns[&name] {
@@ -366,7 +425,9 @@ impl DataFrame {
 ///
 /// A **declared** order wins — an R factor's levels, which is how someone says
 /// "Low, Medium, High" and means it. Otherwise it is first appearance in the
-/// data, the only order the data itself supplies.
+/// data, the only order the data itself supplies. That is the table as it arrived:
+/// a row dropped for a missing value still says where its category comes, so the
+/// drop moves none ([`DataFrame::with_gaps`]).
 ///
 /// Levels decide the *order*, never the *membership*. A level with no rows draws
 /// no mark, and a labeled gap a reader cannot interpret is worse than a shorter
@@ -377,8 +438,16 @@ pub fn categories_across(frames: &[&DataFrame], field: &str) -> Vec<String> {
     let mut seen: Vec<String> = Vec::new();
     for df in frames {
         let Some(vals) = df.str_col(field) else { continue };
+        if let Some(order) = df.seen_order(field) {
+            let held: HashSet<&str> = vals.iter().map(String::as_str).collect();
+            for v in order.iter().filter(|v| held.contains(v.as_str())) {
+                if !seen.contains(v) {
+                    seen.push(v.clone());
+                }
+            }
+        }
         for v in vals {
-            if !seen.contains(v) {
+            if v != NO_CATEGORY && !seen.contains(v) {
                 seen.push(v.clone());
             }
         }
@@ -395,6 +464,15 @@ pub fn categories_across(frames: &[&DataFrame], field: &str) -> Vec<String> {
         }
     }
     ordered
+}
+
+/// The distinct values of a text column in the order they first appear, a missing
+/// one left out.
+fn first_appearance(values: &[String]) -> Vec<&str> {
+    let mut held: HashSet<&str> = HashSet::new();
+    values.iter().map(String::as_str)
+        .filter(|v| *v != NO_CATEGORY && held.insert(v))
+        .collect()
 }
 
 /// How a row is tested for membership in one frame of a `play` sequence.

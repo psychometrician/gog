@@ -26,7 +26,7 @@ data(iris_flowers) + bar * bin + x(petal_length) + color(species)
 
 *"iris flowers에서: bin으로 도출한 bar, x는 petal length, color는 species별."*
 
-setosa는 나머지 두 종과 따로 떨어져 있고, 두 종과 겹치는 구간이 하나도 없습니다. versicolor와 virginica는 5cm 근처에서 겹칩니다. 이곳에서는 한 종의 막대가 다른 종의 막대 위에 겹쳐 그려지고, 겹친 곳은 색이 더 진해 보입니다. 이 그래프를 그린 문장에는 막대를 투명하게 그리라는 말이 없습니다. 그래도 gog는 종마다 막대 안을 반투명하게 칠하고, 테두리는 같은 색으로 불투명하게 그립니다. 그래서 두 종의 막대가 겹친 곳에서도 두 막대가 모두 보이고, 테두리를 보면 종마다 막대가 어디에서 끝나는지 알 수 있습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [개수 세기와 밀도](../counting.qmd), [채널과 범례](../channels.qmd).
+setosa는 나머지 두 종과 따로 떨어져 있고, 두 종과 겹치는 구간이 하나도 없습니다. versicolor와 virginica는 5cm 근처에서 겹칩니다. 이곳에서는 한 종의 막대가 다른 종의 막대 위에 겹쳐 그려지고, 겹친 곳은 색이 더 진해 보입니다. 이 그래프를 그린 문장에는 막대를 투명하게 그리라는 말이 없습니다. 그래도 gog는 종마다 막대 안을 반투명하게 칠하고, 테두리(border)는 같은 색으로 불투명하게 그립니다. 그래서 두 종의 막대가 겹친 곳에서도 두 막대가 모두 보이고, 테두리를 보면 종마다 막대가 어디에서 끝나는지 알 수 있습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [개수 세기와 밀도](../counting.qmd), [채널과 범례](../channels.qmd).
 
 ## 막대가 더 많이 겹친다면? {#what-if-the-overlap-gets-worse}
 
@@ -165,22 +165,37 @@ peek(census_seoul)
 
 `order(age, desc = TRUE)`에서는 앞의 [어느 집단이 가장 클까요?](#which-group-is-biggest) 레시피에서 금메달 수로 막대를 정렬할 때 쓴 기본 단위를 이번에는 다르게 썼습니다. 그때는 `order()`에 값이 든 열인 `gold`를 적었습니다. 이렇게 값이 든 열을 적으면, 범주의 순서를 정해 두었더라도 범주는 그 값에 따라 정렬됩니다([범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories)). 여기서는 `order()`에 범주형 열 자체를 적었으므로, 범주는 그 열에 정해 둔 순서를 따라 가장 어린 연령대부터 놓입니다. gog는 `y`축에서 첫 범주를 맨 위에 놓습니다. 그래서 `order(age)`만 쓰면 연령대 0이 맨 위에 옵니다. population pyramid에서는 가장 어린 연령대가 맨 아래에 있습니다. `desc = TRUE`를 더하면 순서가 뒤집혀 연령대 0이 맨 아래에 놓입니다. 두 그래프에는 `order()`를 똑같이 적으십시오. 그래야 연령대마다 양쪽 막대가 같은 높이에 놓입니다.
 
-pyramid는 `step`이 아니라 `bar`로 그리십시오. 앞의 [막대가 더 많이 겹친다면?](#what-if-the-overlap-gets-worse) 레시피에서는 `step * bin`으로 histogram의 윤곽선을 그렸습니다. 계단(step)이 구간의 경계를 따라 그려지므로, 그 윤곽선은 정확합니다. 하지만 연령대는 범주입니다. 범주 축에 계단을 그리면, 한 범주의 값이 그 범주가 차지하는 자리(slot)의 가운데부터 다음 자리의 가운데까지 그대로 이어집니다([기준 축의 범주](../marks/step.qmd#a-category-on-the-domain)). 그래서 계단으로 그린 윤곽선은 막대와 맞지 않습니다. 아래 왼쪽 그래프에서는 Seoul의 막대에 계단을 겹쳐 그렸습니다. 오른쪽 그래프에서는 윤곽선을 제대로 그렸습니다. 같은 막대를 그리되, 안은 칠하지 않고 테두리(border)만 그렸습니다.
+도시마다 막대 전체를 윤곽선 하나로 둘러싸려면, 두 그래프에 모두 `bar` 뒤에 `step`을 더하고 윤곽선의 색을 따로 정하십시오. 범주 축에 `step`을 쓰면, 막대와 막대를 나누는 선 없이 막대 전체의 윤곽선이 그려집니다([기준 축의 범주](../marks/step.qmd#a-category-on-the-domain)).
 
 ```{r}
-(data(census_seoul) + y(age) + x(population) +
-   bar + style(color = "darkorange") + step + style(color = "black") +
-   order(age, desc = TRUE) + title("Not correct: step")) |
-  (data(census_seoul) + bar + y(age) + x(population) +
-     style(color = "transparent", border_color = "black") +
-     order(age, desc = TRUE) + title("Correct: bar with a border"))
+(data(census_busan) + y(age) +
+   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   bar + style(color = "steelblue") + step + style(color = "black") +
+   order(age, desc = TRUE) + title("Busan")) |
+  (data(census_seoul) + y(age) + x(population, limits = c(0, 50000)) +
+     bar + style(color = "darkorange") + step + style(color = "black") +
+     order(age, desc = TRUE) + title("Seoul"))
 ```
 
-*"census Seoul에서: y는 age, x는 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 bar, y는 age, x는 population, color는 transparent, border color는 black, age의 정해 둔 순서를 거꾸로 정렬."*
+*"census Busan에서: y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, bar, steelblue 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: y는 age, x는 0부터 50000까지의 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬."*
 
-왼쪽 그래프의 계단에서는 연령대 25의 인구인 45,800명이 바로 아래 연령대 20의 자리 가운데까지 그대로 이어집니다. 하지만 연령대 20의 인구는 32,000명입니다. 이처럼 어느 연령대의 인구든 그 연령대의 막대보다 자리의 절반만큼 아래에 그려집니다. gog는 이 그래프를 그대로 그리며, 아무 메시지도 출력하지 않습니다.
+`bar`를 빼면 윤곽선만 그려집니다. 안을 칠하지 않으면 pyramid 안쪽에도 눈금선(gridline)이 보여서, 인구가 몇 명인지 축에서 읽기가 더 쉽습니다.
 
-같은 pyramid를 데이터 하나와 그래프 하나로 그릴 수도 있습니다. `facet()`은 그래프 하나를 여러 패널로 나눌 때 쓰며, 그래프 두 개를 이은 문장에 쓰면 gog가 거부합니다. 그러니 패널마다 pyramid를 하나씩 그리려면 아래 방법을 쓰십시오. 이 방법에서는 Busan의 인구를 음수로 바꿉니다. 그러면 Busan의 막대가 0의 왼쪽에 그려집니다. gog에는 열의 값을 음수로 바꾸는 기본 단위가 없으므로, 문장을 쓰기 전에 데이터를 먼저 바꿉니다.
+```{r}
+(data(census_busan) + step + y(age) +
+   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   order(age, desc = TRUE) + style(color = "steelblue", size = 2) +
+   title("Busan")) |
+  (data(census_seoul) + step + y(age) + x(population, limits = c(0, 50000)) +
+     order(age, desc = TRUE) + style(color = "darkorange", size = 2) +
+     title("Seoul"))
+```
+
+*"census Busan에서: step 윤곽선, y는 age, x는 0부터 50000까지의 거꾸로 놓은 population, age의 정해 둔 순서를 거꾸로 정렬, steelblue 색으로 칠하고 size는 2; 그 옆에 census Seoul에서: step 윤곽선, y는 age, x는 0부터 50000까지의 population, age의 정해 둔 순서를 거꾸로 정렬, darkorange 색으로 칠하고 size는 2."*
+
+두 도시 모두 윤곽선이 연령대 25에서 가장 멀리 뻗어 있습니다.
+
+막대를 쓴 pyramid는 데이터 하나와 그래프 하나로 그릴 수도 있습니다. `facet()`은 그래프 하나를 여러 패널로 나눌 때 쓰며, 그래프 두 개를 이은 문장에 쓰면 gog가 거부합니다. 그러니 패널마다 pyramid를 하나씩 그리려면 아래 방법을 쓰십시오. 이 방법에서는 Busan의 인구를 음수로 바꿉니다. 그러면 Busan의 막대가 0의 왼쪽에 그려집니다. gog에는 열의 값을 음수로 바꾸는 기본 단위가 없으므로, 문장을 쓰기 전에 데이터를 먼저 바꿉니다.
 
 ```{r}
 mirrored <- census

@@ -155,7 +155,9 @@ text_value <- function(value, atom) {
 #'     numbers that no transform cuts into cells, it is a spike: a line from the
 #'     floor to the value, as wide as `size` sets.}
 #'   \item{`step`}{A line of horizontal and vertical pieces: each value stays
-#'     level until the next row, then the line goes straight up or down.}
+#'     level until the next row, then the line goes straight up or down. Along a
+#'     category it draws the outline of the bars: each value stays level across
+#'     its own category, and the outline starts and ends at 0.}
 #'   \item{`interval`}{A segment from a low value to a high one. Needs a pair, so
 #'     it is usually written with `range` or `confidence`.}
 #'   \item{`ribbon`}{A band between two values across a span.}
@@ -304,7 +306,7 @@ bar   <- structure(list(type = "mark", mark = "bar"),   class = "gog_atom")
 # `step` is the line family's staircase: it holds each value until it changes,
 # then jumps.  `step * bin` draws a histogram as a silhouette outline; `step + x
 # + y` draws a step function (a CDF, a survival curve, a rate that steps on the
-# day it changed).  Same channels as `line`.
+# day it changed).  Along a category it outlines the bars.  Same channels as `line`.
 #' @rdname marks
 #' @export
 step  <- structure(list(type = "mark", mark = "step"),  class = "gog_atom")

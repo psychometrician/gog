@@ -78,6 +78,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   that line. Words inside parentheses, such as `density(places = 24)`, stay on
   one line. A title, subtitle or caption that fits is drawn exactly as
   before.
+- **A `step` along categories draws the outline of the bars.** With a category
+  on `x` or `y`, each value is held across its own category, and the outline
+  starts and ends at 0, as `step * bin` outlines a histogram. Before, a value
+  was held from the middle of its category to the middle of the next one, so
+  the outline did not match the bars, and the last category had no flat part.
+  `bar + step` now draws bars with one outline around all of them.
+  - The measured axis now reaches 0, as it does for bars, unless you give it
+    `limits`. The two lines of `step * range` and the other transforms that
+    give a low and a high value are held across each category too, but they do
+    not go down to 0.
+  - A category that a series has no row for leaves a gap in the outline, where
+    the value before it was drawn across.
+  - A category alone in its series draws, so `step * mean + x(continent) +
+    y(life) + color(continent)` outlines each continent in its own color. It
+    was refused, as was a `step` split by `facet()` or `play()` on the category
+    it runs along.
+  - In `polar()`, each value is an arc centered on its category, and the radius
+    starts at 0.
+  A `step` along numbers or dates is drawn exactly as before.
 
 ### Fixed
 
@@ -112,6 +131,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     `bar * proportion` cannot draw them.
   - "Use a mark that maps it" no longer names a `line` that would have one
     position for each group.
+- **A missing value no longer moves a category.** In a table with no declared
+  order, a category whose first row had a missing value was placed after the
+  categories that follow it, so `a b c` was drawn `a c b` on the axis, in the
+  legend and across the panels. Categories now keep the order of your table.
+  - A `line`, `area`, `step` or `path` with no transform shows a category that
+    has no value at all in its own place, and breaks there. It was drawn at the
+    end of the axis, and the stroke joined the categories on either side of it.
+  - A `path` breaks at a missing category. It was drawn through a place with no
+    name at the end of the axis.
+  - `order()` puts a category that has no value to sort by last, whichever way
+    it sorts. The missing value was sorted as 0.
 - **`line * mean + x(continent) + play(year)`, with no `y()`, is told about
   `line * count`.** A `play()`, a facet or a color removed that suggestion
   for `line`, `step` and `area`, also where the count draws. It is now left out

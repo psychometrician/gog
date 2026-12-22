@@ -10125,15 +10125,160 @@ fn a_profile_turned_by_a_category_on_y_runs_down_the_page() {
     assert!(xs[1] > xs[3] && xs[3] > xs[2] && xs[2] > xs[0], "{xs:?}");
 }
 
-/// A staircase holds each value forward, and turned that is down the page, in
-/// the categories' own order: `a`'s value runs from `a` down to `b`.
+/// The panel a drawing is clipped to: `(x, y, width, height)`.
+fn clip_panel(svg: &str) -> (f64, f64, f64, f64) {
+    let clip = svg.split("<clipPath").nth(1).expect("a clipped panel");
+    let num = |key: &str| -> f64 {
+        clip.split(key).nth(1).and_then(|r| r.split('"').next())
+            .and_then(|v| v.parse().ok()).expect("a number")
+    };
+    (num(" x=\""), num(" y=\""), num(" width=\""), num(" height=\""))
+}
+
+/// The treads of a staircase, `(from, to, value)` along the domain, in the order
+/// drawn: each segment that holds one value. A turned staircase's run down `y`.
+fn treads(pts: &[(f64, f64)], turned: bool) -> Vec<(f64, f64, f64)> {
+    pts.windows(2)
+        .map(|w| if turned { ((w[0].1, w[0].0), (w[1].1, w[1].0)) } else { (w[0], w[1]) })
+        .filter(|(a, b)| (a.1 - b.1).abs() < 0.01 && (a.0 - b.0).abs() > 0.01)
+        .map(|(a, b)| (a.0, b.0, a.1))
+        .collect()
+}
+
+/// **A step over categories outlines the bars of the same sentence** (ruled
+/// 2026-12-21). Each value was held from its slot's center to the next one's, so
+/// every tread stood half a slot off its bar and the last category had none. Now
+/// each tread is centered on its bar, at the bar's end, and the outline starts and
+/// ends on the baseline the bars stand on. Upright and turned.
 #[test]
-fn a_turned_step_holds_each_value_down_to_the_next_category() {
-    let pts = polyline_points(&turned_profile(Mark::Step));
-    assert!(pts.len() >= 3, "{pts:?}");
-    assert!(pts.iter().all(|p| p.1 >= pts[0].1 - 1e-6), "it starts at the top: {pts:?}");
-    assert!((pts[0].0 - pts[1].0).abs() < 1e-6 && pts[1].1 > pts[0].1,
-        "the first tread runs straight down from the first category: {pts:?}");
+fn a_step_over_categories_outlines_the_bars() {
+    for turned in [false, true] {
+        let spec = PlotSpec::new().data("t");
+        let spec = if turned { spec.x("v").y("g") } else { spec.x("g").y("v") };
+        let svg = SvgRenderer::default().render(
+            &spec.layer(Layer::new(Mark::Bar)).layer(Layer::new(Mark::Step)), &profile_data());
+        let bars: Vec<(f64, f64, f64, f64)> = svg.lines()
+            .filter(|l| l.contains("<rect") && l.contains("fill-opacity"))
+            .map(|l| {
+                let num = |key: &str| -> f64 {
+                    l.split(key).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+                };
+                (num(" x=\""), num(" y=\""), num(" width=\""), num(" height=\""))
+            }).collect();
+        assert_eq!(bars.len(), 4, "four bars: {svg}");
+        let pts = polyline_points(&svg);
+        let held = treads(&pts, turned);
+        assert_eq!(held.len(), 4, "one tread for each category (turned = {turned}): {pts:?}");
+        for (from, to, value) in &held {
+            let bar = bars.iter().find(|(x, y, w, h)| {
+                let center = if turned { y + h / 2.0 } else { x + w / 2.0 };
+                (center - (from + to) / 2.0).abs() < 0.02
+            }).unwrap_or_else(|| panic!("no bar under the tread {from}..{to} (turned = {turned}): {bars:?}"));
+            let (thick, end) = if turned { (bar.3, bar.0 + bar.2) } else { (bar.2, bar.1) };
+            assert!((end - value).abs() < 0.02, "the tread is at the bar's end: {value} and {end}");
+            assert!((to - from).abs() > thick, "the tread spans the whole slot, wider than its bar");
+        }
+        // Side by side: each tread starts where the one before it ended.
+        assert!(held.windows(2).all(|w| (w[0].1 - w[1].0).abs() < 0.01), "{held:?}");
+        let foot = |p: (f64, f64)| if turned { (p.0 - bars[0].0).abs() } else { (p.1 - bars[0].1 - bars[0].3).abs() };
+        assert!(foot(pts[0]) < 0.02 && foot(pts[pts.len() - 1]) < 0.02,
+            "both ends stand on the bars' baseline (turned = {turned}): {pts:?}");
+        // The outer edges stand inside the frame, where a stroke is not half clipped.
+        let (px, py, pw, ph) = clip_panel(&svg);
+        let (lo, hi) = if turned { (py, py + ph) } else { (px, px + pw) };
+        assert!(held[0].0 > lo + 2.0 && held[3].1 < hi - 2.0,
+            "both outer edges inside the panel (turned = {turned}): {held:?} in {lo}..{hi}");
+    }
+}
+
+/// A category a series has no row for leaves a gap in its outline, as it leaves no
+/// bar: the outline drops to the baseline and starts again at the next category.
+/// Held across it, `b`'s value was drawn over `c`, where nothing was measured.
+#[test]
+fn a_step_leaves_a_gap_at_a_category_with_no_row() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", s(&["a", "b", "c", "d", "a", "b", "d"]))
+        .with_str("k", s(&["one", "one", "one", "one", "two", "two", "two"]))
+        .with_float("v", vec![10.0, 40.0, 20.0, 30.0, 5.0, 15.0, 25.0]))]);
+    let draw = |polar: bool| {
+        let spec = PlotSpec::new().data("t").x("g").y("v");
+        let spec = if polar { spec.coord(CoordSpace::Polar(crate::ir::PolarView { start: 0.0 })) } else { spec };
+        SvgRenderer::default().render(
+            &spec.layer(Layer::new(Mark::Step).encode(Channel::Color, "k")), &data)
+    };
+    let flat = draw(false);
+    let lines: Vec<Vec<(f64, f64)>> = flat.lines().filter(|l| l.contains("<polyline"))
+        .map(polyline_points).collect();
+    let counts: Vec<usize> = lines.iter().map(|p| treads(p, false).len()).collect();
+    assert_eq!(counts, [4, 2, 1], "`one` in one outline, `two` in two: {lines:?}");
+    let foot = lines[0][0].1;
+    for line in &lines {
+        assert!((line[0].1 - foot).abs() < 0.01 && (line[line.len() - 1].1 - foot).abs() < 0.01,
+            "each outline stands on the baseline: {line:?}");
+    }
+    // Round the circle `d` is beside `a`, so `two` is one outline through the seam,
+    // open at `c`: a wedge from the center, where both its ends stand. `one` fills
+    // the turn and closes on itself, at its values.
+    let round = draw(true);
+    let arcs: Vec<&str> = round.lines()
+        .filter(|l| l.contains("<path") && l.contains(r#"fill="none""#)).collect();
+    assert_eq!(arcs.len(), 2, "one outline for each series: {arcs:?}");
+    let count = |l: &str, c: &str| l.split("d=\"").nth(1).unwrap().split('"').next().unwrap().matches(c).count();
+    assert_eq!((count(arcs[0], "A "), count(arcs[0], "Z")), (4, 1), "{}", arcs[0]);
+    assert_eq!((count(arcs[1], "A "), count(arcs[1], "Z")), (3, 1), "{}", arcs[1]);
+    // The third word of the path is its first line: straight out from the center for
+    // the wedge, and along an arc for the outline that has no end.
+    let opens = |l: &str| l.split("d=\"").nth(1).unwrap().split(' ').nth(3).map(str::to_string);
+    assert_eq!((opens(arcs[0]).as_deref(), opens(arcs[1]).as_deref()), (Some("A"), Some("L")), "{arcs:?}");
+}
+
+/// A series of one category has a slot to outline, so it draws where a `line` has
+/// nothing to join (`one_position`), and so does a panel that holds one category.
+#[test]
+fn a_step_outlines_a_category_alone_in_its_series() {
+    let on = |mark: Mark| PlotSpec::new().data("t").x("g").y("v")
+        .layer(Layer::new(mark).encode(Channel::Color, "g"));
+    let svg = SvgRenderer::default().render(&on(Mark::Step), &profile_data());
+    assert_eq!(svg.matches("<polyline").count(), 4, "one outline for each category");
+    let facet = |mark: Mark| PlotSpec::new().data("t").x("g").y("v").layer(Layer::new(mark)).facet_col("g");
+    let fatal = |spec: &PlotSpec| crate::legality::check(spec, &profile_data()).iter()
+        .any(crate::legality::Diagnostic::is_fatal);
+    assert!(!fatal(&facet(Mark::Step)), "each panel outlines its own category");
+    assert!(fatal(&facet(Mark::Line)), "a line has one position in each panel");
+    let svg = SvgRenderer::default().render(&facet(Mark::Step), &profile_data());
+    assert_eq!(svg.matches("<polyline").count(), 4, "one outline in each panel");
+}
+
+/// A pair's two boundaries float between a low and a high, so they are held across
+/// the slots and touch no baseline, and the measure axis is not stretched to zero.
+/// A running total keeps its total at the end, as an ogive does.
+#[test]
+fn a_steps_pair_and_running_total_drop_to_no_baseline_at_the_end() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", s(&["a", "a", "b", "b", "c", "c"]))
+        .with_float("v", vec![50.0, 60.0, 55.0, 70.0, 52.0, 58.0]))]);
+    let draw = |ts: &[Transform]| {
+        let layer = ts.iter().fold(Layer::new(Mark::Step), |l, t| l.transform(t.clone()));
+        SvgRenderer::default().render(&PlotSpec::new().data("t").x("g").y("v").layer(layer), &data)
+    };
+    let pair = draw(&[Transform::Range]);
+    assert!(!pair.contains(">0</text>"), "a pair's axis is fitted to its values");
+    let lines: Vec<Vec<(f64, f64)>> = pair.lines().filter(|l| l.contains("<polyline"))
+        .map(polyline_points).collect();
+    assert_eq!(lines.len(), 2, "a low boundary and a high one");
+    for line in &lines {
+        let held = treads(line, false);
+        assert_eq!(held.len(), 3, "{line:?}");
+        assert!((line[0].1 - held[0].2).abs() < 0.01 && (line[line.len() - 1].1 - held[2].2).abs() < 0.01,
+            "it starts and ends at its own values: {line:?}");
+    }
+    let total = polyline_points(&draw(&[Transform::Sum, Transform::Cumulative]));
+    let top = total.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let foot = total.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    assert!((total[0].1 - foot).abs() < 0.01, "it rises from the baseline: {total:?}");
+    assert!((total[total.len() - 1].1 - top).abs() < 0.01, "it ends at the total: {total:?}");
 }
 
 /// Turned, an area fills toward `x = 0`, and its axis reaches zero, as an

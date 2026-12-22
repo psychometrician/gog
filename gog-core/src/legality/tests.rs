@@ -17258,7 +17258,12 @@ fn a_played_or_faceted_line_is_offered_the_count_where_it_draws() {
         assert!(said(&on(layer().encode(Channel::Color, "g"))).contains(&count), "{name}, split");
         assert!(said(&on(layer()).facet_col("g")).contains(&count), "{name}, faceted");
         // One slot to a frame: the count draws nothing, and the message says why.
+        // A step outlines the one slot (ruled 2026-12-21), so its count draws there.
         let m = said(&on(layer().encode(Channel::Play, "m")));
+        if mark == Mark::Step {
+            assert!(m.contains(&count), "{name}, one slot to a frame: {m}");
+            continue;
+        }
         assert!(!m.contains("count the rows") && m.contains(&format!(
             "Split by `play(m)`, each `{name}` would then hold one position")), "{name}: {m}");
     }

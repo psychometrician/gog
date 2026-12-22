@@ -467,7 +467,12 @@ fn positions<'a>(df: &'a DataFrame, field: &str, cats: Option<&[String]>) -> Opt
     let strs = df.str_col(field)?;
     Some(Cow::Owned(
         strs.iter()
-            .map(|s| cats.iter().position(|c| c == s).map(|i| i as f64).unwrap_or(0.0))
+            .map(|s| match s.as_str() {
+                // A row put back for a missing category has no place, so it breaks
+                // the stroke there (`runs`).
+                crate::data::NO_CATEGORY => f64::NAN,
+                _ => cats.iter().position(|c| c == s).map(|i| i as f64).unwrap_or(0.0),
+            })
             .collect(),
     ))
 }

@@ -148,7 +148,27 @@ data(iris_flowers) + step * bin + x(petal_length)
 The bins are the same as the histogram's, the empty one included. `bar`, `line`
 and `step` draw the counts of one transform in three ways. This is the [No Exceptions
 law](../design-laws.qmd#law-2-no-exceptions): a transform behaves the same on
-every mark. Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
+every mark.
+
+Draw `bar * bin` and `step * bin` together, and the histogram is a filled shape
+with one outline around it.
+The bars of a histogram have thin lines between them. Here `border_color` draws
+those lines in the color of the fill, and `opacity = 1` makes the fill solid, so
+the lines do not show. The `step` is drawn on top, in black:
+
+```{r}
+data(iris_flowers) + x(petal_length) +
+  bar * bin +
+    style(color = "steelblue", border_color = "steelblue", opacity = 1) +
+  step * bin + style(color = "black")
+```
+
+*"Given the iris flowers: x is petal length, bars derived by bin, colored
+steelblue, with border color steelblue and opacity 1, and also a step outline
+derived by bin, colored black."*
+
+The outline goes down to zero on both sides of the empty bin. Owning chapters:
+[Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
 [Step](../marks/step.qmd), [Counting and density](../counting.qmd).
 
 ## What is its smooth shape? {#what-is-its-smooth-shape}

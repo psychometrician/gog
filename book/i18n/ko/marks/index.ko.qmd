@@ -238,7 +238,7 @@ mean으로 도출한 point."*
 막대(bar)로는 집단끼리 비교하고, profile로는 집단이 바뀜에 따라 값이 어떻게 달라지는지 봅니다. profile은 막대보다 조심해서 써야 합니다. 범주와 범주 사이를 잇는 선이 패널에서 아무것도 재지 않은 곳을 지나가기 때문입니다. 그러니 profile은 평가 등급이나 작은 것부터 큰 것까지 늘어놓은 크기별 집단처럼, 범주에 순서가 있을 때 쓰십시오. 대륙에는 순서가 없으니, 이 조언대로라면 위 그래프는 그리지 말아야 합니다. 그래도 gog는 이 그래프를 그립니다. gog는 범주형 열을 구간으로 나누는 문장처럼 뜻이 없는 문장은 거부하지만, 좋지 않은 선택일 수 있다는 이유만으로 문장을 거부하지는 않습니다. profile이 여러분의 범주에 맞는지는 여러분이 정할 일입니다
 ([법칙 8](../design-laws.qmd#law-8-pronounceable-usable)).
 
-profile을 그릴 수 있는 마크는 `line`만이 아닙니다. [`area`](area.qmd)는 같은 선 아래를 칠하고, [`step`](step.qmd)은 다음 범주가 나올 때까지 값을 평평하게 이어 가며, [`ribbon * range`](ribbon.qmd)는 값이 퍼진 범위를 band로 칠합니다.
+profile을 그릴 수 있는 마크는 `line`만이 아닙니다. [`area`](area.qmd)는 같은 선 아래를 칠하고, [`step`](step.qmd)은 범주마다 자리의 끝에서 끝까지 값을 평평하게 이어, `bar * mean`으로 그리는 막대의 윤곽선을 긋고, [`ribbon * range`](ribbon.qmd)는 값이 퍼진 범위를 band로 칠합니다.
 같은 `line * mean` profile에 `polar()`를 더하면 범주 축이 원으로 휘어 **radar chart**가 됩니다. 이 그래프는
 극좌표(polar) 장의 [radar plot: 범주형 열을 놓은 각도 축](../polar.qmd#the-radar-a-categorical-angle) 부분에서 그려 봅니다.
 

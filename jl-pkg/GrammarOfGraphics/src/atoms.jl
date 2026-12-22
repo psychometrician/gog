@@ -292,7 +292,9 @@ const bar      = mark_atom("bar")
 """
     step
 
-The line drawn with right angles: a value stays the same until it changes.
+The line drawn with right angles: a value stays the same until it changes. Along
+a category it draws the outline of the bars: each value stays level across its
+own category, and the outline starts and ends at 0.
 
 $MARK_HELP
 

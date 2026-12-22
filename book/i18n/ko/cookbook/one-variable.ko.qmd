@@ -100,7 +100,20 @@ data(iris_flowers) + step * bin + x(petal_length)
 
 *"iris flowers에서: bin으로 도출한 step 윤곽선, x는 petal length."*
 
-구간은 빈 구간까지 모두 histogram의 구간과 같습니다. `bar`, `line`, `step`은 같은 변환으로 계산한 개수를 세 가지 모양으로 그립니다. [예외 없음(No Exceptions)](../design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 변환은 어느 마크(mark)에 쓰든 같은 값을 계산하기 때문입니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
+구간은 빈 구간까지 모두 histogram의 구간과 같습니다. `bar`, `line`, `step`은 같은 변환으로 계산한 개수를 세 가지 모양으로 그립니다. [예외 없음(No Exceptions)](../design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 변환은 어느 마크(mark)에 쓰든 같은 값을 계산하기 때문입니다.
+
+`bar * bin`과 `step * bin`을 한 문장에 함께 쓰면, 안을 칠한 histogram 전체를 윤곽선 하나로 둘러쌀 수 있습니다. histogram에는 이웃한 막대 사이에 가는 선이 있습니다. 아래에서는 이 선이 보이지 않도록, `border_color`로 선을 막대와 같은 색으로 바꾸고 `opacity = 1`로 막대 안을 불투명하게 칠했습니다. 그 위에 `step`의 윤곽선을 검은색으로 겹쳐 그렸습니다.
+
+```{r}
+data(iris_flowers) + x(petal_length) +
+  bar * bin +
+    style(color = "steelblue", border_color = "steelblue", opacity = 1) +
+  step * bin + style(color = "black")
+```
+
+*"iris flowers에서: x는 petal length, bin으로 도출한 bar, steelblue 색으로 칠하고 border color는 steelblue, opacity는 1, 그리고 또 bin으로 도출한 step 윤곽선, black 색으로 칠함."*
+
+윤곽선은 빈 구간의 양쪽 끝에서 0까지 내려갑니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
 [계단(step)](../marks/step.qmd), [개수 세기와 밀도](../counting.qmd).
 
 ## 매끄러운 곡선으로 그리면 어떤 모양일까요? {#what-is-its-smooth-shape}

@@ -160,7 +160,7 @@ description cannot.
 | `line` | Rows connected in *x order*: one value per x, read left to right |
 | `bar` | Rectangle from baseline to value, vertical or horizontal |
 | `area` | Filled region between a line and the baseline |
-| `step` | A line that holds each value until it changes (cumulative curves, histogram outlines) |
+| `step` | A line that holds each value until it changes (cumulative curves, outlines of bars and histograms) |
 | `interval` | A whisker spanning low→high, vertical or horizontal: error bars, ranges; needs a pair transform (one that gives a low and a high), such as `range` |
 | `box` | Distribution per group: box, median, whiskers to 1.5 times the interquartile range, outliers as dots; carries its own summary |
 | `ribbon` | A filled band from a low boundary to a high one across x: confidence / spread bands; needs a pair transform such as `range`, or one of two others: `density` across a category's slot (the violin) or `flow` (the bands of a flow diagram) |

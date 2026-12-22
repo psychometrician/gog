@@ -4761,6 +4761,8 @@ pub fn category_ranks(
         let rank = match agg {
             Some(a) => a.reduce(vals),
             None if tally => vals.len() as f64,
+            // No finite value is no rank, not a rank of 0.
+            None if !vals.iter().any(|v| v.is_finite()) => f64::NAN,
             None => vals.iter().filter(|v| v.is_finite()).sum(),
         };
         (key.to_string(), rank)

@@ -263,7 +263,11 @@ pub fn decode(request: RenderRequest) -> (HashMap<String, DataFrame>, Vec<String
         }
         for (col, vals) in df_json.strings {
             if let Some(a) = all.take() {
-                let every: Vec<String> = vals.iter().map(|v| v.clone().unwrap_or_default()).collect();
+                // A missing category is not one with an empty name (`data::NO_CATEGORY`).
+                let none = if mapped.contains(col.as_str()) { crate::data::NO_CATEGORY } else { "" };
+                let every: Vec<String> = vals.iter()
+                    .map(|v| v.clone().unwrap_or_else(|| none.to_string()))
+                    .collect();
                 all = Some(match df_json.levels.get(&col) {
                     Some(levels) => a.with_levels(col.clone(), every, levels.clone()),
                     None => a.with_str(col.clone(), every),
@@ -470,6 +474,86 @@ mod tests {
         let g = r#"["p", "p", null, "q", "q"]"#;
         assert_eq!(count(&draw("line", "[1.0, 2.0, 3.0, 1.0, 2.0]", full, Some(g)), "<polyline"), 2,
             "two series, each one stroke");
+    }
+
+    /// The `>name<` labels of a drawn plot, in the order the SVG writes them.
+    fn names(spec: &str, g: &str, v: &str, names: &[&str]) -> (String, Vec<String>) {
+        let request = req(&format!(r#"{{"spec": {spec}, "data": {{"t": {{
+            "floats": {{"v": {v}, "n": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]}}, "strings": {{"g": {g}}}}}}}}}"#));
+        let spec = request.spec.plots()[0].clone();
+        let (data, _) = decode(request);
+        let svg = crate::render::svg::SvgRenderer::default().render(&spec, &data);
+        let mut at: Vec<(usize, String)> = names.iter()
+            .flat_map(|n| svg.match_indices(&format!(">{n}</text>")).map(|(i, _)| (i, n.to_string())).collect::<Vec<_>>())
+            .collect();
+        at.sort();
+        (svg, at.into_iter().map(|(_, n)| n).collect())
+    }
+
+    /// **A missing value moves no category.** `b`'s first row has no `v`, and the
+    /// order was read after that row was dropped, so `b` went behind `c` on the
+    /// axis, in the legend, across the glyphs and across the panels.
+    #[test]
+    fn a_missing_value_moves_no_category() {
+        let g = r#"["a", "b", "c", "a", "b", "c"]"#;
+        let v = "[3.0, null, 4.0, 2.0, 5.0, 1.0]";
+        let on_x = |mark: &str, ts: &str| format!(r#"{{"data":"t","layers":[{{"mark":"{mark}","encodings":{{
+            "x":{{"field":"g"}},"y":{{"field":"v"}}}},"transforms":[{ts}]}}]}}"#);
+        for (mark, ts) in [("point", ""), ("line", ""), ("step", ""), ("area", ""), ("path", ""),
+                           ("bar", r#""mean""#), ("line", r#""mean""#)] {
+            assert_eq!(names(&on_x(mark, ts), g, v, &["a", "b", "c"]).1, ["a", "b", "c"], "{mark} {ts}");
+        }
+        for channel in ["color", "shape"] {
+            let spec = format!(r#"{{"data":"t","layers":[{{"mark":"point","encodings":{{
+                "x":{{"field":"n"}},"y":{{"field":"v"}},"{channel}":{{"field":"g"}}}},"transforms":[]}}]}}"#);
+            assert_eq!(names(&spec, g, v, &["a", "b", "c"]).1, ["a", "b", "c"], "{channel}'s legend");
+        }
+        let split = r#"{"data":"t","facet":{"col":"g"},"layers":[{"mark":"point","encodings":{
+            "x":{"field":"n"},"y":{"field":"v"}},"transforms":[]}]}"#;
+        assert_eq!(names(split, g, v, &["a", "b", "c"]).1, ["a", "b", "c"], "the panels");
+    }
+
+    /// A category whose every row is missing its measure keeps its slot under a
+    /// joined mark, and the stroke stops there: four segments' worth of rows, cut
+    /// in two. It stood at the end of the axis, and the stroke crossed its place.
+    #[test]
+    fn a_category_with_no_measure_breaks_the_stroke_in_its_own_place() {
+        let g = r#"["a", "b", "c", "d", "e", "e"]"#;
+        let v = "[3.0, 5.0, null, 4.0, 2.0, null]";
+        for (mark, tag) in [("line", "<polyline"), ("area", "<polygon"), ("step", "<polyline"), ("path", "<polyline")] {
+            let spec = format!(r#"{{"data":"t","layers":[{{"mark":"{mark}","encodings":{{
+                "x":{{"field":"g"}},"y":{{"field":"v"}}}},"transforms":[]}}]}}"#);
+            let (svg, order) = names(&spec, g, v, &["a", "b", "c", "d", "e"]);
+            assert_eq!(order, ["a", "b", "c", "d", "e"], "{mark}");
+            assert_eq!(svg.matches(tag).count(), 2, "{mark}: cut in two at `c`:\n{svg}");
+        }
+        // `order()` ranks it by a column it does have, and leaves it last, whichever
+        // way it sorts, under a column it does not.
+        let by = |field: &str, desc: bool| names(&format!(r#"{{"data":"t",
+            "order":{{"field":"{field}","descending":{desc}}},"layers":[{{"mark":"line","encodings":{{
+            "x":{{"field":"g"}},"y":{{"field":"v"}}}},"transforms":[]}}]}}"#), g, v, &["a", "b", "c", "d", "e"]).1;
+        assert_eq!(by("n", false), ["a", "b", "c", "d", "e"]);
+        assert_eq!(by("n", true), ["e", "d", "c", "b", "a"]);
+        assert_eq!(by("v", false), ["e", "a", "d", "b", "c"]);
+        assert_eq!(by("v", true), ["b", "d", "a", "e", "c"]);
+    }
+
+    /// A `path` breaks at a missing **category** as it does at a missing number. The
+    /// row came back with an empty name, which took a slot of its own at the end of
+    /// the axis, and the route went out to it and back. An empty name in the table
+    /// is a category and keeps its slot.
+    #[test]
+    fn a_path_breaks_at_a_missing_category_and_gives_it_no_slot() {
+        let spec = r#"{"data":"t","layers":[{"mark":"path","encodings":{
+            "x":{"field":"g"},"y":{"field":"v"}},"transforms":[]}]}"#;
+        let v = "[3.0, 5.0, 4.0, 2.0, 6.0, 1.0]";
+        let named = ["a", "b", "", "c", "d", "e"];
+        let (svg, order) = names(spec, r#"["a", "b", null, "c", "d", "e"]"#, v, &named);
+        assert_eq!(svg.matches("<polyline").count(), 2, "{svg}");
+        assert_eq!(order, ["a", "b", "c", "d", "e"], "no slot without a name");
+        let (svg, order) = names(spec, r#"["a", "b", "", "c", "d", "e"]"#, v, &named);
+        assert_eq!(svg.matches("<polyline").count(), 1, "{svg}");
+        assert_eq!(order, named, "an empty name in the table is a category");
     }
 
     /// The policy's second half, and the reason it is not simply "drop any NA":

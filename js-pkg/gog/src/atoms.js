@@ -383,6 +383,9 @@ export const bar = bareAtom("mark", { mark: "bar" });
  * A mark: a line that stays level until the value changes, then goes straight
  * up or down.
  *
+ * Along a category it draws the outline of the bars: each value stays level
+ * across its own category, and the outline starts and ends at 0.
+ *
  * A mark is the shape a layer draws, and each layer draws one. A mark holds no
  * data of its own: channels such as `x()` and `y()` say which column goes to
  * which part of the picture, and the engine draws the mark from those columns.

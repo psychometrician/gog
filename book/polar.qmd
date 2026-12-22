@@ -768,10 +768,10 @@ polar."*
 The band lies farthest out toward the west, where both the lowest and the
 highest speeds are larger than in any other direction.
 
-A staircase holds each value from its own category around to the next rather
-than sloping between them, so in a circle it is a series of arcs joined by
-straight jumps. And because the categories fill the whole turn, the last arc
-carries all the way around to the spoke the first one started from. Here
+A step holds each value across its own category rather than sloping to the next
+one, so in a circle it is a series of arcs joined by straight jumps. The
+categories fill the whole turn, so the last arc ends where the first one starts,
+and the outline closes. Here
 `style()` draws the outline in red and 3 pixels wide, and the same means are
 drawn as bars beside it:
 
@@ -793,13 +793,11 @@ A held value keeps its radius across its whole span, so it is an arc. A straight
 line between the same two points cuts inside the circle, at radii no reading
 has.
 
-The two plots show the same means but put them in different places. A bar is
-centered on its own compass point, so the longest bar points at W. A step
-starts at its compass point and holds the value until the next one, so W's
-mean, 21.3, is the arc from the W spoke to the NW spoke. At NW the outline
-drops to NW's mean, 12.5. The two radii also start from different values.
-Every bar starts from zero at the center, while the step's radius starts near
-8, so the same mean is at a different distance from the center.
+The two plots show the same means in the same places. Each arc is centered on
+its own compass point, and it is as far from the center as the end of that
+direction's bar. The highest mean, 21.3, is W's, so the longest bar points at W
+and the farthest arc is there too. The bars leave a gap between them and the arcs
+do not, so each arc is a little wider than its bar.
 
 A `zone` shades a region, and in this space a region is a wedge. Put a category
 on each axis and a tile plot bends into a disc, with one cell for every pair.

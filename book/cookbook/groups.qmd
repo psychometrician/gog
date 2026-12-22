@@ -286,35 +286,48 @@ at the top. In a population pyramid the youngest band is at the bottom.
 `desc = TRUE` reverses the order and puts it there. Write the same `order()` in
 both plots, so that each age band is at the same height on both sides.
 
-Draw a pyramid with `bar`, not with `step`. The section [What if the overlap gets
-worse?](#what-if-the-overlap-gets-worse) draws the outline of a histogram with
-`step * bin`, and that outline is correct, because the step follows the edges of
-the bins. The age bands are categories, and on a
-categorical axis a step holds each value from the center of its slot to the
-center of the next ([A category on the
-domain](../marks/step.qmd#a-category-on-the-domain)). Its outline does not match
-the bars. The left plot below draws Seoul's bars with a step over them. The
-right plot draws a correct outline: the same bars, with a border and no fill:
+To draw one line around all the bars of a city, add `step` after `bar` in each
+plot, with a color of its own. Along categories, `step` draws the outline of the
+bars, with no line dividing one bar from the next ([A category on the
+domain](../marks/step.qmd#a-category-on-the-domain)):
 
 ```{r}
-(data(census_seoul) + y(age) + x(population) +
-   bar + style(color = "darkorange") + step + style(color = "black") +
-   order(age, desc = TRUE) + title("Not correct: step")) |
-  (data(census_seoul) + bar + y(age) + x(population) +
-     style(color = "transparent", border_color = "black") +
-     order(age, desc = TRUE) + title("Correct: bar with a border"))
+(data(census_busan) + y(age) +
+   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   bar + style(color = "steelblue") + step + style(color = "black") +
+   order(age, desc = TRUE) + title("Busan")) |
+  (data(census_seoul) + y(age) + x(population, limits = c(0, 50000)) +
+     bar + style(color = "darkorange") + step + style(color = "black") +
+     order(age, desc = TRUE) + title("Seoul"))
 ```
 
-*"Given census Seoul: y is age, x is population, bars colored darkorange and also
-a step outline colored black, ordered by age, last to first; beside bars, y is
-age, x is population, colored transparent, with border color black, ordered by
-age, last to first."*
+*"Given census Busan: y is age, x is population, reversed, from 0 to 50000, bars
+colored steelblue and also a step outline colored black, ordered by age, last to
+first; beside bars from census Seoul colored darkorange and also a step outline
+colored black, y is age, x is population, from 0 to 50000, ordered by age, last to
+first."*
 
-On the left, the step carries the 45,800 people of band 25 down to the center of
-band 20, which has 32,000. Every value is drawn half a band too low. gog draws
-this plot and prints no message.
+Leave out `bar`, and only the outlines are drawn. With no fill, the grid lines
+show inside the pyramid, so a population is easier to read off the axis:
 
-The same pyramid can also be one plot, drawn from one table. `facet()` splits
+```{r}
+(data(census_busan) + step + y(age) +
+   x(population, reverse = TRUE, limits = c(0, 50000)) +
+   order(age, desc = TRUE) + style(color = "steelblue", size = 2) +
+   title("Busan")) |
+  (data(census_seoul) + step + y(age) + x(population, limits = c(0, 50000)) +
+     order(age, desc = TRUE) + style(color = "darkorange", size = 2) +
+     title("Seoul"))
+```
+
+*"Given census Busan: a step outline, y is age, x is population, reversed, from 0
+to 50000, ordered by age, last to first, colored steelblue, with size 2; beside a
+step outline from census Seoul, y is age, x is population, from 0 to 50000,
+ordered by age, last to first, colored darkorange, with size 2."*
+
+In both cities the outline reaches farthest at age 25.
+
+The pyramid of bars can also be one plot, drawn from one table. `facet()` splits
 one plot into panels, and gog refuses it on two joined plots. So use the form
 below when you want a pyramid in each panel. Busan's populations are made
 negative, so that its bars run to the left of zero. gog has no atom that makes a

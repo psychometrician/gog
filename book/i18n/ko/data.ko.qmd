@@ -472,6 +472,22 @@ data(monthly) + line + point + x(month) + y(visits) +
 
 선은 5월에서 멈추었다가 7월에서 다시 시작하고, 메시지에는 여전히 한 행을 뺐다고 나옵니다. 색을 정하는 열처럼 매핑한 다른 열에 값이 없는 행은 끊을 선이 없으므로, 그 행만 빠집니다.
 
+결측값이 있어도 범주의 자리는 바뀌지 않습니다. 순서를 정해 두지 않은 범주는 데이터에 처음 나온 순서대로 놓이며, 빠진 행도 이 순서를 정할 때는 함께 봅니다. `week`에는 수요일 값이 없습니다.
+
+```{r}
+#| message: true
+week <- data.frame(
+  day    = c("Mon", "Tue", "Wed", "Thu", "Fri"),
+  visits = c(42, 45, NA, 58, 63)
+)
+data(week) + line + point + x(day) + y(visits) +
+  title("Wednesday was not recorded")
+```
+
+*"week에서: line 그리고 또 point, x는 day, y는 visits."*
+
+수요일은 화요일과 목요일 사이에 그대로 있고, 선은 거기서 끊깁니다. `bar`와 `point`는 행을 이어 그리지 않으므로 끊을 선이 없습니다. 같은 데이터를 막대나 점으로만 그리면 나흘만 나오고, 수요일은 축에 나오지 않습니다. `line * mean`은 평균을 이어 그리는데, 수요일에는 평균이 없으므로 선이 화요일에서 목요일로 바로 이어집니다.
+
 무한대 값(infinite value)은 결측값이 아닙니다. 0의 로그를 계산할 때 컴퓨터가 돌려주는 값이 그 예입니다. 그래서 gog는 그 행을 빼지 않습니다. 그렇다고 무한대 값을 축에 놓을 수 있는 척도도 없으므로, 그래프가 매핑하는 열에 무한대 값이 있으면 gog는 그래프를 그리지 않고 문장을 거부합니다. 그런 행을 빼고 싶다면 그 자리에 결측값을 넣으십시오. 결측값은 R에서는 `NA`, Python에서는 `None`, Julia에서는 `missing`, JavaScript에서는 `null`로 씁니다. 이 거부 메시지는 R 장의 [gog가 거부하는 두 가지 값](bindings/r.qmd#two-kinds-of-value-gog-refuses) 부분에 나옵니다.
 
 ## 특수 문자와 다른 문자 체계 {#special-characters-and-other-writing-systems}

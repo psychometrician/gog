@@ -421,8 +421,8 @@ pub(super) fn check_play(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
 
 /// The column a layer reads a **domain** along, and its axis: `x` for the four
 /// marks that are a function read along a domain, or `y` when a category there has
-/// turned them (`path_turned`). `None` for every other mark, and for a violin, which
-/// reads along its slot. `check_domain_split` refuses that column cutting the plot,
+/// turned them (`path_turned`). `None` for every other mark, for a violin, which
+/// reads along its slot, and for a `step` that outlines categories. `check_domain_split` refuses that column cutting the plot,
 /// and `check_facet` leaves the column's type to that refusal.
 pub(super) fn domain_column<'a>(
     spec: &'a PlotSpec, layer: &'a Layer, data: &HashMap<String, DataFrame>,
@@ -433,7 +433,8 @@ pub(super) fn domain_column<'a>(
     let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
     // A violin reads along its slot, not along the plot's domain. Asked with the
     // table: without it `slot_density` cannot see a violin and answered `None`.
-    if slot_density(spec, layer, df).is_some() {
+    // Nor does a `step` along categories, which outlines each slot by itself.
+    if slot_density(spec, layer, df).is_some() || outlined_slots(spec, layer, df).is_some() {
         return None;
     }
     let ch = if df.is_some_and(|df| path_turned(spec, layer, df)) { Channel::Y } else { Channel::X };
@@ -467,7 +468,8 @@ pub(super) fn domain_column<'a>(
 /// A `path` is deliberately not here: it connects rows in the *table's* order and
 /// never promised a domain, so a path whose points share an `x` is degenerate but
 /// honest. Nor is a violin, whose reading runs along its slot rather than along
-/// `x`.
+/// `x`, nor a `step` along categories, which outlines its slot in each subset as a
+/// `bar` fills it (`outlined_slots`, 2026-12-21).
 pub(super) fn check_domain_split(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer, data: &HashMap<String, DataFrame>,
 ) {

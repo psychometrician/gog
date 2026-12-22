@@ -17,13 +17,15 @@ impl SvgRenderer {
     /// `write_line`'s staircase twin: one stroke per group, but the path holds
     /// each value until it changes instead of slanting between points.
     ///
-    /// Two shapes, chosen the way `write_bars` chooses contiguous-vs-gapped — by
-    /// whether a `bin` ran:
+    /// Three shapes, chosen by what the domain holds:
     /// - **`step * bin`** (a histogram) traces the silhouette: flat across each
     ///   bin at its count, vertical between bins, dropping to the baseline at both
     ///   ends so it sits on the axis. Bin edges come from the center spacing. A
     ///   running total (`* cumulative`) drops only at its lowest end: its last
     ///   tread is the total, which does not fall back to zero.
+    /// - **a category on the domain** outlines the categories' slots, the same way:
+    ///   each value flat across its own slot, and down to the baseline where the
+    ///   slots end (ruled 2026-12-21).
     /// - **plain `step`** (a CDF, a survival curve, a rate) holds `y` from one x
     ///   to the next, then jumps — no baseline; the value steps where it changes.
     #[allow(clippy::too_many_arguments)]
@@ -32,7 +34,7 @@ impl SvgRenderer {
         l: &Layout, xs: (f64, f64), ys: (f64, f64),
         x_field: &str, y_field: &str,
         // The domain's categories — `line`'s row, so `step`'s too (Law 2). A
-        // categorical staircase holds each category's value across its slot.
+        // categorical staircase holds each category's value across its own slot.
         cat_x: Option<&[String]>,
         // **Turned**, as `line`: the category is on `y`, and the staircase is read
         // down the page. The corners below are (domain, measure); only the flat
@@ -61,8 +63,8 @@ impl SvgRenderer {
         if n == 0 { return; }
 
         // The silhouette shape needs bin edges, and `bin` is refused on a
-        // categorical axis (`check_distribution_axis`), so a categorical step is
-        // always the hold-until-change path below.
+        // categorical axis (`check_distribution_axis`), so the two outlines never
+        // meet: a categorical step is always `outline_slots`, below.
         let is_hist = layer.transforms.iter().any(|t| matches!(t, Transform::Bin));
         // **A running total keeps its total at the right** (ruled 2026-12-12). The
         // ogive, `step * bin * cumulative`, rises from the baseline at its first
@@ -173,31 +175,84 @@ impl SvgRenderer {
                     pts.push((x_vals[i], y_vals[i]));
                     rows.push(i);
                 }
-                // The staircase's closing tread, and the one place a step needed a
-                // rule `line` and `area` already had. On a wrapped angular domain
-                // the categories exhaust the turn, so the **last** category's slot
-                // runs from its own angle round to the first one's — and flat that
-                // slot does not exist, which is why the last value gets no tread
-                // there. Carrying it to `first + one period` rather than back to
-                // `first` matters: the same point, but reached forwards through the
-                // wrap instead of the long way round against the sweep.
-                //
-                // Then the closing jump, from the last value to the first, at the
-                // first spoke. The last category is adjacent to the first on a
-                // wrapped angle, so the value changes there as it does at every
-                // other category, and `line`, `area` and `ribbon` all close on it
-                // (spec §15). A staircase that stopped at the last value's radius
-                // left the one change a reader could not see.
-                if polar.is_some_and(|p| p.wraps()) && idxs.len() >= 2 {
-                    let last = *idxs.last().unwrap();
-                    let seam = x_vals[idxs[0]] + (xs.1 - xs.0);
-                    pts.push((seam, y_vals[last]));
-                    rows.push(last);
-                    pts.push((seam, y_vals[idxs[0]]));
-                    rows.push(idxs[0]);
-                }
             }
             Some((pts, rows))
+        };
+
+        // **Over categories a staircase outlines their slots** (ruled 2026-12-21), as
+        // `step * bin` outlines its bins: each value is held across its own slot,
+        // edge to edge, and the outline drops to the baseline where the slots end.
+        // Held from one slot's center to the next, every value stood half a slot off
+        // the bar of the same sentence, and the last category had no tread at all.
+        //
+        // A slot with no row ends the outline and the next one starts another, as it
+        // leaves a gap between bars. A `bounds` or `range` pair floats between its two
+        // values, so its boundaries touch no baseline.
+        let slots = d_cats.is_some() && df.float_col(d_field).is_none();
+        let outline_slots = |b: Vec<usize>, pair: bool| -> Vec<(Vec<(f64, f64)>, Vec<usize>)> {
+            let mut idxs: Vec<usize> = b.into_iter()
+                .filter(|&i| x_vals[i].is_finite() && y_vals[i].is_finite()).collect();
+            idxs.sort_by(along);
+            // One entry per slot: its place, and its rows in the table's order.
+            let mut filled: Vec<(f64, Vec<usize>)> = Vec::new();
+            for i in idxs {
+                match filled.last_mut() {
+                    Some((at, held)) if *at == x_vals[i] => held.push(i),
+                    _ => filled.push((x_vals[i], vec![i])),
+                }
+            }
+            // Slots side by side share one outline.
+            let mut runs: Vec<Vec<(f64, Vec<usize>)>> = Vec::new();
+            for slot in filled {
+                match runs.last_mut() {
+                    Some(run) if run.last().is_some_and(|(at, _)| (at - slot.0).abs() < 1.5) =>
+                        run.push(slot),
+                    _ => runs.push(vec![slot]),
+                }
+            }
+            // Round a circle the last slot is beside the first (spec §15). An outline
+            // that fills every slot closes on itself and needs no baseline, and one
+            // that reaches both ends of the turn runs on through the seam, its first
+            // slots carried a turn further so that the arc is drawn forwards.
+            let ends = d_cats.map_or(0.0, |c| c.len() as f64) - 1.0;
+            let round = polar.is_some_and(|p| p.wraps())
+                && runs.first().is_some_and(|r| r[0].0 == 0.0)
+                && runs.last().and_then(|r| r.last()).is_some_and(|(at, _)| *at == ends);
+            let closed = round && runs.len() == 1;
+            if round && !closed {
+                let head = runs.remove(0);
+                if let Some(tail) = runs.last_mut() {
+                    tail.extend(head.into_iter().map(|(at, held)| (at + (xs.1 - xs.0), held)));
+                }
+            }
+            // Half a slot in the direction the staircase is read.
+            let half = if turned { -0.5 } else { 0.5 };
+            let last_run = runs.len().saturating_sub(1);
+            runs.iter().enumerate().map(|(r, run)| {
+                let (mut pts, mut rows) = (Vec::new(), Vec::new());
+                let mut put = |at: f64, v: f64, i: usize| { pts.push((at, v)); rows.push(i); };
+                let stands = !closed && !pair;
+                let (start, first) = (run[0].0 - half, run[0].1[0]);
+                if stands { put(start, base_v, first); }
+                let (mut end, mut last) = (start, first);
+                for (at, held) in run {
+                    // Rows that share a slot are all passed through at its near edge,
+                    // in the table's order, and the last of them is the one held.
+                    for &i in held {
+                        put(at - half, y_vals[i], i);
+                        last = i;
+                    }
+                    end = at + half;
+                    put(end, y_vals[last], last);
+                }
+                if closed {
+                    // The jump from the last category's value back to the first's.
+                    put(end, y_vals[first], first);
+                } else if stands && !(holds_total && r == last_run) {
+                    put(end, base_v, last);
+                }
+                (pts, rows)
+            }).collect()
         };
 
         // Miter joins and butt caps keep the corners square — a staircase, not
@@ -413,6 +468,12 @@ impl SvgRenderer {
                     .and_then(|pm| ordered.first().map(|&r| pattern_dasharray(Some(pm.dash(pm.cat_at(r))))))
                     .unwrap_or(dash_attr);
                 for b in boundaries(ordered) {
+                    if slots {
+                        for (pts, rows) in outline_slots(b, is_pair) {
+                            write_stair(svg, &pts, &rows, stroke, dash);
+                        }
+                        continue;
+                    }
                     for mut r in held(b) {
                         if let Some((pts, rows)) = path_for(&mut r) {
                             write_stair(svg, &pts, &rows, stroke, dash);
@@ -423,6 +484,12 @@ impl SvgRenderer {
         } else {
             let stroke = set_color.as_deref().unwrap_or(PALETTE_GOG[0]);
             for b in boundaries((0..n).collect()) {
+                if slots {
+                    for (pts, rows) in outline_slots(b, is_pair) {
+                        write_stair(svg, &pts, &rows, stroke, dash_attr);
+                    }
+                    continue;
+                }
                 for mut r in held(b) {
                     if let Some((pts, rows)) = path_for(&mut r) {
                         write_stair(svg, &pts, &rows, stroke, dash_attr);

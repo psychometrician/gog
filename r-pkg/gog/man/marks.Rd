@@ -83,7 +83,9 @@ category is. On a \code{\link[=globe]{globe()}}, and in \code{\link[=space]{spac
 numbers that no transform cuts into cells, it is a spike: a line from the
 floor to the value, as wide as \code{size} sets.}
 \item{\code{step}}{A line of horizontal and vertical pieces: each value stays
-level until the next row, then the line goes straight up or down.}
+level until the next row, then the line goes straight up or down. Along a
+category it draws the outline of the bars: each value stays level across
+its own category, and the outline starts and ends at 0.}
 \item{\code{interval}}{A segment from a low value to a high one. Needs a pair, so
 it is usually written with \code{range} or \code{confidence}.}
 \item{\code{ribbon}}{A band between two values across a span.}

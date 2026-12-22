@@ -2293,8 +2293,12 @@ impl SvgRenderer {
         // bar's foot does — the "third such mark" the comment above predicted.
         // Only when binned: a plain `step` (a CDF, a survival curve) measures
         // from nothing and keeps the fit-the-data axis.
+        // **And over categories** (ruled 2026-12-21), where it outlines their slots.
+        // A pair's two boundaries float between a low and a high, as a band does.
         let has_step_hist = spec.layers.iter().any(|l|
-            l.mark == Mark::Step && l.transforms.iter().any(|t| *t == Transform::Bin));
+            l.mark == Mark::Step && (l.transforms.contains(&Transform::Bin)
+                || (!crate::legality::reads_pairs(l)
+                    && crate::legality::outlined_slots(spec, l, layer_frame(l)).is_some())));
         // On its side (`step * bin + y(life)`) the silhouette sits on `x`'s zero,
         // as a turned area does, so the stretch follows the plot's direction.
         let (step_hist_x, step_hist_y) = (has_step_hist && horizontal, has_step_hist && !horizontal);
@@ -2564,7 +2568,14 @@ impl SvgRenderer {
         // the first and last slot, so the page's range is handed over as that
         // reach, never narrower than this plot's own.
         let slot_reach_on = |channel: Channel, page: Option<(f64, f64)>, cats: Option<&[String]>| {
-            let own = crate::legality::slot_reach(spec, data, channel);
+            let mut own = crate::legality::slot_reach(spec, data, channel.clone());
+            // The outline of the outer slots stands inside the frame, as the outer
+            // risers of a `step * bin` do. Round a circle there is no outer slot.
+            if !is_polar && spec.layers.iter().any(|l|
+                crate::legality::outlined_slots(spec, l, layer_frame(l)).as_ref() == Some(&channel)) {
+                let breath = 0.5 + cats.map_or(0.0, |c| c.len() as f64) * AXIS_EXPAND;
+                own = (own.0.max(breath), own.1.max(breath));
+            }
             match (page, cats) {
                 (Some((lo, hi)), Some(cats)) if !cats.is_empty() =>
                     (own.0.max(-lo), own.1.max(hi - (cats.len() as f64 - 1.0))),
@@ -5777,7 +5788,7 @@ fn alias_column(df: DataFrame, from: &str, to: &str) -> DataFrame {
     if let Some(values) = df.str_col(from).cloned() {
         return match df.levels(from).map(<[String]>::to_vec) {
             Some(levels) => df.with_levels(to, values, levels),
-            None => df.with_str(to, values),
+            None => df.with_str(to, values).with_order_of(from, to),
         };
     }
     // No such column. `legality::check` has already refused this with direction;

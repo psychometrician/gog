@@ -3794,6 +3794,45 @@ end
     @refuses render_svg(data(slots) + box * count + x(:k) + y(:v)) "`box + x(<category>) + y(<measure>)`"
 end
 
+# A step along categories outlines the bars of the same sentence (ruled
+# 2026-12-21): each value is held across its own category, and the outline stands on
+# 0 at both ends. It ran from the middle of one category to the middle of the next,
+# half a category off the bars. A category with no row leaves a gap, and a category
+# alone in its series is outlined, where a `line` has nothing to join. The same block
+# runs in all four bindings.
+@testset "a step along categories outlines the bars" begin
+    held = (g = ["a", "b", "c"], v = [3.0, 5.0, 4.0])
+    gap = (g = ["a", "b", "c", "a", "c"], v = [3.0, 5.0, 4.0, 2.0, 1.0],
+           s = ["one", "one", "one", "two", "two"])
+    outlines(p) = [[parse.(Float64, split(q, ",")) for q in split(m.captures[1])]
+                   for m in eachmatch(r"<polyline points=\"([^\"]*)\"", render_svg(p))]
+    one = outlines(data(held) + step + x(:g) + y(:v))
+    @test length(one) == 1 && length(one[1]) == 8
+    foot = maximum(last, one[1])
+    @test one[1][1][2] == foot && one[1][end][2] == foot
+    @test length(outlines(data(gap) + step + x(:g) + y(:v) + color(:s))) == 3
+    @test length(outlines(data(held) + step + x(:g) + y(:v) + color(:g))) == 3
+    @refuses render_svg(data(held) + line + x(:g) + y(:v) + color(:g)) "Use `point`"
+end
+
+# A missing value moves no category (ruled 2026-12-21). `b`'s first row has no `v`, and
+# the categories were listed after that row was dropped, so `b` stood behind `c`. A
+# category with no measured row at all keeps its place under a `line`, which breaks
+# there, and a `path` breaks at a missing category. The same block runs in all four
+# bindings.
+@testset "a missing value moves no category" begin
+    in_order(svg, names) = issorted([first(something(findfirst(">$n</text>", svg), 0:0)) for n in names]) &&
+                           all(n -> occursin(">$n</text>", svg), names)
+    t = (g = ["a", "b", "c", "a", "b", "c"], v = [3.0, missing, 4.0, 2.0, 5.0, 1.0])
+    @test in_order(render_svg(data(t) + point + x(:g) + y(:v)), ["a", "b", "c"])
+    week = (g = ["a", "b", "c", "d", "e"], v = [3.0, 5.0, missing, 4.0, 2.0])
+    svg = render_svg(data(week) + line + x(:g) + y(:v))
+    @test in_order(svg, week.g)
+    @test Base.count("<polyline", svg) == 2
+    lost = (g = ["a", "b", missing, "d", "e"], v = [3.0, 5.0, 1.0, 4.0, 2.0])
+    @test Base.count("<polyline", render_svg(data(lost) + path + x(:g) + y(:v))) == 2
+end
+
 # Stages are placed by their column's name, so a second `class` fell on the first,
 # with no message. The same block runs in all four bindings.
 @testset "a flow stage named twice is refused" begin

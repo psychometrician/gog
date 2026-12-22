@@ -7007,6 +7007,62 @@ local({
   cat("PASS: an offered sentence draws under the reader's own split\n")
 })
 
+# A step along categories outlines the bars of the same sentence (ruled
+# 2026-12-21): each value is held across its own category, and the outline stands on
+# 0 at both ends. It ran from the middle of one category to the middle of the next,
+# half a category off the bars. A category with no row leaves a gap, and a category
+# alone in its series is outlined, where a `line` has nothing to join. The same block
+# runs in all four bindings.
+local({
+  t <- data.frame(g = c("a", "b", "c", "a", "c"), v = c(3, 5, 4, 2, 1),
+                  s = c("one", "one", "one", "two", "two"))
+  outlines <- function(p) {
+    s <- render_svg(p)
+    pts <- regmatches(s, gregexpr("<polyline points=\"[^\"]*", s))[[1]]
+    lapply(strsplit(sub("<polyline points=\"", "", pts), " "), function(q)
+      t(vapply(strsplit(q, ","), as.numeric, numeric(2))))
+  }
+  one <- outlines(data(t[1:3, ]) + step + x(g) + y(v))
+  if (length(one) != 1 || nrow(one[[1]]) != 8)
+    stop("FAIL: a step over three categories should hold each value and stand on the baseline")
+  foot <- max(one[[1]][, 2])
+  if (one[[1]][1, 2] != foot || one[[1]][8, 2] != foot)
+    stop("FAIL: a step over categories should start and end on the baseline")
+  if (length(outlines(data(t) + step + x(g) + y(v) + color(s))) != 3)
+    stop("FAIL: a series with no row for `b` should be drawn as two outlines")
+  if (length(outlines(data(t[1:3, ]) + step + x(g) + y(v) + color(g))) != 3)
+    stop("FAIL: a step should outline a category alone in its series")
+  refuses("a line whose every series has one category",
+          render_svg(data(t[1:3, ]) + line + x(g) + y(v) + color(g)), "Use `point`")
+  cat("PASS: a step along categories outlines the bars\n")
+})
+
+# A missing value moves no category (ruled 2026-12-21). `b`'s first row has no `v`, and
+# the categories were listed after that row was dropped, so `b` stood behind `c`. A
+# category with no measured row at all keeps its place under a `line`, which breaks
+# there, and a `path` breaks at a missing category. The same block runs in all four
+# bindings.
+local({
+  drawn <- function(p) suppressMessages(paste(render_svg(p), collapse = "\n"))
+  axis_order <- function(svg, names) {
+    at <- vapply(names, function(n) regexpr(paste0(">", n, "</text>"), svg, fixed = TRUE)[1], 1)
+    if (any(at < 0)) stop("FAIL: a category is missing from the axis")
+    names(sort(at))
+  }
+  strokes <- function(svg) length(gregexpr("<polyline", svg, fixed = TRUE)[[1]])
+  t <- data.frame(g = rep(c("a", "b", "c"), 2), v = c(3, NA, 4, 2, 5, 1))
+  if (!identical(axis_order(drawn(data(t) + point + x(g) + y(v)), c("a", "b", "c")), c("a", "b", "c")))
+    stop("FAIL: a missing value should not move a category")
+  week <- data.frame(g = c("a", "b", "c", "d", "e"), v = c(3, 5, NA, 4, 2))
+  svg <- drawn(data(week) + line + x(g) + y(v))
+  if (!identical(axis_order(svg, week$g), week$g) || strokes(svg) != 2)
+    stop("FAIL: a line should break at a category with no value, in its own place")
+  lost <- data.frame(g = c("a", "b", NA, "d", "e"), v = c(3, 5, 1, 4, 2))
+  if (strokes(drawn(data(lost) + path + x(g) + y(v))) != 2)
+    stop("FAIL: a path should break at a missing category")
+  cat("PASS: a missing value moves no category\n")
+})
+
 # A stage named twice in `flow()` fell on the first, since stages are placed by
 # their column's name: every slot drew at the first stage, with no message. The
 # same block runs in all four bindings.

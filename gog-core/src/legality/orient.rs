@@ -263,6 +263,22 @@ pub fn path_turned(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
     path_layer_orient(layer, df, field(Channel::X), field(Channel::Y)) == Orient::Horizontal
 }
 
+/// The channel whose categories this layer **outlines**: a `step` along a
+/// categorical axis, which holds each value across its slot (ruled 2026-12-21).
+/// `None` for every other mark, a step over numbers, and a step that traces a
+/// violin, whose slots hold estimates rather than one value each.
+///
+/// The axis asks it for the room the outer edges need and for the baseline the
+/// outline stands on, and the count of a stroke's positions asks it because one
+/// slot is a width, so a series of one category draws.
+pub fn outlined_slots(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> Option<Channel> {
+    let df = df?;
+    if layer.mark != Mark::Step || slot_density(spec, layer, Some(df)).is_some() { return None }
+    let along = if path_turned(spec, layer, df) { Channel::Y } else { Channel::X };
+    let field = &spec.position_for(layer, &along)?.field;
+    (actual_type(df, field) == Some(VarType::Discrete)).then_some(along)
+}
+
 /// Which axis a **bounded `zone`**'s measure pair lands on — `Horizontal` when
 /// `bounds(lower, upper)` bounds `x` and the slot on `y` bounds the other side.
 ///

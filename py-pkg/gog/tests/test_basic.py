@@ -4427,6 +4427,56 @@ assert "`box + x(<category>) + y(<measure>)`" in _refusal(
 ok("an offered sentence draws under the reader's own split")
 
 
+# --- a step along categories outlines the bars -------------------------------
+# A step along categories outlines the bars of the same sentence (ruled
+# 2026-12-21): each value is held across its own category, and the outline stands on
+# 0 at both ends. It ran from the middle of one category to the middle of the next,
+# half a category off the bars. A category with no row leaves a gap, and a category
+# alone in its series is outlined, where a `line` has nothing to join. The same block
+# runs in all four bindings.
+_held = {"g": ["a", "b", "c"], "v": [3.0, 5.0, 4.0]}
+_gap = {"g": ["a", "b", "c", "a", "c"], "v": [3.0, 5.0, 4.0, 2.0, 1.0],
+        "s": ["one", "one", "one", "two", "two"]}
+
+
+def _outlines(p):
+    return [[tuple(float(n) for n in q.split(",")) for q in pts.split()]
+            for pts in re.findall(r'<polyline points="([^"]*)"', render_svg(p))]
+
+
+_one = _outlines(data(_held) + step + x(col.g) + y(col.v))
+assert len(_one) == 1 and len(_one[0]) == 8, _one
+_foot = sorted(q[1] for q in _one[0])[-1]
+assert _one[0][0][1] == _foot and _one[0][-1][1] == _foot, _one
+assert len(_outlines(data(_gap) + step + x(col.g) + y(col.v) + color(col.s))) == 3
+assert len(_outlines(data(_held) + step + x(col.g) + y(col.v) + color(col.g))) == 3
+assert "Use `point`" in _refusal(
+    lambda: render_svg(data(_held) + line + x(col.g) + y(col.v) + color(col.g)))
+ok("a step along categories outlines the bars")
+
+# --- a missing value moves no category ----------------------------------------
+# A missing value moves no category (ruled 2026-12-21). `b`'s first row has no `v`, and
+# the categories were listed after that row was dropped, so `b` stood behind `c`. A
+# category with no measured row at all keeps its place under a `line`, which breaks
+# there, and a `path` breaks at a missing category. The same block runs in all four
+# bindings.
+
+
+def _in_order(svg, names):
+    at = [svg.find(f">{n}</text>") for n in names]
+    return -1 not in at and at == sorted(at)
+
+
+_t = {"g": ["a", "b", "c", "a", "b", "c"], "v": [3.0, None, 4.0, 2.0, 5.0, 1.0]}
+assert _in_order(render_svg(data(_t) + point + x(col.g) + y(col.v)), "abc")
+_week = {"g": ["a", "b", "c", "d", "e"], "v": [3.0, 5.0, None, 4.0, 2.0]}
+svg = render_svg(data(_week) + line + x(col.g) + y(col.v))
+assert _in_order(svg, "abcde") and svg.count("<polyline") == 2
+_lost = {"g": ["a", "b", None, "d", "e"], "v": [3.0, 5.0, 1.0, 4.0, 2.0]}
+assert render_svg(data(_lost) + path + x(col.g) + y(col.v)).count("<polyline") == 2
+ok("a missing value moves no category")
+
+
 # --- a flow stage named twice ------------------------------------------------
 # Stages are placed by their column's name, so a second `class` fell on the
 # first, with no message. The same block runs in all four bindings.

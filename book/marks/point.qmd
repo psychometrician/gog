@@ -145,7 +145,7 @@ the same means in its own way:
 | `point * mean` | one dot at each mean |
 | `line * mean` | the means joined into a profile |
 | `area * mean` | the same profile, filled to the baseline |
-| `step * mean` | each mean held flat until the next category |
+| `step * mean` | the outline of the bars, each mean held flat across its slot |
 | `bar * mean` | one bar per category, the plot above |
 
 `median`, `sum`, `min` and `max` can replace `mean` in every row of that table.

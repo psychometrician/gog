@@ -31,7 +31,10 @@ pub(crate) fn strokes_series(
         Mark::Line | Mark::Area | Mark::Step | Mark::Path | Mark::Ribbon);
     let laid_out = layer.transforms.iter().any(|t| matches!(t,
         Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster));
-    path && !laid_out && !splits_its_domain(spec, layer, data)
+    // One category is a slot, and a `step` outlines its slots, so it needs no second.
+    let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|name| data.get(name));
+    path && !laid_out && outlined_slots(spec, layer, df).is_none()
+        && !splits_its_domain(spec, layer, data)
 }
 
 /// The layer that draws a lone position of this one, with the layer's own

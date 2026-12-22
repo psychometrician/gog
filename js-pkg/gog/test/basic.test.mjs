@@ -4219,6 +4219,49 @@ test("an offered sentence draws under the reader's own split", () => {
   assert.match(said(data(slots), layer(box, count), x(col.k), y(col.v)), /`box \+ x\(<category>\) \+ y\(<measure>\)`/);
 });
 
+// A step along categories outlines the bars of the same sentence (ruled
+// 2026-12-21): each value is held across its own category, and the outline stands on
+// 0 at both ends. It ran from the middle of one category to the middle of the next,
+// half a category off the bars. A category with no row leaves a gap, and a category
+// alone in its series is outlined, where a `line` has nothing to join. The same block
+// runs in all four bindings.
+test("a step along categories outlines the bars", () => {
+  const held = { g: ["a", "b", "c"], v: [3, 5, 4] };
+  const gap = { g: ["a", "b", "c", "a", "c"], v: [3, 5, 4, 2, 1], s: ["one", "one", "one", "two", "two"] };
+  const outlines = (...words) =>
+    [...render_svg(plot(...words)).matchAll(/<polyline points="([^"]*)"/g)]
+      .map((m) => m[1].split(" ").map((q) => q.split(",").map(Number)));
+  const [one, ...others] = outlines(data(held), step, x(col.g), y(col.v));
+  assert.equal(others.length, 0);
+  assert.equal(one.length, 8);
+  const foot = Math.max(...one.map((q) => q[1]));
+  assert.deepEqual([one[0][1], one[7][1]], [foot, foot]);
+  assert.equal(outlines(data(gap), step, x(col.g), y(col.v), color(col.s)).length, 3);
+  assert.equal(outlines(data(held), step, x(col.g), y(col.v), color(col.g)).length, 3);
+  assert.match(refusalOf(() => render_svg(plot(data(held), line, x(col.g), y(col.v), color(col.g)))), /Use `point`/);
+});
+
+// A missing value moves no category (ruled 2026-12-21). `b`'s first row has no `v`, and
+// the categories were listed after that row was dropped, so `b` stood behind `c`. A
+// category with no measured row at all keeps its place under a `line`, which breaks
+// there, and a `path` breaks at a missing category. The same block runs in all four
+// bindings.
+test("a missing value moves no category", () => {
+  const inOrder = (svg, names) => {
+    const at = names.map((n) => svg.indexOf(`>${n}</text>`));
+    return !at.includes(-1) && at.every((p, i) => i === 0 || p > at[i - 1]);
+  };
+  const strokes = (svg) => svg.split("<polyline").length - 1;
+  const t = { g: ["a", "b", "c", "a", "b", "c"], v: [3, null, 4, 2, 5, 1] };
+  assert.ok(inOrder(render_svg(plot(data(t), point, x(col.g), y(col.v))), ["a", "b", "c"]));
+  const week = { g: ["a", "b", "c", "d", "e"], v: [3, 5, null, 4, 2] };
+  const svg = render_svg(plot(data(week), line, x(col.g), y(col.v)));
+  assert.ok(inOrder(svg, week.g));
+  assert.equal(strokes(svg), 2);
+  const lost = { g: ["a", "b", null, "d", "e"], v: [3, 5, 1, 4, 2] };
+  assert.equal(strokes(render_svg(plot(data(lost), path, x(col.g), y(col.v)))), 2);
+});
+
 // Stages are placed by their column's name, so a second `class` fell on the first,
 // with no message. The same block runs in all four bindings.
 test("a flow stage named twice is refused", () => {

@@ -1,5 +1,7 @@
 //! The axes: the domain each position is fit to, and the ticks it carries.
 
+use std::cmp::Ordering;
+
 use super::*;
 
 /// Collect the categories on one axis, in the order they should be drawn.
@@ -96,16 +98,16 @@ pub(super) fn detect_categories(
                 break;
             }
             if !sort_map.is_empty() {
+                // A category with no value to sort by comes last in both
+                // directions (ruled 2026-12-21). It was read as 0, which put it
+                // before every category with a positive value.
                 let value_of = |k: &String| {
-                    sort_map.iter().find(|(e, _)| e == k).map(|(_, v)| *v).unwrap_or(0.0)
+                    sort_map.iter().find(|(e, _)| e == k).map(|(_, v)| *v).filter(|v| !v.is_nan())
                 };
-                labels.sort_by(|a, b| {
-                    let (va, vb) = (value_of(a), value_of(b));
-                    if s.descending {
-                        vb.partial_cmp(&va).unwrap_or(std::cmp::Ordering::Equal)
-                    } else {
-                        va.partial_cmp(&vb).unwrap_or(std::cmp::Ordering::Equal)
-                    }
+                labels.sort_by(|a, b| match (value_of(a), value_of(b)) {
+                    (Some(va), Some(vb)) if s.descending => vb.partial_cmp(&va).unwrap_or(Ordering::Equal),
+                    (Some(va), Some(vb)) => va.partial_cmp(&vb).unwrap_or(Ordering::Equal),
+                    (va, vb) => va.is_none().cmp(&vb.is_none()),
                 });
             }
         }
@@ -160,8 +162,7 @@ pub(super) fn order_ranks(
     order: Option<&crate::ir::OrderSpec>,
 ) -> Option<Vec<(String, f64)>> {
     let o = order.filter(|o| o.field != field)?;
-    spec.layers.iter().find_map(|layer| {
-        let df = ctx.resolve_data(&layer.data)?;
+    let of = |layer: &Layer, df: &DataFrame| {
         df.str_col(field)?;
         let measure = if field == x_field { Channel::Y } else { Channel::X };
         let by = match o.field == crate::transform::CELL_SHARE
@@ -172,7 +173,21 @@ pub(super) fn order_ranks(
         };
         crate::transform::category_ranks(
             df, field, by, &layer.transforms, layer.quantile.as_ref())
-    })
+    };
+    let mut ranks = spec.layers.iter()
+        .find_map(|layer| of(layer, ctx.resolve_data(&layer.data)?))?;
+    // A joined mark also shows a category whose every row was dropped for a missing
+    // measure, as a break (`with_breaks`). Its rows still hold the column `order()`
+    // names, so it is ranked by them rather than left without a place.
+    for layer in &spec.layers {
+        let back = ctx.resolve_data(&layer.data)
+            .and_then(|df| super::with_breaks(df, spec, layer))
+            .and_then(|df| of(layer, &df));
+        for (k, v) in back.into_iter().flatten() {
+            if !ranks.iter().any(|(e, _)| *e == k) { ranks.push((k, v)); }
+        }
+    }
+    Some(ranks)
 }
 
 /// The order each category column has in the unsplit tables (`detect_categories`).
@@ -185,6 +200,11 @@ pub(super) fn order_ranks(
 /// came out `d c b a`, while `point + color()` kept the table's order. Found
 /// drawing a candlestick over dates written as text: the ten rising sessions stood
 /// before the four falling ones.
+///
+/// **The tables as they arrived**, with the rows a missing value dropped
+/// (2026-12-21). A joined mark shows a category that has only such rows, as a
+/// break, and no table held it after the drop, so it stood at the end of the axis
+/// and the stroke crossed the place it left.
 pub(super) fn natural_order(spec: &PlotSpec, ctx: &RenderContext, field: &str) -> Option<Vec<String>> {
     if spec.layers.iter().any(|l| l.transforms.contains(&Transform::Cluster)) {
         return None;
@@ -192,6 +212,7 @@ pub(super) fn natural_order(spec: &PlotSpec, ctx: &RenderContext, field: &str) -
     let tables: Vec<&DataFrame> = spec.layers.iter()
         .filter_map(|l| ctx.resolve_data(&l.data))
         .filter(|df| df.str_col(field).is_some())
+        .map(DataFrame::as_sent)
         .collect();
     (!tables.is_empty()).then(|| crate::data::categories_across(&tables, field))
 }

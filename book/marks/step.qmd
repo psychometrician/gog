@@ -184,40 +184,47 @@ Neither series slopes between its changes.
 ## A category on the domain {#a-category-on-the-domain}
 
 Every `x` so far has been a number. How does the mean life expectancy compare
-across continents? A step will draw that plot, but a bar is the better mark for it,
-as the step drawn below shows. A step reads one axis as its **domain**, the
+across continents? A step can show that too. It reads one axis as its **domain**, the
 axis it runs along, and the other as its **measure**, the quantity it traces.
 A category is always the domain, so here the domain is `x`. A category on the
 domain gets one slot per value, an equal stretch of the axis for each
 continent, as in the Line chapter's section
-[A category on the domain: the profile](line.qmd#a-category-on-the-domain-the-profile). The staircase holds each continent's mean from the center
-of its slot to the center of the next one:
+[A category on the domain: the profile](line.qmd#a-category-on-the-domain-the-profile).
+Along numbers, a flat part runs from one row to the next. Along categories, the
+step holds each continent's mean across its own slot, from one edge to the
+other, and the whole outline starts and ends at 0:
 
 ```{r}
 data(gapminder_2007) + step * mean + x(continent) + y(life) +
   y_label("Mean life expectancy") +
-  title("step * mean + x(continent): the five means as a staircase")
+  title("step * mean + x(continent): the five means as an outline")
 ```
 
 *"Given gapminder 2007: a step outline derived by mean, x is continent, y is
 life."*
 
-Africa is lowest at 54.8 years and Oceania highest at 80.7. Oceania, the last
-slot, has no next slot, so its mean is only the top of the last jump. The five
+Africa is lowest at 54.8 years and Oceania highest at 80.7. The five
 slots run in the order the continents first appear in the table. That order
 means nothing, so the rise and fall across the slots is not a trend.
+
+This is the outline of the bars that `bar * mean` draws. Write both marks in one
+sentence, and the step draws one line around all the bars:
+
+```{r}
+data(gapminder_2007) + x(continent) + y(life) +
+  bar * mean + step * mean + style(color = "black") +
+  y_label("Mean life expectancy") + title("bar * mean + step * mean")
+```
+
+*"Given gapminder 2007: x is continent, y is life, bars derived by mean and also
+a step outline derived by mean, colored black."*
+
+Each flat part is a little wider than its bar, because the bars leave a gap
+between them and the outline does not.
 
 Every flat part of a step is at one of the five means. A `line` slopes from
 one category to the next, so between them it passes through heights that are no
 continent's mean.
-
-That does not make it the right mark for this plot. A flat part claims that the
-value held across the part of the axis under it. A policy rate does hold
-between two dates, as shown in the section [A value that holds until it
-changes](#a-value-that-holds-until-it-changes). Between two continents
-there is no value to hold, so the flat part there says nothing about the data.
-For one summary value per category, use a [bar](bar.qmd): keep the `mean` and
-change the mark. Each bar is in its own slot, joined to nothing.
 
 Other marks take the same `mean`, and only the shape changes:
 
@@ -227,29 +234,66 @@ Other marks take the same `mean`, and only the shape changes:
 | `point * mean` | one dot at each mean |
 | `line * mean` | the means joined into a profile |
 | `area * mean` | the same profile, filled to the baseline |
-| `step * mean` | each mean held flat until the next category, the plot above |
+| `step * mean` | the outline of the bars |
 
-gog draws this step and prints no warning. It never refuses a sentence only
-because another mark would show the data better, so the choice of mark is yours
-([Law 8](../design-laws.qmd#law-8-pronounceable-usable)).
+For one value per category, a [bar](bar.qmd) is usually the better mark, because
+its fill makes each value easy to find. An outline is useful for comparing two
+groups, because it has no fill to cover the other group. The
+`gm_landlocked` table holds the same 142 countries, and its `landlocked` column
+is `TRUE` for the 26 countries with no coastline:
 
-A staircase can also turn, as the line's profile does in the section
+```{r}
+#| echo: false
+peek(gm_landlocked)
+```
+
+```{r}
+data(gm_landlocked) + step * mean + x(continent) + y(life) +
+  color(landlocked) + y_label("Mean life expectancy") +
+  title("Landlocked countries and the others, by continent")
+```
+
+*"Given the gm landlocked table: step outlines derived by mean, x is continent, y is
+life, color by landlocked."*
+
+On every continent that has both, the landlocked countries have the lower mean.
+The difference is largest in Asia, 58.1 years against 72.0, and smallest in
+Europe, 76.7 against 77.9. Oceania has no landlocked country. There the
+landlocked outline goes down to 0, and it starts again at Asia. Where a group has
+no rows for a category, the group's outline has a gap, as its bars do.
+
+One category is enough for an outline. Write `color(continent)`, and each
+continent has an outline of its own:
+
+```{r}
+data(gapminder_2007) + step * mean + x(continent) + y(life) +
+  color(continent) + y_label("Mean life expectancy") +
+  title("One outline for each continent")
+```
+
+*"Given gapminder 2007: step outlines derived by mean, x is continent, y is life,
+color by continent."*
+
+Two neighbors share an edge, and the outline drawn last covers the other one
+there. So Asia's right edge is in Europe's color, down to the baseline.
+
+A step can also turn, as the line's profile does in the section
 [The profile, turned](line.qmd#the-profile-turned). Turned, it gives long
 category names room down the left side. With the continents on `y`, the
-staircase is read down the page:
+outline is read down the page:
 
 ```{r}
 data(gapminder_2007) + step * mean + x(life) + y(continent) +
   x_label("Mean life expectancy") +
-  title("step * mean + y(continent): the staircase, turned")
+  title("step * mean + y(continent): the outline, turned")
 ```
 
 *"Given gapminder 2007: a step outline derived by mean, x is life, y is
 continent."*
 
-Each mean is now held from its slot down to the next one, so the parts that
-hold a mean are vertical and the jumps are horizontal. Oceania, the last slot,
-again has no next slot, so its mean is only the end of the last jump.
+Each mean is now held from the top of its slot to the bottom, so the parts that
+hold a mean are vertical and the jumps are horizontal. The outline starts and
+ends at 0, on the left.
 
 ## Histogram outline {#histogram-outline}
 
@@ -401,10 +445,9 @@ category or a number. `bin` and `density` work on a number. `bin` counts the
 rows in each interval, and `density` estimates, as a smooth curve, how closely
 the rows lie along the axis. Each puts its result on the axis you leave empty.
 The top two plots put `continent` on `x`, and the plot below them puts `life`.
-With `continent` on `x`, the staircase holds each count from the center of one
-slot to the center of the next. The section [A category on the
-domain](#a-category-on-the-domain) draws the same shape with `mean`. `step *
-bin` draws the same kind of outline as the one in the
+With `continent` on `x`, the step draws the outline of the bars, as the section
+[A category on the domain](#a-category-on-the-domain) does with `mean`. `step *
+bin` draws the same kind of outline around bins, as in the
 section [Histogram outline](#histogram-outline):
 
 ```{r}
@@ -674,12 +717,12 @@ mark's row there shows what the mark *maps* rather than sets.
 ## What it refuses {#what-it-refuses}
 
 A step refuses three kinds of sentence: a fill texture, a category on both
-axes, and a split that leaves one position in every series. A step is one
+axes, and, along numbers or dates, a split that leaves one position in every series. A step is one
 connected stroke with no filled interior, and the first refusal follows from
 that. The second comes from the value a step traces, and the third from a series
 that holds a single position. A step also refuses
 three more sentences a line refuses, for the same reasons: a turned profile in
-`polar()`, a step drawn over horizontal bars, and a third position on `z`. The Line chapter's section [What it refuses](line.qmd#what-it-refuses) shows
+`polar()`, a step over bars that a date on `y` makes horizontal, and a third position on `z`. The Line chapter's section [What it refuses](line.qmd#what-it-refuses) shows
 all three.
 
 The first refusal is about which `pattern` values a stroke accepts. `"hatch"` is a
@@ -699,10 +742,20 @@ value to trace:
 data(gapminder_2007) + step + x(continent) + y(country)
 ```
 
-The third is shared by `line`, `area`, `ribbon` and `path`. A staircase needs at
-least two positions in each series. A plot in which every series holds one would draw
-nothing, so gog refuses it, as the Line chapter's section
-[What it refuses](line.qmd#what-it-refuses) shows.
+The third is shared by `line`, `area`, `ribbon` and `path`. Along numbers or
+dates, a staircase runs from one position to the next, so it needs at least two
+in each series. The `gapminder_2007` table holds one year, so here each continent
+has one position, 2007, and nothing would be drawn:
+
+```{r}
+#| error: true
+data(gapminder_2007) + step * mean + x(year) + y(life) + color(continent)
+```
+
+The message names two fixes: `point * mean`, which draws a dot for each mean, or
+taking out the split. Along categories, one position is enough for a step,
+though not for a line, because the step draws across the whole slot. The section
+[A category on the domain](#a-category-on-the-domain) shows one outline for each continent.
 
 A `color`, `size` or `opacity` mapped to a continuous column is not refused:
 each changes along a single staircase, as the section [Stroke width and
@@ -716,7 +769,8 @@ between observations, such as a running count, a survival probability or an
 interest rate, because it draws no value that was not in the data. A `step` takes
 the same channels and settings as a `line`: one staircase for each category of a
 split, a category on its domain, and a width or opacity that changes along the
-stroke. With `bin`, it outlines a histogram.
+stroke. Along categories it draws the outline of the bars, and with `bin` the
+outline of a histogram.
 
 ## What comes next {#what-comes-next}
 

@@ -196,7 +196,9 @@ bar = _helped(Atom("mark", mark="bar"), "The bar mark: a rectangle from the base
 step = _helped(Atom("mark", mark="step"), "The step mark: a line that stays level until the value changes.",
                _MARK_FAMILY, """
     `step` draws a line of horizontal and vertical pieces: each value stays
-    level until the next row, then the line goes straight up or down.
+    level until the next row, then the line goes straight up or down. Along a
+    category it draws the outline of the bars: each value stays level across
+    its own category, and the outline starts and ends at 0.
 """, """
     >>> sales = {"year": [2019, 2020, 2021, 2022, 2023],
     ...          "sales": [120, 135, 128, 150, 162]}

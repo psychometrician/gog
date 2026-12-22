@@ -79,7 +79,7 @@ AI 어시스턴트에게 Python으로 쓴 gog 코드를 부탁해도 matplotlib 
 | `ax.plot(x, y, "o-")`. 점마다 마커를 찍은 선 | `data(gm) + x(col.year) + y(col.life) + line * mean + point * mean`. 데이터 하나로 마크 두 개를 겹쳐 그립니다 |
 | 반복문으로 나라마다 `ax.plot()`을 한 번씩 호출 | `data(gm) + line + x(col.year) + y(col.life) + group(col.country)`. 나라마다 선을 하나씩, 모두 같은 색으로 그립니다. 선마다 색을 다르게 하려면 그 대신 `color(col.country)`를 씁니다 |
 | `ax.step(x, y, where="post")` | `data(gm) + step * mean + x(col.year) + y(col.life)`. `where="post"`를 쓴 것처럼, `step`은 각 점의 값을 다음 점까지 이어 그립니다. `where`를 적지 않으면 `ax.step()`은 각 점의 값을 그 점의 왼쪽으로, 바로 앞 점까지 그립니다([계단(step)](marks/step.qmd)) |
-| `ax.stairs(counts, edges)`. 이미 계산해 둔 개수를 윤곽선으로 그립니다 | `step + x(col.edge) + y(col.count)`. 구간의 경계(edge)마다 행이 하나씩 있는 데이터로 그립니다. 마지막 경계에는 짝지을 개수가 없으므로, 그 행에는 마지막 개수를 한 번 더 적으십시오. `ax.stairs()`는 양쪽 끝에서 0까지 내려가는 선도 그리지만, `step`은 그리지 않습니다 |
+| `ax.stairs(counts, edges)`. 이미 계산해 둔 개수를 윤곽선으로 그립니다 | `step + x(col.edge) + y(col.count)`. 구간의 경계(edge)마다 행이 하나씩 있는 데이터로 그립니다. 마지막 경계에는 짝지을 개수가 없으므로, 그 행에는 마지막 개수를 한 번 더 적으십시오. `ax.stairs()`는 양쪽 끝에서 0까지 내려가는 선도 그리지만, 이 문장의 `step`은 그리지 않습니다 |
 | `ax.fill_between(x, low, high)` | `data(gm) + ribbon * range + x(col.year) + y(col.life)`. 해마다 가장 낮은 값부터 가장 높은 값까지 band를 그립니다. 양 끝 값이 이미 데이터의 두 열에 들어 있다면 `ribbon * bounds(col.low, col.high)`라고 씁니다 |
 | `ax.fill_between(x, y)`. 0까지 칠합니다 | `data(gm) + area * mean + x(col.year) + y(col.life)` |
 | `ax.stackplot(x, ys)`. band마다 배열을 하나씩 넘깁니다 | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)`. 긴 형태(long format)의 데이터를 읽어, 대륙마다 band를 하나씩 그립니다 |

@@ -363,8 +363,8 @@ your decision
 ([Law 8](../design-laws.qmd#law-8-pronounceable-usable)).
 
 `line` is not the only mark that draws a profile. [`area`](area.qmd) fills
-under the same boundary, [`step`](step.qmd) holds each value flat until the
-next category, and [`ribbon * range`](ribbon.qmd) fills the spread as a band.
+under the same boundary, [`step`](step.qmd) holds each value flat across its
+category, which draws the outline of the bars that `bar * mean` draws, and [`ribbon * range`](ribbon.qmd) fills the spread as a band.
 Add `polar()` to the same `line * mean` profile, and the axis of categories
 bends into a circle: that is the **radar chart**, drawn in the Polar chapter's section
 [The radar: a categorical angle](../polar.qmd#the-radar-a-categorical-angle).
