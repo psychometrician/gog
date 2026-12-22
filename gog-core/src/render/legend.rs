@@ -670,11 +670,11 @@ pub(crate) fn collect_legends(
             continue;
         }
         let format = key_format(spec, &Channel::Color, field);
-        let at: Vec<(f64, f64)> = key_stops(&sc, col, [1.0, 0.5, 0.0]);
+        let at = key_stops(&sc, col, [1.0, 0.5, 0.0]);
         let one_value = at.len() == 1;
-        let largest = largest_of(at.iter().map(|&(v, _)| v));
-        let rows = at.into_iter().map(|(v, f)| LegendRow {
-            label: continuous_label(df, field, v, &format, largest),
+        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
+        let rows = at.into_iter().map(|(v, f, past)| LegendRow {
+            label: format!("{past}{}", continuous_label(df, field, v, &format, largest)),
             swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
         }).collect();
         // A mark that measures by color carries its share here, where a bar carries
@@ -827,11 +827,11 @@ pub(crate) fn collect_legends(
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(ctx, &Channel::Size, &def.field);
-        let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
-        let largest = largest_of(at.iter().map(|&(v, _)| v));
-        let rows = at.into_iter().map(|(v, f)| {
+        let at = key_stops(&sc, col, [0.0, 0.5, 1.0]);
+        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
+        let rows = at.into_iter().map(|(v, f, past)| {
             LegendRow {
-                label:  continuous_label(df, &def.field, v, &format, largest),
+                label: format!("{past}{}", continuous_label(df, &def.field, v, &format, largest)),
                 swatch: one_or_overlay(glyphs.iter().map(|g| match g {
                     KeyGlyph::Letters => LegendSwatch::SizeText(text_size_at(f)),
                     KeyGlyph::Stroke => LegendSwatch::SizeStroke(width_at(f)),
@@ -857,11 +857,11 @@ pub(crate) fn collect_legends(
         let sc = drawn_scale(wholes.get(i), &Channel::Opacity, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(ctx, &Channel::Opacity, &def.field);
-        let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
-        let largest = largest_of(at.iter().map(|&(v, _)| v));
-        let rows: Vec<LegendRow> = at.into_iter().map(|(v, f)| {
+        let at = key_stops(&sc, col, [0.0, 0.5, 1.0]);
+        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
+        let rows: Vec<LegendRow> = at.into_iter().map(|(v, f, past)| {
             LegendRow {
-                label:  continuous_label(df, &def.field, v, &format, largest),
+                label: format!("{past}{}", continuous_label(df, &def.field, v, &format, largest)),
                 swatch: one_or_overlay(glyphs.iter().map(|g| match g {
                     KeyGlyph::Letters => LegendSwatch::OpacityText(opacity_at(f)),
                     KeyGlyph::Stroke => LegendSwatch::OpacityStroke(opacity_at(f)),
@@ -963,11 +963,25 @@ fn key_stop(sc: &ChannelScale, col: &[f64], f: f64) -> (f64, f64) {
 /// key read 8, 8 and 8, three swatches of three colors for one value, while every
 /// bar took one color. With one value the marks all take the scale's low end, so
 /// the one row takes that swatch.
-fn key_stops(sc: &ChannelScale, col: &[f64], fracs: [f64; 3]) -> Vec<(f64, f64)> {
-    let at: Vec<(f64, f64)> = fracs.iter().map(|&f| key_stop(sc, col, f)).collect();
-    if at.iter().all(|&(v, _)| v == at[0].0) {
+///
+/// **An end that a value passed is marked `≤` or `≥`** (ruled 2026-12-22), the
+/// third of each row: with `outside = "end"` that end's color stands for the values
+/// past it as well, and a bare 75 would say each of them is 75. An end no value
+/// passed is written plainly, since nothing there is drawn away from its value.
+fn key_stops(sc: &ChannelScale, col: &[f64], fracs: [f64; 3]) -> Vec<(f64, f64, &'static str)> {
+    let [low, high] = sc.passed();
+    let at: Vec<(f64, f64, &str)> = fracs.iter().map(|&f| {
+        let (v, drawn) = key_stop(sc, col, f);
+        let past = if low && f == 0.0 { "≤ " } else if high && f == 1.0 { "≥ " } else { "" };
+        (v, drawn, past)
+    }).collect();
+    if at.iter().all(|&(v, _, _)| v == at[0].0) {
         let v = at[0].0;
-        return vec![(v, sc.fraction(v))];
+        return vec![match (low, high) {
+            (true, _) => (v, sc.turn(0.0), "≤ "),
+            (_, true) => (v, sc.turn(1.0), "≥ "),
+            _ => (v, sc.fraction(v), ""),
+        }];
     }
     at
 }

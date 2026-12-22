@@ -8245,6 +8245,30 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# `outside = "end"` keeps a value past the limits, painted as the end it passed,
+# and the legend marks that end. It needs limits, and a channel that measures.
+# The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(a = 1:4, v = c(0, 10, 100, 200))
+  p <- data(t) + point + x(a) + y(a)
+  svg <- render_svg(p + color(v, limits = c(10, 100), outside = "end"))
+  inks <- regmatches(svg, gregexpr('<circle[^>]*fill="#[0-9a-f]{6}"', svg))[[1]]
+  inks <- sub('.*fill="', "", inks)
+  if (length(inks) != 4 || inks[1] != inks[2] || inks[3] != inks[4] || inks[2] == inks[3])
+    stop("FAIL: `outside = \"end\"` should paint a value past the limits as the end: ", inks)
+  if (!grepl(">\u2264 10<", svg, fixed = TRUE) || !grepl(">\u2265 100<", svg, fixed = TRUE))
+    stop("FAIL: the legend should mark the ends that were passed")
+  why <- function(e) tryCatch({ e; "" }, error = conditionMessage)
+  if (!grepl("so no value is outside", why(render_svg(p + color(v, outside = "end"))), fixed = TRUE) ||
+      !grepl("a value it does not have", fixed = TRUE,
+             why(render_svg(data(t) + point + x(a, limits = c(1, 3), outside = "end") + y(a)))) ||
+      !grepl("is \"end\" or \"drop\"", why(color(v, limits = c(1, 2), outside = "clip")), fixed = TRUE))
+    stop("FAIL: `outside` should be refused with no limits, on a position, and as another word")
+  cat("PASS: a value past the limits takes the end it passed, and the legend says so\n")
+})
+
+# ---------------------------------------------------------------------------
 # A banded density draws each level as one region with its rings under
 # even-odd, so a crater's middle is not painted as its highest band. The same
 # block runs in all four bindings.

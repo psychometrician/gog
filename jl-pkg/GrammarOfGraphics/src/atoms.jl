@@ -2527,6 +2527,17 @@ function check_reverse(rev)
     rev
 end
 
+# What becomes of a value outside `limits` (spec §10). Every channel takes it and
+# forwards it, as `reverse`, and the engine refuses it where nothing measures.
+function check_outside(word)
+    word === nothing && return nothing
+    word isa AbstractString && word in ("end", "drop") || throw(GogError(
+        "gog: `outside = ` is \"end\" or \"drop\" — \"end\" paints a value outside the " *
+        "limits in the color of the end it passed, e.g. `color(:life, limits = (50, 75), " *
+        "outside = \"end\")`, and \"drop\", the default, leaves it out."))
+    String(word)
+end
+
 # Which glyph or pattern each category takes (spec §10), on `shape` and `pattern`:
 # pairs from each category to its value, or a vector handed out in the column's
 # order (ruled 2026-12-04). Which names are categories, and which values fit the
@@ -2561,9 +2572,9 @@ end
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
               decimals = nothing, short = nothing, percent = nothing, reverse = nothing,
-              exponent = nothing, ticks = nothing, values = nothing) =
+              exponent = nothing, ticks = nothing, values = nothing, outside = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent, reverse, exponent, ticks, values)
+                 decimals, short, percent, reverse, exponent, ticks, values, outside)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2572,7 +2583,7 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
              percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-             values = nothing) =
+             values = nothing, outside = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
@@ -2588,7 +2599,8 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :reverse => check_reverse(reverse),
                                 :exponent => check_exponent(exponent),
                                 :ticks => check_ticks(ticks),
-                                :values => check_values(values)))
+                                :values => check_values(values),
+                                :outside => check_outside(outside)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
@@ -2672,6 +2684,19 @@ const HELP_REVERSE_MEASURE = """
   value takes the ramp's first color, is drawn smallest, or is drawn faintest. The
   legend still lists the values in their own order. Only on a column of numbers;
   to choose the colors of categories, name them in `palette()`."""
+const HELP_NO_OUTSIDE = """
+- `outside`: not taken. Only a `color`, `size` or `opacity` that measures a
+  number has a range for a value to be outside of. gog refuses it when the plot
+  is drawn."""
+const HELP_OUTSIDE_AXIS = """
+- `outside`: not taken. A mark drawn at the end of an axis would show a value
+  it does not have. It belongs on a `color`, `size` or `opacity` that measures a
+  number, and gog refuses it here when the plot is drawn."""
+const HELP_OUTSIDE_MEASURE = """
+- `outside`: what becomes of a value outside `limits`. `"drop"`, the default,
+  leaves it out. `"end"` keeps it, drawn at the color, the size or the opacity of
+  the end it passed, and the legend marks that end with ≤ or ≥. Only with
+  `limits`."""
 const HELP_LEGEND_NUMBERS = """
 - `decimals`: how many decimal places each number in the legend is printed
   with, a whole number from 0 to 10.
@@ -2736,12 +2761,13 @@ $HELP_BASE
   one is ordered with `order(:name, desc = true)`.
 $HELP_NO_SPEED
 $HELP_NO_VALUES
+$HELP_OUTSIDE_AXIS
 
 $HELP_POSITION_RETURNS"""
 
 """
     x(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values)
+      decimals, short, percent, reverse, speed, values, outside)
 
 Bind the x axis to a column.
 
@@ -2769,14 +2795,14 @@ w = data(cars) + point + x(:hp, scale = "power", exponent = 0.5) + y(:mpg)
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing) =
+  values = nothing, outside = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
 x(field, args...; kwargs...) = check_second_column("x", field, args)
 
 """
     y(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values)
+      decimals, short, percent, reverse, speed, values, outside)
 
 Bind the y axis to a column.
 
@@ -2800,14 +2826,14 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing) =
+  values = nothing, outside = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
 y(field, args...; kwargs...) = check_second_column("y", field, args)
 
 """
     z(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values)
+      decimals, short, percent, reverse, speed, values, outside)
 
 Bind the z axis to a column.
 
@@ -2834,9 +2860,9 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing) =
+  values = nothing, outside = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
 z(field, args...; kwargs...) = check_second_column("z", field, args)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
@@ -3261,7 +3287,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
 
 """
     color(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values)
+          decimals, short, percent, reverse, values, outside)
 
 Map the fill and stroke color to a column.
 
@@ -3282,7 +3308,7 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3293,6 +3319,7 @@ $HELP_LEGEND_NUMBERS
 - `values`: not taken. A color is chosen with [`palette`](@ref), which can name
   each category's color, as `palette("Asia" => "tomato", "Europe" => "steelblue")`.
   gog refuses it when the plot is drawn and points there.
+$HELP_OUTSIDE_MEASURE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3367,7 +3394,7 @@ colour(args...; kwargs...) = throw(GogError(
 
 """
     size(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-         decimals, short, percent, reverse, values)
+         decimals, short, percent, reverse, values, outside)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
 
@@ -3393,7 +3420,7 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3402,6 +3429,7 @@ $HELP_NO_AXIS
 $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
+$HELP_OUTSIDE_MEASURE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3421,7 +3449,7 @@ const size = scaled_channel(:size, "size")
 
 """
     opacity(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse, values)
+            decimals, short, percent, reverse, values, outside)
 
 Map the opacity of each mark to a column of numbers.
 
@@ -3440,7 +3468,7 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3449,6 +3477,7 @@ $HELP_NO_AXIS
 $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
+$HELP_OUTSIDE_MEASURE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3466,7 +3495,7 @@ const opacity = scaled_channel(:opacity, "opacity")
 
 """
     group(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values)
+          decimals, short, percent, reverse, values, outside)
 
 Split a layer into groups without coloring them.
 
@@ -3491,6 +3520,7 @@ $HELP_NO_AXIS
 $HELP_NO_REVERSE
 $HELP_NO_NUMBERS
 $HELP_NO_VALUES
+$HELP_NO_OUTSIDE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3508,7 +3538,7 @@ const group = plain_channel(:group, "group")
 
 """
     shape(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values)
+          decimals, short, percent, reverse, values, outside)
 
 Map a categorical column to the shape of each point.
 
@@ -3533,6 +3563,7 @@ $HELP_NO_NUMBERS
   column's order. The glyphs are `"circle"`, `"square"`, `"triangle"`,
   `"diamond"`, `"cross"`, `"star"` and `"wye"`. Once names are given, every
   category drawn needs one, and two categories may share a glyph.
+$HELP_NO_OUTSIDE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3557,7 +3588,7 @@ const shape = plain_channel(:shape, "shape")
 
 """
     pattern(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse, values)
+            decimals, short, percent, reverse, values, outside)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
 maps the shape of each point.
@@ -3591,6 +3622,7 @@ $HELP_NO_NUMBERS
   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category drawn
   needs one, and two categories may share a pattern.
+$HELP_NO_OUTSIDE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3614,7 +3646,7 @@ const pattern = plain_channel(:pattern, "pattern")
 
 """
     label(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values)
+          decimals, short, percent, reverse, values, outside)
 
 Draw a column's values as text: the content of the `text` mark.
 
@@ -3651,6 +3683,7 @@ $HELP_NO_REVERSE
   `label(:proportion, percent = true)` prints 0.25 as 25%. With `decimals` it
   gives the places after the point. Not together with `short`.
 $HELP_NO_VALUES
+$HELP_NO_OUTSIDE
 
 $HELP_CHANNEL_RETURNS
 
@@ -3688,7 +3721,7 @@ end
 
 """
     play(field; speed, scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-         decimals, short, percent, values)
+         decimals, short, percent, values, outside)
 
 Cut the plot into frames and play them, one after another: the time dimension.
 
@@ -3732,6 +3765,7 @@ $HELP_NO_REVERSE
   writes each frame's name in its own way. gog refuses each of them when the
   plot is drawn.
 $HELP_NO_VALUES
+$HELP_NO_OUTSIDE
 
 $HELP_CHANNEL_RETURNS
 

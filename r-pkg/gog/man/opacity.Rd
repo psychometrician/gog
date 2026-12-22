@@ -20,7 +20,8 @@ opacity(
   reverse = NULL,
   exponent = NULL,
   ticks = NULL,
-  values = NULL
+  values = NULL,
+  outside = NULL
 )
 }
 \arguments{
@@ -40,7 +41,7 @@ before any transform runs. A value a transform computes, such as a mean or a
 count, is compared with the limits after it is computed. Either way a
 message says how many are left out. Layers that map the same column
 share one scale, fitted over all of them, so their bindings give the same
-\code{limits}, \code{scale} and \code{reverse}.}
+\code{limits}, \code{outside}, \code{scale} and \code{reverse}.}
 
 \item{tick_count}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis
 with ticks to count. gog refuses it here.}
@@ -86,6 +87,11 @@ ticks to place. gog refuses it here.}
 \item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
 pattern for each category. gog refuses it here, and on \code{color} it points
 to \code{palette()}, which names each category's color.}
+
+\item{outside}{What becomes of a value outside \code{limits}. \code{"drop"}, the
+default, leaves it out. \code{"end"} keeps it, drawn at the opacity of the end it
+passed, and the legend writes "less than or equal to" or "greater than or
+equal to", as a sign, before that end's value. Only with \code{limits}.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

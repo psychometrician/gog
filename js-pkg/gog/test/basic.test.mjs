@@ -5273,6 +5273,25 @@ test("a color limit judges the value a transform computes", () => {
   refuses(() => cells(rows, layer(zone, mean), [70, 90]), /leaves nothing to draw/);
 });
 
+// `outside: "end"` keeps a value past the limits, painted as the end it passed, and
+// the legend marks that end. It needs limits, and a channel that measures. The same
+// block runs in all four bindings.
+test("a value past the limits takes the end it passed, and the legend says so", () => {
+  const four = data({ a: [1, 2, 3, 4], v: [0, 10, 100, 200] });
+  const drawn = (options) => render_svg(plot(four, point, x(col.a), y(col.a), color(col.v, options)));
+  const svg = drawn({ limits: [10, 100], outside: "end" });
+  const inks = [...svg.matchAll(/<circle[^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+  assert.equal(inks.length, 4);
+  assert.equal(inks[0], inks[1]);
+  assert.equal(inks[2], inks[3]);
+  assert.notEqual(inks[1], inks[2]);
+  assert.ok(svg.includes(">≤ 10<") && svg.includes(">≥ 100<"));
+  refuses(() => drawn({ outside: "end" }), /so no value is outside/);
+  refuses(() => render_svg(plot(four, point, x(col.a, { limits: [1, 3], outside: "end" }), y(col.a))),
+    /a value it does not have/);
+  refuses(() => color(col.v, { limits: [1, 2], outside: "clip" }), /is "end" or "drop"/);
+});
+
 // A banded crater leaves its middle to the bands below: each level is one region
 // with its rings under even-odd, so a crater's middle is not painted as its highest
 // band. The same block runs in all four bindings.

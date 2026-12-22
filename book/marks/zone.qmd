@@ -1514,7 +1514,28 @@ The scale now covers 25 years, and in the plot above it covered about 42, from
 color. The row of the Americas shows it: its colors change more from 1952 to
 2007 than they did above.
 
-A grid can also have cells that no row of the table fills. A column still owns
+You can use this narrower scale and still draw every cell. Add
+`outside = "end"` beside the limits:
+
+```{r}
+data(gm_all) + zone * mean + x(year) + y(continent) +
+  color(life, limits = c(50, 75), outside = "end") +
+  title("The same limits, with every cell drawn")
+```
+
+*"Given all the gapminder years: zones derived by mean, x is year, y is
+continent, color by life from 50 to 75, with the values outside kept at the
+ends."*
+
+This plot draws the sixteen cells too. A cell with a mean below 50 is painted in
+the color of 50, and a cell with a mean above 75 in the color of 75. The legend
+says so: its ends now read `≤ 50` and `≥ 75`. All the cells with a mean below 50
+look alike, and so do all the cells with a mean above 75. Africa's mean rises from
+39 years in 1952 to almost 50 in 1977. The six cells of those years have the same
+color, so this plot does not show that rise. The section [`outside`: keeping the values outside the limits](../scales.qmd#outside-keeping-the-values-outside-the-limits)
+explains the argument.
+
+Some grids have cells that no row of the table fills. A column still owns
 slots when at least half of the evenly spaced values in its range appear in it.
 The `mpg` table holds 234 cars, with the miles per gallon of each in the city, `cty`,
 and on the highway, `hwy`:

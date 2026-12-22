@@ -13978,6 +13978,35 @@ fn a_limit_on_a_computed_color_cuts_no_row_and_one_on_a_tables_column_does() {
 }
 
 #[test]
+fn outside_needs_limits_and_a_channel_that_measures() {
+    use crate::ir::Outside;
+    let refused = |spec: &PlotSpec| -> Vec<String> {
+        check(spec, &data()).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let end = |field: &str| ChannelDef::field(field).with_outside(Outside::End);
+    let point = |channel: Channel, def: ChannelDef| PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Point).encode_def(channel, def));
+    for channel in [Channel::Color, Channel::Size, Channel::Opacity] {
+        assert!(refused(&point(channel.clone(), end("gdp").with_limits(Some(1.5), None))).is_empty(), "{channel:?}");
+        let bare = refused(&point(channel.clone(), end("gdp")));
+        assert!(bare.len() == 1 && bare[0].contains("so no value is outside"), "{channel:?}: {bare:?}");
+    }
+    let mut x = PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Point));
+    x.x = Some(end("gdp").with_limits(Some(0.0), Some(9.0)));
+    assert!(refused(&x).iter().any(|m| m.contains("would show a value it does not have")), "{:?}", refused(&x));
+    let shape = refused(&point(Channel::Shape, end("region")));
+    assert!(shape.iter().any(|m| m.contains("`outside` on `shape(region)`")), "{shape:?}");
+    let category = refused(&point(Channel::Color, end("region")));
+    assert!(category.len() == 1 && category[0].contains("a category has no range"), "{category:?}");
+
+    // One legend, one answer: two layers of one column agree on it.
+    let two = PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Color, end("gdp").with_limits(Some(1.5), None)))
+        .layer(Layer::new(Mark::Line).encode_def(Channel::Color, ChannelDef::field("gdp").with_limits(Some(1.5), None)));
+    assert!(refused(&two).iter().any(|m| m.contains("the same `outside`")), "{:?}", refused(&two));
+}
+
+#[test]
 fn a_domain_that_keeps_no_row_is_fatal() {
     // An empty panel with fabricated axes is the failure §12 has been burned
     // by three times, so this one end of the rule is a refusal.

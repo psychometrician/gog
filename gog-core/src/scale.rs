@@ -344,6 +344,12 @@ pub fn within_domain(lo: Option<f64>, hi: Option<f64>, v: f64) -> bool {
     lo.map_or(true, |l| v >= l) && hi.map_or(true, |h| v <= h)
 }
 
+/// A stated domain, each end a little beyond itself. A value a transform computed,
+/// or one read back off a log axis, can miss an end it equals by a rounding.
+pub fn loosened((lo, hi): (Option<f64>, Option<f64>)) -> (Option<f64>, Option<f64>) {
+    (lo.map(|v| v - 1e-9 * v.abs()), hi.map(|v| v + 1e-9 * v.abs()))
+}
+
 // ---------------------------------------------------------------------------
 // ChannelScale — the same question the axes ask, for every other channel
 // ---------------------------------------------------------------------------
@@ -369,6 +375,13 @@ pub struct ChannelScale {
     /// all of them at once, as `reverse` on a position turns the drawn range
     /// after everything is fitted.
     reversed: bool,
+    /// The stated ends, in the data's own units, when `outside = "end"` draws a
+    /// value past one as that end (ruled 2026-12-22). Held here, so every mark that
+    /// reads the channel through [`fraction`](Self::fraction) paints it alike.
+    ends: (Option<f64>, Option<f64>),
+    /// Whether any value the scale was fitted to passed the low end, and the high
+    /// one: what the legend marks `≤` and `≥`.
+    passed: [bool; 2],
 }
 
 impl ChannelScale {
@@ -382,8 +395,32 @@ impl ChannelScale {
     pub fn of(col: &[f64], def: Option<&ChannelDef>) -> Self {
         let mut sc = Self::of_parts(col, warp_of(def), domain_of(def));
         sc.reversed = def.is_some_and(ChannelDef::reverses);
+        if def.is_some_and(ChannelDef::keeps_outside) {
+            sc.keep_outside(col, domain_of(def));
+        }
         sc
     }
+
+    /// Draw a value past a stated end as that end, and remember which ends were
+    /// passed. Compared in the data's units, so a zero below a log scale's stated
+    /// low end is past it, though the scale has no place for the zero itself.
+    fn keep_outside(&mut self, col: &[f64], limits: (Option<f64>, Option<f64>)) {
+        let (lo, hi) = loosened(limits);
+        self.passed = [
+            lo.is_some_and(|l| col.iter().any(|&v| v < l)),
+            hi.is_some_and(|h| col.iter().any(|&v| v > h)),
+        ];
+        self.ends = (lo, hi);
+        // One end stated and every value past it: the data's own end is on the
+        // wrong side, and the scale is the one stated value.
+        if self.lo > self.hi {
+            if lo.is_some() { self.hi = self.lo } else { self.lo = self.hi }
+        }
+    }
+
+    /// Which ends a value passed, low then high: always neither unless
+    /// `outside = "end"`.
+    pub fn passed(&self) -> [bool; 2] { self.passed }
 
     /// The mechanism under [`of`](Self::of): a column's own range, then the
     /// stated ends laid over whichever of them were given.
@@ -426,12 +463,12 @@ impl ChannelScale {
             let h = to_scale(h);
             if h.is_finite() { hi = h }
         }
-        Self { lo, hi, warp, reversed: false }
+        Self { lo, hi, warp, reversed: false, ends: (None, None), passed: [false; 2] }
     }
 
     /// A scale for a channel that is not bound — everything sits at the bottom.
     pub fn unbound() -> Self {
-        Self { lo: 0.0, hi: 1.0, warp: None, reversed: false }
+        Self { lo: 0.0, hi: 1.0, warp: None, reversed: false, ends: (None, None), passed: [false; 2] }
     }
 
     /// Where `v` sits along the channel as drawn: 0 at the ramp's first color,
@@ -439,6 +476,8 @@ impl ChannelScale {
     /// values, or the high end on a reversed scale. `NaN` when a log scale cannot
     /// place it, which the caller must skip rather than draw.
     pub fn fraction(&self, v: f64) -> f64 {
+        if self.ends.0.is_some_and(|l| v < l) { return self.turn(0.0) }
+        if self.ends.1.is_some_and(|h| v > h) { return self.turn(1.0) }
         let x = match self.warp {
             Some(w) => w.to(v),
             None => v,

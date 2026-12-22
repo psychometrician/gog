@@ -1023,6 +1023,9 @@ function channel_def(a::Atom)
     # vector or `Dict()` still reaches the engine and is refused there.
     vs = get(a.fields, :values, nothing)
     vs === nothing || (out["values"] = vs)
+    # What becomes of a value past `limits`, by the same rule.
+    os = get(a.fields, :outside, nothing)
+    os === nothing || (out["outside"] = os)
     out
 end
 

@@ -1179,11 +1179,10 @@ pub(super) fn leave_out_beyond_limits(
         for (k, channel) in SCALED_AESTHETICS.iter().enumerate() {
             let def = layer.encodings.get(channel);
             if !scale::has_limits(def) || !computed(layer, channel) { continue }
+            // `outside = "end"` keeps the value and draws it as the end it passed.
+            if def.is_some_and(crate::ir::ChannelDef::keeps_outside) { continue }
             let Some(vals) = def.and_then(|d| df.measured_col(&d.field)) else { continue };
-            // A value read back off a log axis can miss a stated end it equals by a
-            // rounding, so an end holds a little beyond itself.
-            let (lo, hi) = scale::domain_of(def);
-            let (lo, hi) = (lo.map(|v| v - 1e-9 * v.abs()), hi.map(|v| v + 1e-9 * v.abs()));
+            let (lo, hi) = scale::loosened(scale::domain_of(def));
             let count = counts.entry((li, k)).or_default();
             for (g, &v) in gone.iter_mut().zip(vals) {
                 if !v.is_finite() { continue }
@@ -1233,7 +1232,8 @@ fn left_out(
         return Some(Diagnostic { kind: Assumption, message: format!(
             "gog: `{channel}({field}, limits = …)` leaves out {gone} of {total} computed \
              values, which fall outside {domain}. Stating limits is what removes them — \
-             widen the limits if they should be drawn."
+             widen the limits if they should be drawn{}.",
+            crate::legality::or_at_the_end(channel),
         ) });
     }
     // Written as the legend writes them, so a density of 0.0004 is not quoted as 0.

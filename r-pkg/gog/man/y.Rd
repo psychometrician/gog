@@ -20,7 +20,8 @@ y(
   reverse = NULL,
   exponent = NULL,
   ticks = NULL,
-  values = NULL
+  values = NULL,
+  outside = NULL
 )
 }
 \arguments{
@@ -93,6 +94,10 @@ tick, so widen it with \code{limits} if one falls outside. Not together with
 \item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
 pattern for each category. gog refuses it here, and on \code{color} it points
 to \code{palette()}, which names each category's color.}
+
+\item{outside}{Not taken: a mark drawn at the end of an axis would show a
+value it does not have. gog refuses it here; it belongs on a \code{color},
+\code{size} or \code{opacity} that measures a number.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -1071,7 +1071,10 @@ axis, and a message says how many. When a transform computes the value, the
 limits apply to the computed value. So with `zone * mean`, a cell is left out
 when its mean is outside the limits, and the mean still uses every row of the
 cell. The section [A grid of numbers](marks/zone.qmd#a-grid-of-numbers) draws
-this plot with a color scale from 50 to 75 years.
+such a plot: the mean life expectancy of each continent and year, with a color
+scale from 50 to 75 years. To keep the values outside the limits, write
+`outside = "end"`, as the section [`outside`: keeping the values outside the limits](#outside-keeping-the-values-outside-the-limits)
+below shows.
 
 On a categorical axis `limits` is refused, and the refusal names the two ways to
 get what you meant. A category has no range to lie inside. Choosing *which*
@@ -1081,6 +1084,53 @@ in is `order()`.
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * mean + x(continent, limits = c(0, 3)) + y(life)
+```
+
+### `outside`: keeping the values outside the limits {#outside-keeping-the-values-outside-the-limits}
+
+In 2007, China had 1.3 billion people and India 1.1 billion, while 138 of the 142
+countries had fewer than 200 million. The section [A scale is not only for
+axes](#a-scale-is-not-only-for-axes) draws a plot titled *Linear color*, whose color
+scale ends at China's 1.3 billion. Almost every point in it has nearly the same
+color.
+
+Limits of 0 to 200 million give those 138 countries the whole ramp, but `limits`
+alone leaves out the countries above 200 million. Add `outside = "end"` to keep
+them. A value outside the limits is then drawn as if it were equal to the nearer
+limit:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population, limits = c(0, 2e8), outside = "end") +
+  x_label("GDP per person") + title("Color from 0 to 200 million")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+population from 0 to 200000000, with the values outside kept at the ends."*
+
+Now you can see differences among the 138 countries: the more people a country
+has, the darker its point. The smallest ones still look alike. The legend writes `≥` before the high limit when a value is above it,
+and `≤` before the low limit when a value is below it. Here `≥ 200M` says that the
+darkest color stands for 200 million and for every population above it. Four
+countries have that color: China, India, Indonesia and the United States. Brazil,
+with 190 million, is almost as dark. No population is below 0, so the legend
+writes 0 with no sign.
+
+A log scale on `color` also separates these countries, and it still shows that
+China is larger than Indonesia. The narrower limits keep the scale linear: from 0
+to 200 million, equal differences in population are equal differences in color.
+
+`size` and `opacity` take `outside` too. A value above the limits is drawn at the
+size, or at the opacity, of the high limit. The default is `outside = "drop"`,
+which leaves out the values outside the limits, so you never have to write it.
+
+gog refuses `outside` without `limits`, because then no value is outside. It also
+refuses `outside` on `x`, `y` and `z`, because a mark at the end of an axis shows a
+value that its row does not have:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, limits = c(0, 20000), outside = "end") + y(life)
 ```
 
 ## The column's type picks the axis {#the-columns-type-picks-the-axis}

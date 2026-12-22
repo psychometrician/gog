@@ -2821,6 +2821,20 @@ function checkReverse(reverse) {
   return reverse;
 }
 
+// `outside`, what becomes of a value outside `limits`. Every channel takes it and
+// forwards it, as `reverse`, and the engine refuses it where nothing measures.
+function checkOutside(outside) {
+  if (outside === undefined || outside === null) return null;
+  if (outside !== "end" && outside !== "drop") {
+    throw new GogError(
+      'gog: `outside` is "end" or "drop" — "end" paints a value outside the limits in ' +
+        'the color of the end it passed, e.g. `color(col.life, { limits: [50, 75], ' +
+        'outside: "end" })`, and "drop", the default, leaves it out.'
+    );
+  }
+  return outside;
+}
+
 // Which glyph or pattern each category takes (spec §10), on `shape` and
 // `pattern`: an object or a `Map` from each category to its value, or an array
 // handed out in the column's order (ruled 2026-12-04). Which keys are categories,
@@ -2864,7 +2878,7 @@ function checkValues(values) {
 // words in all four bindings, where JavaScript would only say "has no `speed`".
 const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed", "free", "legend",
                       "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks",
-                      "values"];
+                      "values", "outside"];
 
 // A channel takes one column. A second, as in `group(col.continent, col.country)`,
 // arrives where `scale` goes, and is answered as the column it is rather than as a
@@ -2892,7 +2906,7 @@ function checkSecondColumn(name, field, scale) {
 
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
-    decimals, short, percent, reverse, exponent, ticks, values } = readArgs(raw, name, names);
+    decimals, short, percent, reverse, exponent, ticks, values, outside } = readArgs(raw, name, names);
   checkSecondColumn(name, field, scale);
   return new Atom(kind, {
     field: columnName(field, name),
@@ -2911,6 +2925,7 @@ function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
     exponent: checkExponent(exponent),
     ticks: checkTicks(ticks),
     values: checkValues(values),
+    outside: checkOutside(outside),
   });
 }
 
@@ -2993,6 +3008,10 @@ function positionAtom(kind, name, raw) {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3095,6 +3114,10 @@ export function x(...raw) {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3194,6 +3217,10 @@ export function y(...raw) {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3639,8 +3666,8 @@ function checkSpeed(speed) {
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -3675,6 +3702,10 @@ function checkSpeed(speed) {
  *   taken: a color is chosen with `palette()`, which can name each category's
  *   color, as `palette({ Asia: "tomato", Europe: "steelblue" })`. gog refuses it
  *   when the plot is drawn and points there.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, painted
+ *   in the color of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3783,8 +3814,8 @@ export function colour() {
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -3818,6 +3849,10 @@ export function colour() {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
+ *   at the size of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3862,8 +3897,8 @@ export const size = scaledChannel("size");
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -3897,6 +3932,10 @@ export const size = scaledChannel("size");
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
+ *   at the opacity of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3962,6 +4001,9 @@ export const opacity = scaledChannel("opacity");
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4029,6 +4071,9 @@ export const group = plainChannel("group");
  *   order. The glyphs are `"circle"`, `"square"`, `"triangle"`, `"diamond"`,
  *   `"cross"`, `"star"` and `"wye"`. Once names are given, every category drawn
  *   needs one, and two categories may share a glyph.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4111,6 +4156,9 @@ export const shape = plainChannel("shape");
  *   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
  *   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category
  *   drawn needs one, and two categories may share a pattern.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4188,6 +4236,9 @@ export const pattern = plainChannel("pattern");
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4279,6 +4330,9 @@ export const label = plainChannel("label");
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4297,7 +4351,7 @@ export const label = plainChannel("label");
  */
 export const play = (...raw) => channelAtom("play", "play", raw,
   ["field", "speed", "scale", "base", "limits", "tick_count", "free", "legend", "axis",
-   "decimals", "short", "percent", "reverse", "exponent", "ticks", "values"]);
+   "decimals", "short", "percent", "reverse", "exponent", "ticks", "values", "outside"]);
 
 // What `at` was given, and which of the two readings it is. One option rather
 // than two, because the *value* answers the question the way a column answers it

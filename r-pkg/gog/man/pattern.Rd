@@ -21,7 +21,8 @@ pattern(
   reverse = NULL,
   exponent = NULL,
   ticks = NULL,
-  values = NULL
+  values = NULL,
+  outside = NULL
 )
 }
 \arguments{
@@ -70,6 +71,9 @@ as \code{c("solid", "dotted")}, to hand them out in the column's order. A stroke
 \code{area}, \code{ribbon}, \code{zone}) takes \code{"solid"}, \code{"hatch"}, \code{"crosshatch"},
 \code{"stripes"}, \code{"grid"} and \code{"dots"}. Once names are given, every category
 drawn needs one, and two categories may share a pattern.}
+
+\item{outside}{Not taken: only a \code{color}, \code{size} or \code{opacity} that measures a
+number has a range for a value to be outside of. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

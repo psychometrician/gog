@@ -19241,6 +19241,20 @@ fn mark_shapes(svg: &str) -> usize {
     n
 }
 
+/// What is drawn inside the panel, with a stroke counted by its corners, for asking
+/// whether two drawings hold the same rows: pieces of one width and color are joined
+/// into one stroke, so the number of strokes says nothing about the points.
+fn mark_corners(svg: &str) -> usize {
+    let extra: usize = svg.lines().map(str::trim_start).filter_map(|l| {
+        if l.starts_with("<polyline") {
+            l.split("points=\"").nth(1)?.split('"').next().map(|p| p.split_whitespace().count())
+        } else if l.starts_with("<path") {
+            l.split(" d=\"").nth(1)?.split('"').next().map(|p| p.matches('M').count())
+        } else { None }
+    }).map(|n| n.saturating_sub(1)).sum();
+    mark_shapes(svg) + extra
+}
+
 /// **A limit on `color` judges the mean, never the rows behind it** (spec §10,
 /// ruled 2026-12-22). `p`'s values are 10, 20, 30 and 100, whose mean is 40. Cut
 /// first, the 100 left `p` with a mean of 20, painted under a legend that said 20
@@ -19308,6 +19322,9 @@ fn a_tally_outside_a_stated_domain_is_left_out_of_color_size_and_opacity() {
 /// transform and space made it. Every sentence the checks accept is drawn under
 /// limits no value reaches, so a mark that forgot to skip a left-out row still has
 /// ink in its group, and a reading nobody listed still has to say what it left out.
+///
+/// The same sentences under `outside = "end"` are the other half: every shape the
+/// open scale draws is still there, nothing is said, and the legend marks the end.
 #[test]
 fn no_mark_draws_a_computed_value_outside_a_stated_domain() {
     use crate::legality::{check, reads_a_computed_value, ALL_MARKS};
@@ -19338,9 +19355,10 @@ fn no_mark_draws_a_computed_value_outside_a_stated_domain() {
                 for (x, y, z) in places {
                     for channel in [Channel::Color, Channel::Size, Channel::Opacity] {
                         for field in ["count", "density", "proportion", "level", "cumulative", "v"] {
-                            let build = |limits: Option<(f64, f64)>| {
+                            let build = |limits: Option<(f64, f64)>, keep: bool| {
                                 let mut def = ChannelDef::field(field);
                                 if let Some((lo, hi)) = limits { def = def.with_limits(Some(lo), Some(hi)); }
+                                if keep { def = def.with_outside(crate::ir::Outside::End); }
                                 let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform)
                                     .encode_def(channel.clone(), def);
                                 let mut s = PlotSpec::new().data("t").coord(space.clone());
@@ -19349,13 +19367,27 @@ fn no_mark_draws_a_computed_value_outside_a_stated_domain() {
                                 if !z.is_empty() { s = s.z(z); }
                                 s.layer(layer)
                             };
-                            let open = build(None);
+                            let open = build(None, false);
                             if !reads_a_computed_value(&open, &open.layers[0], data.get("t"), &channel)
                                 || check(&open, &data).iter().any(|d| d.is_fatal()) { continue }
                             let what = format!("{mark:?} * {chain:?} {space:?} x({x}) y({y}) z({z}) {channel:?}({field})");
                             if mark_shapes(&SvgRenderer::default().render(&open, &data)) == 0 { continue }
                             *drawn.entry(format!("{mark:?} {channel:?}")).or_default() += 1;
-                            let shut = build(Some((1e8, 2e8)));
+                            let kept = build(Some((1e8, 2e8)), true);
+                            let ends = SvgRenderer::default().draw(&kept, &data);
+                            // Against limits that hold every value, all of them next
+                            // to the low end, so the same strokes have the same width.
+                            // A long outline may differ by a corner in fifty, since the
+                            // legend's words move the panel's edge a few pixels.
+                            let wide = SvgRenderer::default().render(&build(Some((-1.0, 1e12)), false), &data);
+                            let (whole, got) = (mark_corners(&wide), mark_corners(&ends.svg));
+                            if check(&kept, &data).iter().any(|d| d.is_fatal()) || got.abs_diff(whole) * 50 > whole
+                                || ends.remarks.iter().any(|d| d.message.contains("limits"))
+                                || !ends.svg.contains("≤ 100M")
+                            {
+                                wrong.push(format!("{what}: `outside = \"end\"` drew {got} of {whole}"));
+                            }
+                            let shut = build(Some((1e8, 2e8)), false);
                             if let Some(d) = check(&shut, &data).iter().find(|d| d.is_fatal() || d.message.contains("excludes")) {
                                 wrong.push(format!("{what}: the rows were cut first: {}", d.message));
                                 continue;
@@ -19481,4 +19513,54 @@ fn limits_that_no_computed_value_meets_are_refused() {
     log.y = Some(y);
     let said = fatal(&log);
     assert!(said.len() == 1 && said[0].contains("run from 1 to 550"), "{said:?}");
+}
+
+/// **`outside = "end"` paints a value past the limits as the end it passed**, and the
+/// legend marks that end and only that one (spec §10, ruled 2026-12-22).
+#[test]
+fn a_value_past_the_limits_takes_the_end_it_passed_and_the_legend_says_so() {
+    use crate::ir::Outside;
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", (0..6).map(f64::from).collect())
+        .with_float("v", vec![0.0, 10.0, 20.0, 60.0, 100.0, 200.0]))]);
+    let spec = |channel: Channel, def: ChannelDef| PlotSpec::new().data("t").x("a").y("a")
+        .layer(Layer::new(Mark::Point).encode_def(channel, def));
+    let kept = |lo: Option<f64>, hi: Option<f64>| ChannelDef::field("v").with_limits(lo, hi).with_outside(Outside::End);
+    let circles = |svg: &str, tag: &str| -> Vec<String> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<circle") && l.contains("cx="))
+            .filter_map(|l| l.split(&format!("{tag}=\"")).nth(1).and_then(|t| t.split('"').next()).map(str::to_string))
+            .take(6).collect()
+    };
+    for (channel, tag) in [(Channel::Color, "fill"), (Channel::Size, "r"), (Channel::Opacity, "opacity")] {
+        let s = spec(channel.clone(), kept(Some(10.0), Some(100.0)));
+        assert!(crate::legality::check(&s, &data).is_empty(), "{:?}", crate::legality::check(&s, &data));
+        let drawn = SvgRenderer::default().draw(&s, &data);
+        assert!(drawn.remarks.is_empty(), "{:?}", drawn.remarks);
+        let ink = circles(&drawn.svg, tag);
+        assert_eq!(ink.len(), 6, "{channel:?}: every row is drawn");
+        assert_eq!(ink[0], ink[1], "{channel:?}: 0 is drawn as 10");
+        assert_eq!(ink[5], ink[4], "{channel:?}: 200 is drawn as 100");
+        assert_ne!(ink[1], ink[2], "{channel:?}: a value inside keeps its own place");
+        assert!(drawn.svg.contains(">≤ 10<") && drawn.svg.contains(">≥ 100<"), "{channel:?}");
+    }
+
+    let words = |def: ChannelDef| SvgRenderer::default().render(&spec(Channel::Color, def), &data);
+    // An end no value passed is written plainly.
+    let high = words(kept(Some(0.0), Some(100.0)));
+    assert!(high.contains(">≥ 100<") && !high.contains("≤"), "only the end that was passed");
+    // One stated end, and every value past it: the legend is that one value.
+    let below = words(kept(Some(500.0), None));
+    assert!(below.contains(">≤ 500<") && !below.contains("≥"));
+    let above = words(kept(None, Some(-5.0)));
+    assert!(above.contains(">≥ -5<") && !above.contains("≤"));
+    // A zero has no place on a log scale, and is below a stated low end all the same.
+    let log = spec(Channel::Color, kept(Some(10.0), Some(100.0)).with_scale(ScaleType::Log));
+    assert!(crate::legality::check(&log, &data).is_empty());
+    let ink = circles(&SvgRenderer::default().render(&log, &data), "fill");
+    assert_eq!(ink[0], ink[1]);
+    // `"drop"` says the default aloud.
+    let mut left = ChannelDef::field("v").with_limits(Some(10.0), Some(100.0));
+    let plain = words(left.clone());
+    left.outside = Some(Outside::Drop);
+    assert_eq!(plain, words(left));
 }

@@ -1555,6 +1555,9 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     # so an empty `{}` or `[]` still reaches the engine and is refused there.
     if atom.fields.get("values") is not None:
         out["values"] = atom.fields["values"]
+    # What becomes of a value past `limits`, by the same rule.
+    if atom.fields.get("outside") is not None:
+        out["outside"] = atom.fields["outside"]
     return out
 
 

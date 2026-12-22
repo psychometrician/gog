@@ -3492,6 +3492,10 @@ export declare const floor: Atom;
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3616,6 +3620,12 @@ export declare function x(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: a mark drawn at the end of an axis would show a value it does
+   * not have. It belongs on a `color`, `size` or `opacity` that measures a
+   * number, and gog refuses it here when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -3692,6 +3702,10 @@ export declare function x(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3810,6 +3824,12 @@ export declare function y(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: a mark drawn at the end of an axis would show a value it does
+   * not have. It belongs on a `color`, `size` or `opacity` that measures a
+   * number, and gog refuses it here when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -3889,6 +3909,10 @@ export declare function y(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: a mark drawn at the end of
+ *   an axis would show a value it does not have. It belongs on a `color`,
+ *   `size` or `opacity` that measures a number, and gog refuses it here when
+ *   the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -4006,6 +4030,12 @@ export declare function z(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: a mark drawn at the end of an axis would show a value it does
+   * not have. It belongs on a `color`, `size` or `opacity` that measures a
+   * number, and gog refuses it here when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -4367,8 +4397,8 @@ export declare const map: Atom & {
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -4403,6 +4433,10 @@ export declare const map: Atom & {
  *   taken: a color is chosen with `palette()`, which can name each category's
  *   color, as `palette({ Asia: "tomato", Europe: "steelblue" })`. gog refuses it
  *   when the plot is drawn and points there.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, painted
+ *   in the color of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4457,7 +4491,7 @@ export declare function color(field: Column, options?: {
    * as a mean or a count, is compared with the limits after it is computed.
    * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
-   * same `limits`, `scale` and `reverse`.
+   * same `limits`, `outside`, `scale` and `reverse`.
    */
   limits?: readonly (number | null)[];
   /**
@@ -4521,6 +4555,12 @@ export declare function color(field: Column, options?: {
    * gog refuses it when the plot is drawn and points there.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * What becomes of a value outside `limits`. `"drop"`, the default, leaves it
+   * out. `"end"` keeps it, painted in the color of the end it passed, and the
+   * legend marks that end with ≤ or ≥. Only with `limits`.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -4608,6 +4648,9 @@ export declare function colour(): never;
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4697,6 +4740,11 @@ export declare function group(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: only a `color`, `size` or `opacity` that measures a number has a
+   * range for a value to be outside of. gog refuses it when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -4733,8 +4781,8 @@ export declare function group(field: Column, options?: {
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -4768,6 +4816,10 @@ export declare function group(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
+ *   at the size of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4809,7 +4861,7 @@ export declare function size(field: Column, options?: {
    * as a mean or a count, is compared with the limits after it is computed.
    * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
-   * same `limits`, `scale` and `reverse`.
+   * same `limits`, `outside`, `scale` and `reverse`.
    */
   limits?: readonly (number | null)[];
   /**
@@ -4872,6 +4924,12 @@ export declare function size(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * What becomes of a value outside `limits`. `"drop"`, the default, leaves it
+   * out. `"end"` keeps it, drawn at the size of the end it passed, and the
+   * legend marks that end with ≤ or ≥. Only with `limits`.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -4925,6 +4983,9 @@ export declare function size(field: Column, options?: {
  *   order. The glyphs are `"circle"`, `"square"`, `"triangle"`, `"diamond"`,
  *   `"cross"`, `"star"` and `"wye"`. Once names are given, every category drawn
  *   needs one, and two categories may share a glyph.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5025,6 +5086,11 @@ export declare function shape(field: Column, options?: {
    * needs one, and two categories may share a glyph.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: only a `color`, `size` or `opacity` that measures a number has a
+   * range for a value to be outside of. gog refuses it when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -5056,8 +5122,8 @@ export declare function shape(field: Column, options?: {
  *   transform runs. A value a transform computes, such as a mean or a count, is
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
- *   fitted over all of them, so their bindings give the same `limits`, `scale`
- *   and `reverse`.
+ *   fitted over all of them, so their bindings give the same `limits`,
+ *   `outside`, `scale` and `reverse`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -5091,6 +5157,10 @@ export declare function shape(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] What becomes of a value outside
+ *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
+ *   at the opacity of the end it passed, and the legend marks that end with
+ *   ≤ or ≥. Only with `limits`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5132,7 +5202,7 @@ export declare function opacity(field: Column, options?: {
    * as a mean or a count, is compared with the limits after it is computed.
    * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
-   * same `limits`, `scale` and `reverse`.
+   * same `limits`, `outside`, `scale` and `reverse`.
    */
   limits?: readonly (number | null)[];
   /**
@@ -5195,6 +5265,12 @@ export declare function opacity(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * What becomes of a value outside `limits`. `"drop"`, the default, leaves it
+   * out. `"end"` keeps it, drawn at the opacity of the end it passed, and the
+   * legend marks that end with ≤ or ≥. Only with `limits`.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -5252,6 +5328,9 @@ export declare function opacity(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5356,6 +5435,11 @@ export declare function label(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: only a `color`, `size` or `opacity` that measures a number has a
+   * range for a value to be outside of. gog refuses it when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -5417,6 +5501,9 @@ export declare function label(field: Column, options?: {
  *   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
  *   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category
  *   drawn needs one, and two categories may share a pattern.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5518,6 +5605,11 @@ export declare function pattern(field: Column, options?: {
    * one, and two categories may share a pattern.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: only a `color`, `size` or `opacity` that measures a number has a
+   * range for a value to be outside of. gog refuses it when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**
@@ -5577,6 +5669,9 @@ export declare function pattern(field: Column, options?: {
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
+ * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
+ *   `opacity` that measures a number has a range for a value to be outside of.
+ *   gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5668,6 +5763,11 @@ export declare function play(field: Column, options?: {
    * each category. gog refuses it when the plot is drawn.
    */
   values?: Record<string, string> | readonly string[] | string;
+  /**
+   * Not taken: only a `color`, `size` or `opacity` that measures a number has a
+   * range for a value to be outside of. gog refuses it when the plot is drawn.
+   */
+  outside?: "end" | "drop";
 }): Atom;
 
 /**

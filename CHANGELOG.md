@@ -8,6 +8,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`outside = "end"` keeps the values past the limits.** On `color`, `size`
+  and `opacity`, `color(life, limits = c(50, 75), outside = "end")` paints a
+  value above 75 in the color of 75 and a value below 50 in the color of 50,
+  where both were left out. The legend marks each end that a value passed, as
+  `≥ 75` and `≤ 50`. `"drop"` is the default and leaves them out, as before.
+  On a log scale, a zero below a stated low end is drawn as that end.
+  `outside` is refused with no `limits`, on a position, on a channel for
+  categories such as `shape`, and on a column of text. The message that counts
+  the values left out now names it.
 - **`standard_error`, the mean and its standard error.** `interval *
   standard_error` draws each group's mean with one standard error on each
   side, and `standard_error(2)` draws two standard errors on each side. It draws on every mark

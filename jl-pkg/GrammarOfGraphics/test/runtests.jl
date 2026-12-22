@@ -4779,6 +4779,24 @@ end
                    refusal_of(() -> cells(data(rows) + zone * mean + color(:v, limits = (70, 90)))))
 end
 
+# `outside = "end"` keeps a value past the limits, painted as the end it passed, and
+# the legend marks that end. It needs limits, and a channel that measures. The same
+# block runs in all four bindings.
+@testset "a value past the limits takes the end it passed, and the legend says so" begin
+    four = (a = [1, 2, 3, 4], v = [0.0, 10.0, 100.0, 200.0])
+    past = data(four) + point + x(:a) + y(:a)
+    svg = render_svg(past + color(:v, limits = (10, 100), outside = "end"))
+    inks = [m[1] for m in eachmatch(r"<circle[^>]*fill=\"(#[0-9a-f]{6})\"", svg)]
+    @test length(inks) == 4 && inks[1] == inks[2] && inks[3] == inks[4] && inks[2] != inks[3]
+    @test occursin(">≤ 10<", svg) && occursin(">≥ 100<", svg)
+    @test occursin("so no value is outside",
+                   refusal_of(() -> render_svg(past + color(:v, outside = "end"))))
+    @test occursin("a value it does not have", refusal_of(() -> render_svg(
+        data(four) + point + x(:a, limits = (1, 3), outside = "end") + y(:a))))
+    @test occursin("is \"end\" or \"drop\"",
+                   refusal_of(() -> color(:v, limits = (1, 2), outside = "clip")))
+end
+
 # A banded crater leaves its middle to the bands below: each level is one region
 # with its rings under even-odd, so a crater's middle is not painted as its highest
 # band. The same block runs in all four bindings.

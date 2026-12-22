@@ -5501,6 +5501,28 @@ except GogError as refusal:
 ok("a color limit judges the value a transform computes")
 
 
+# --- A value past the limits takes the end it passed ------------------------------------
+# `outside="end"` keeps it, painted as that end, and the legend marks the end. It needs
+# limits, and a channel that measures. The same block runs in all four bindings.
+_four = data({"a": [1, 2, 3, 4], "v": [0.0, 10.0, 100.0, 200.0]}, name="ov")
+_past = _four + point + x(col.a) + y(col.a)
+_svg = render_svg(_past + color(col.v, limits=(10, 100), outside="end"))
+_inks = re.findall(r'<circle[^>]*fill="(#[0-9a-f]{6})"', _svg)
+assert len(_inks) == 4 and _inks[0] == _inks[1] != _inks[2] == _inks[3], _inks
+assert ">≤ 10<" in _svg and ">≥ 100<" in _svg
+for _call, _words in [
+        (lambda: render_svg(_past + color(col.v, outside="end")), "so no value is outside"),
+        (lambda: render_svg(_four + point + x(col.a, limits=(1, 3), outside="end") + y(col.a)),
+         "a value it does not have"),
+        (lambda: color(col.v, limits=(1, 2), outside="clip"), 'is "end" or "drop"')]:
+    try:
+        _call()
+        raise AssertionError(f"should be refused: {_words}")
+    except GogError as refusal:
+        assert _words in str(refusal), refusal
+ok("a value past the limits takes the end it passed, and the legend says so")
+
+
 # --- A banded crater leaves its middle to the bands below ------------------------------
 # Each level is one region with its rings under even-odd, so a crater's middle is not
 # painted as its highest band. The same block runs in all four bindings.

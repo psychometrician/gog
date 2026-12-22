@@ -20,7 +20,8 @@ play(
   reverse = NULL,
   exponent = NULL,
   ticks = NULL,
-  values = NULL
+  values = NULL,
+  outside = NULL
 )
 }
 \arguments{
@@ -61,6 +62,9 @@ ticks to place. gog refuses it here.}
 
 \item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
 pattern for each category. gog refuses it here.}
+
+\item{outside}{Not taken: only a \code{color}, \code{size} or \code{opacity} that measures a
+number has a range for a value to be outside of. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -209,6 +209,16 @@ pub enum Channel {
 // Scales — auto-selected from column type, overridable
 // ---------------------------------------------------------------------------
 
+/// What becomes of a value outside a channel's `limits` ([`ChannelDef::outside`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Outside {
+    /// Left out, and counted aloud: what saying nothing does.
+    Drop,
+    /// Painted as the end it passed.
+    End,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScaleType {
@@ -1808,6 +1818,15 @@ pub struct ChannelDef {
     /// categorical axis is ordered with `order(<column>, desc = TRUE)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reverse: Option<bool>,
+    /// What becomes of a value outside `limits` (ruled 2026-12-22): left out and
+    /// counted aloud, the default, or painted in the color of the end it passed,
+    /// `color(life, limits = c(50, 75), outside = "end")`. The legend then marks
+    /// each end a value passed, `≤ 50` and `≥ 75`, so the picture says what was done.
+    ///
+    /// Only `color`, `size` and `opacity` accept it. On a position, a mark drawn at
+    /// the axis's end would show a value it does not have.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outside: Option<Outside>,
     /// How many decimal places a number this channel prints is given —
     /// `label(life, decimals = 1)` prints the mean 70.72848 as `70.7`.
     ///
@@ -2015,6 +2034,7 @@ impl ChannelDef {
             legend: None,
             axis: None,
             reverse: None,
+            outside: None,
             decimals: None,
             short: None,
             percent: None,
@@ -2069,6 +2089,18 @@ impl ChannelDef {
     /// `reverse = TRUE` does.
     pub fn reverses(&self) -> bool {
         self.reverse == Some(true)
+    }
+
+    /// Paint a value outside the limits as the end it passed —
+    /// `color(life, limits = c(50, 75), outside = "end")`.
+    pub fn with_outside(mut self, outside: Outside) -> Self {
+        self.outside = Some(outside);
+        self
+    }
+
+    /// Whether this binding keeps the values outside its limits, at the ends.
+    pub fn keeps_outside(&self) -> bool {
+        self.outside == Some(Outside::End)
     }
 
     pub fn with_scale(mut self, scale: ScaleType) -> Self {

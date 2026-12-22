@@ -216,6 +216,10 @@ pub fn limit_cut_except(
         if !crate::scale::has_limits(Some(def)) {
             continue;
         }
+        // `outside = "end"` keeps a row past the limits, drawn as the end it passed.
+        if def.keeps_outside() && matches!(channel, Channel::Color | Channel::Size | Channel::Opacity) {
+            continue;
+        }
         // **Nor does a channel that reads what the statistic writes** (ruled
         // 2026-12-22): `zone * mean + color(price, limits = …)` paints the means,
         // so the limits judge the means, as `y`'s judge a bar's. Cutting the rows
@@ -543,7 +547,7 @@ pub(super) fn check_scale(
                 return;
             }
             let warp = crate::scale::Warp::Power(def.exponent.unwrap_or(1.0));
-            if let Some(u) = crate::scale::unplaceable_by(df, field, warp) {
+            if let Some(u) = crate::scale::unplaceable_by(df, field, warp).filter(|_| !low_end_holds(def)) {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
@@ -602,7 +606,7 @@ pub(super) fn check_scale(
             if !values_are_the_input {
                 return;
             }
-            if let Some(u) = crate::scale::unplaceable(df, field) {
+            if let Some(u) = crate::scale::unplaceable(df, field).filter(|_| !low_end_holds(def)) {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
@@ -1088,6 +1092,78 @@ pub(super) fn check_ticks(
     }
 }
 
+/// Whether a value with no place on a log or a power scale is drawn as the stated
+/// low end: `outside = "end"` under a stated low end, which every such value is
+/// below.
+fn low_end_holds(def: &ChannelDef) -> bool {
+    def.keeps_outside() && crate::scale::domain_of(Some(def)).0.is_some()
+}
+
+/// The second way to draw a value past the limits, offered by the two notes that
+/// say one was left out, on the channels that have it.
+pub fn or_at_the_end(channel: &str) -> &'static str {
+    match channel {
+        "color" => ", or set `outside` to \"end\" to paint them in the color of the end they passed",
+        "size" => ", or set `outside` to \"end\" to draw them at the size of the end they passed",
+        "opacity" => ", or set `outside` to \"end\" to draw them at the opacity of the end they passed",
+        _ => "",
+    }
+}
+
+/// `outside`, what becomes of a value past a channel's `limits` (ruled 2026-12-22).
+///
+/// Three refusals. It belongs on the channels that measure and are not positions: a
+/// mark drawn at an axis's end shows a value it does not have, which a reader
+/// cannot tell from a value that is there. It needs `limits`, since without them no
+/// value is outside. And a category has no range to be outside of.
+pub(super) fn check_outside(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
+    let kind = |layer: Option<&Layer>, field: &str| {
+        layer.and_then(|l| l.data.as_ref()).or(spec.data.as_ref())
+            .and_then(|name| data.get(name))
+            .and_then(|df| actual_type(df, field))
+    };
+    let plot = [(Channel::X, &spec.x), (Channel::Y, &spec.y), (Channel::Z, &spec.z)];
+    let written = plot.iter().filter_map(|(c, d)| d.as_ref().map(|d| (None, c, d)))
+        .chain(spec.layers.iter().flat_map(|l| l.encodings.iter().map(move |(c, d)| (Some(l), c, d))));
+    let mut messages: Vec<String> = Vec::new();
+    for (layer, channel, def) in written {
+        if def.outside.is_none() { continue }
+        let (c, field) = (channel_name(channel), &def.field);
+        let stated = matches!(def.limits, Some([Some(_), _]) | Some([_, Some(_)]));
+        let message = if matches!(channel, Channel::X | Channel::Y | Channel::Z) {
+            format!(
+                "gog: `outside` on `{c}({field})`: a mark drawn at the end of an axis would show \
+                 a value it does not have. `outside` belongs on a `color`, `size` or `opacity` \
+                 that measures a number. Drop `outside`, and widen the `limits` of `{c}` to draw \
+                 the values past them."
+            )
+        } else if !reads_a_scale(channel) {
+            let (why, instead) = why_no_scale(c, channel);
+            format!(
+                "gog: `outside` on `{c}({field})`: {why}, so there is no range along it for a \
+                 value to be outside of. Drop `outside`.{instead}"
+            )
+        } else if kind(layer, field) == Some(VarType::Discrete) {
+            format!(
+                "gog: `outside` on `{c}({field})`: `{field}` is text, and a category has no range \
+                 to be outside of. Drop `outside`."
+            )
+        } else if !stated {
+            format!(
+                "gog: `outside` on `{c}({field})` says what becomes of a value outside the \
+                 `limits`, and `{c}` has none, so no value is outside. Write the two ends as \
+                 `limits`, or drop `outside`."
+            )
+        } else {
+            continue;
+        };
+        messages.push(message);
+    }
+    messages.sort();
+    messages.dedup();
+    out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+}
+
 pub(super) fn check_limits(
     out: &mut Vec<Diagnostic>,
     def: &ChannelDef,
@@ -1235,8 +1311,9 @@ pub(super) fn check_limit_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
                 message: format!(
                     "gog: `{c}({field}, limits = …)` excludes {excluded} of {} rows, which fall \
                      outside {shown}. Stating limits is what removes them — widen the limits if \
-                     they should be drawn.",
+                     they should be drawn{}.",
                     cut.total,
+                    or_at_the_end(c),
                 ),
             });
         }

@@ -1099,11 +1099,13 @@ data(cashflow) + point + x(step) + y(delta) +
 Two things follow from centering the ramp with `limits`. The ramp stays
 **linear**: equal distance in color is equal distance in the data on both sides
 of the center. Some plotting tools set a midpoint and then stretch each side to
-the data's own ends; a scale built that way is no longer linear. And `limits`
-removes rows outside it, as the [Scales](scales.qmd) chapter shows, so the
-range has to be wide enough to hold the data. Here `c(-50, 50)` leaves out the
+the data's own ends; a scale built that way is no longer linear. And `limits`, by
+default, removes rows outside it, as the [Scales](scales.qmd) chapter shows, so
+the range has to be wide enough to hold the data. Here `c(-50, 50)` leaves out the
 Opening row, whose `delta` is 120, and a message says that 1 of 6 rows falls
-outside the limits.
+outside the limits. Add `outside = "end"` to keep that row, and its point is
+painted in the color of 50 ([`outside`: keeping the values outside the
+limits](scales.qmd#outside-keeping-the-values-outside-the-limits)).
 
 Symmetric limits have one drawback, and the plot above shows it. The lowest
 `delta` is -32, so the blue half of the ramp from -32 down to -120 is unused,
