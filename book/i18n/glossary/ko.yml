@@ -1329,26 +1329,28 @@ gloss:
   - {en: "chose the flat layout so that a band's shape shows its own values (the streamgraph)", ko: "band의 모양이 그 band 자신의 값을 보여 주도록 이렇게 쌓는 방식을 택했습니다", status: draft, avoid: ["값을 더 정확하게 비교할 수 있다고 주장합니다"], note: "chart-names.ko, overlap.ko; the paper claims legibility of each layer, never more accurate comparison"}
   - {en: "taken from Jennifer Bryan's gapminder R package, which is released into the public domain", ko: "Jennifer Bryan이 만든 R 패키지 gapminder에서 가져왔으며, 이 패키지는 누구나 자유롭게 쓸 수 있도록(public domain) 공개되어 있습니다", status: draft, note: "book-data.ko; the package is CC0, while the Gapminder Foundation's own material is CC-BY 4.0, so never say the Foundation made it public domain"}
   - {en: "The Foundation asks to be credited this way: \"Based on free material from GAPMINDER.ORG, CC-BY LICENSE\"", ko: "재단은 자료를 쓸 때 \"Based on free material from GAPMINDER.ORG, CC-BY LICENSE\"라고 출처를 밝혀 달라고 합니다", status: draft, note: "book-data.ko; the credit line stays in English, verbatim, as the license asks"}
-  # experiments.ko (2026-12-21), the cookbook's experiments chapter: drafts for the author's review
-  - {en: "experiment / condition", ko: "실험 / 조건", status: draft}
-  - {en: "control / treatment (of an experiment)", ko: "대조군 / 처리", status: draft, note: "first use 대조군(control), 처리(treatment); a group under a treatment is 처리군. The table's values (control, treatment 1, treatment 2) stay English and plain, as the English writes them and as the plot shows them; particles by the reading: control은/이, treatment 1은/이, treatment 2는/가"}
-  - {en: "factor (a condition the experiment sets)", ko: "요인", status: draft, note: "first use 요인(factor); not R's factor type, which this chapter does not name"}
-  - {en: "interact / interaction plot", ko: "교호작용이 있다 / 교호작용 그래프", status: draft, note: "first use 교호작용(interaction), 교호작용 그래프(interaction plot); 교호작용 is the analysis-of-variance textbooks' word, 상호작용 the everyday one"}
-  - {en: "significant / not significant (ns) / t-test / Welch's method", ko: "유의하다 / 유의하지 않음(ns) / t 검정 / Welch의 방법", status: draft, note: "with 유의성 검정 and p값 from the coverage entry"}
-  - {en: "dose / supplement / odontoblast / guinea pig", ko: "용량 / 보충제 / 상아모세포 / 기니피그", status: draft, note: "first use 상아모세포(odontoblast), 이를 자라게 하는 세포"}
-  - {en: "sleeping drug / hours of sleep added or lost", ko: "수면제 / 늘어난 수면 시간, 줄어든 수면 시간", status: draft}
-  - {en: "chick / diet (what the chicks were fed)", ko: "병아리 / 사료", status: draft}
-  - {en: "dried weight (of a plant)", ko: "건조 무게", status: draft}
-  - {en: "every subject is measured under every condition", ko: "모든 실험 대상을 모든 조건에서 측정합니다", status: draft}
-  - {en: "The results of an experiment (the chapter title)", ko: "실험 결과", status: draft, note: "experiments.ko title; parts/cookbook.ko links it as [실험 결과](../cookbook/experiments.qmd)"}
-  - {en: "experiments.ko headings that other pages link", ko: "집단은 서로 어떻게 다를까요? (#how-do-the-groups-differ) / 평균을 막대로 그린다면? / 오차 막대는 무엇을 나타낼까요? (#which-interval-is-that) / 환자는 저마다 어떻게 반응했을까요? (#what-did-each-patient-do) / 용량에 따라 반응은 어떻게 달라질까요? / 두 요인 사이에 교호작용이 있을까요? / 집단은 시간에 따라 어떻게 달라졌을까요? / 어느 차이가 유의할까요? / 논문에 실을 그림이라면?", status: draft, note: "the English heading is What does the error bar show? (it was Which interval does the error bar show?, whose 구간 would be bin's word); the body says 오차 막대가 나타내는 것 and, with interval.ko, 통계값"}
-  - {en: "a (clinical) trial / a subject (of an experiment)", ko: "임상시험 / 실험 대상", status: draft}
-  - {en: "variance", ko: "분산", status: draft, note: "first use 분산(variance)"}
-  - {en: "p-value: the chance of a difference at least this large if the treatment had no effect", ko: "p값은 처리에 효과가 없을 때, 관측한 것만큼 크거나 그보다 큰 차이가 나올 확률입니다", status: draft, note: "a non-significant test is 유의하지 않다, never 차이가 없다"}
-  - {en: "stars (marking a significant difference) / a bracket between two groups", ko: "별표 / 괄호(bracket)", status: draft, note: "coverage.ko's words"}
-  - {en: "a journal / a paper / a figure for a paper", ko: "학술지 / 논문 / 논문에 실을 그림", status: draft}
-  - {en: "doses (0.5, 1, 2 mg a day)", ko: "세 단계 용량 / 한 용량", status: draft, avoid: ["세 가지 용량"], note: "the doses are steps of one quantity, so 가지 is wrong (the 2026-11-11 ruling on 가지); units spelled out: 0.5밀리그램, 하루에"}
-  - {en: "wrote under the name Student", ko: "Student라는 필명으로 글을 쓴", status: draft}
+  # experiments.ko (2026-12-21), the cookbook's experiments chapter. Ruled the same day on the author's
+  # delegation ("please take care of the rest of things including korean glossary drafts"), each checked
+  # against the ruled entries, the never: block and the Korean chapters' existing words.
+  - {en: "experiment / condition", ko: "실험 / 조건", status: ruled}
+  - {en: "control / treatment (of an experiment)", ko: "대조군 / 처리", status: ruled, note: "first use 대조군(control), 처리(treatment); a group under a treatment is 처리군. The table's values (control, treatment 1, treatment 2) stay English and plain, as the English writes them and as the plot shows them; particles by the reading: control은/이, treatment 1은/이, treatment 2는/가"}
+  - {en: "factor (a condition the experiment sets)", ko: "요인", status: ruled, note: "first use 요인(factor); not R's factor type, which this chapter does not name"}
+  - {en: "interact / interaction plot", ko: "교호작용이 있다 / 교호작용 그래프", status: ruled, note: "first use 교호작용(interaction), 교호작용 그래프(interaction plot); 교호작용 is the analysis-of-variance textbooks' word, and 상호작용 already means a reader's interaction with a plot (phrasebook-matplotlib.ko, coverage.ko), so the statistical sense keeps 교호작용, one word per concept"}
+  - {en: "significant / not significant (ns) / t-test / Welch's method", ko: "유의하다 / 유의하지 않음(ns) / t 검정 / Welch의 방법", status: ruled, note: "with 유의성 검정 and p값 from the coverage entry"}
+  - {en: "dose / supplement / odontoblast / guinea pig", ko: "용량 / 보충제 / 상아모세포 / 기니피그", status: ruled, note: "first use 상아모세포(odontoblast), 이를 자라게 하는 세포"}
+  - {en: "sleeping drug / hours of sleep added or lost", ko: "수면제 / 늘어난 수면 시간, 줄어든 수면 시간", status: ruled}
+  - {en: "chick / diet (what the chicks were fed)", ko: "병아리 / 사료", status: ruled}
+  - {en: "dried weight (of a plant)", ko: "건조 무게", status: ruled}
+  - {en: "every subject is measured under every condition", ko: "모든 실험 대상을 모든 조건에서 측정합니다", status: ruled}
+  - {en: "The results of an experiment (the chapter title)", ko: "실험 결과", status: ruled, note: "experiments.ko title; parts/cookbook.ko links it as [실험 결과](../cookbook/experiments.qmd)"}
+  - {en: "experiments.ko headings that other pages link", ko: "집단은 서로 어떻게 다를까요? (#how-do-the-groups-differ) / 평균을 막대로 그린다면? / 오차 막대는 무엇을 나타낼까요? (#which-interval-is-that) / 환자는 저마다 어떻게 반응했을까요? (#what-did-each-patient-do) / 용량에 따라 반응은 어떻게 달라질까요? / 두 요인 사이에 교호작용이 있을까요? / 집단은 시간에 따라 어떻게 달라졌을까요? / 어느 차이가 유의할까요? / 논문에 실을 그림이라면?", status: ruled, note: "the English heading is What does the error bar show? (it was Which interval does the error bar show?, whose 구간 would be bin's word); the body says 오차 막대가 나타내는 것 and, with interval.ko, 통계값"}
+  - {en: "a (clinical) trial / a subject (of an experiment)", ko: "임상시험 / 실험 대상", status: ruled}
+  - {en: "variance", ko: "분산", status: ruled, note: "first use 분산(variance)"}
+  - {en: "p-value: the chance of a difference at least this large if the treatment had no effect", ko: "p값은 처리에 효과가 없을 때, 관측한 것만큼 크거나 그보다 큰 차이가 나올 확률입니다", status: ruled, note: "a non-significant test is 유의하지 않다, never 차이가 없다"}
+  - {en: "stars (marking a significant difference) / a bracket between two groups", ko: "별표 / 괄호(bracket)", status: ruled, note: "coverage.ko's words"}
+  - {en: "a journal / a paper / a figure for a paper", ko: "학술지 / 논문 / 논문에 실을 그림", status: ruled}
+  - {en: "doses (0.5, 1, 2 mg a day)", ko: "세 단계 용량 / 한 용량", status: ruled, avoid: ["세 가지 용량"], note: "the doses are steps of one quantity, so 가지 is wrong (the 2026-11-11 ruling on 가지); units spelled out: 0.5밀리그램, 하루에"}
+  - {en: "wrote under the name Student", ko: "Student라는 필명으로 글을 쓴", status: ruled}
 
 never:
   - {pattern: "호스트 언어", write: "gog와 함께 쓰는 언어 (in running prose; the part title is 언어별 패키지)", why: "the author's 2026-11-01 ruling, gog와 함께 쓰는 프로그래밍 언어; it lived only in the gloss note, so a 2026-11-25 brief wrote it into a new row and verify passed"}
