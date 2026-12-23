@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: chart-names.qmd, commit: 013677e3}
+gog-translation: {lang: ko, source: chart-names.qmd, commit: 6b29b7a7}
 ---
 
 # 차트 이름 사전

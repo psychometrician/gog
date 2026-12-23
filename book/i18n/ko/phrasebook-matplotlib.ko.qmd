@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook-matplotlib.qmd, commit: 5ceef7fa}
+gog-translation: {lang: ko, source: phrasebook-matplotlib.qmd, commit: 246298fd}
 ---
 
 # matplotlib과 seaborn 표현집
