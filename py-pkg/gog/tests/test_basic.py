@@ -8531,3 +8531,29 @@ for _write, _words in [
     except GogError as _e:
         assert _words in str(_e), _e
 ok("equal units draw one unit as long on both axes")
+
+# A name at the edge of a map is drawn whole, a label the panel's edge cuts is named in a
+# message, and a zone the map cannot draw is refused once (ruled 2026-12-22). The same
+# block runs in all four bindings.
+_cities = data({"lon": [126.98, 129.08, 126.85, 128.59], "lat": [37.57, 35.18, 35.16, 38.2],
+                "place": ["Seoul", "Busan Metropolitan City", "Gwangju", "Sokcho"]})
+def _named(**how):
+    return (_cities + point + x(col.lon, **how) + y(col.lat) + text + label(col.place)
+            + style(nudge="right"))
+def _heard(plot_):
+    heard = io.StringIO()
+    with warnings.catch_warnings(record=True) as told, contextlib.redirect_stderr(heard):
+        warnings.simplefilter("always")
+        render_svg(plot_)
+    return heard.getvalue() + "".join(str(w.message) for w in told)
+assert _heard(_named() + map()) == "", _heard(_named() + map())
+for _p in (_named(), _named(limits=(None, 129.1)) + map()):
+    assert 'the label "Busan Metropolitan City" runs past the edge of its panel' in _heard(_p), _heard(_p)
+assert _heard(_named(limits=(None, 130))) == ""
+try:
+    render_svg(_cities + zone * count + x(col.lon) + y(col.lat) + map())
+    raise AssertionError("`zone * count` on a map should be refused")
+except GogError as _e:
+    _fatal = [l for l in str(_e).splitlines() if l.startswith("gog: ") and "nothing was rendered" not in l]
+    assert len(_fatal) == 1 and "`count` cuts none" in _fatal[0], _e
+ok("a map makes room for its names, and a label the edge cuts is named")

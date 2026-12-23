@@ -7352,3 +7352,32 @@ end
     @refuses render_svg(data(t) + point + x(:k) + y(:v) + theme(ratio = "units")) "holds categories, which have no unit"
     @refuses theme(ratio = "equal") "or `\"units\"`"
 end
+
+# A name at the edge of a map is drawn whole, a label the panel's edge cuts is named in a
+# message, and a zone the map cannot draw is refused once (ruled 2026-12-22). The same
+# block runs in all four bindings.
+@testset "a map makes room for its names, and a label the edge cuts is named" begin
+    cities = data((lon = [126.98, 129.08, 126.85, 128.59], lat = [37.57, 35.18, 35.16, 38.2],
+                   place = ["Seoul", "Busan Metropolitan City", "Gwangju", "Sokcho"]))
+    named(; how...) = cities + point + x(:lon; how...) + y(:lat) + text + label(:place) +
+                      style(nudge = "right")
+    function told(p)
+        path, io = mktemp()
+        redirect_stderr(() -> render_svg(p), io)
+        close(io)
+        read(path, String)
+    end
+    @test told(named() + map()) == ""
+    for p in (named(), named(limits = (nothing, 129.1)) + map())
+        @test occursin("the label \"Busan Metropolitan City\" runs past the edge of its panel", told(p))
+    end
+    @test told(named(limits = (nothing, 130))) == ""
+    refused = try
+        render_svg(cities + zone * count + x(:lon) + y(:lat) + map())
+        ""
+    catch e
+        sprint(showerror, e)
+    end
+    fatal = [l for l in split(refused, '\n') if occursin("gog: ", l) && !occursin("nothing was rendered", l)]
+    @test length(fatal) == 1 && occursin("`count` cuts none", fatal[1])
+end

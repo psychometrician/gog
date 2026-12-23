@@ -163,7 +163,10 @@ text_value <- function(value, atom) {
 #'   \item{`ribbon`}{A band between two values across a span.}
 #'   \item{`text`}{Draws the string given by `label` at each position. A label is
 #'     dark, or white where white is easier to read on what is under it.
-#'     `color` and `style(color = )` set another color.}
+#'     `color` and `style(color = )` set another color. Where the data set the
+#'     end of an axis, that end moves out to hold a label that would pass the
+#'     panel's edge, by up to about a quarter of the panel. A label that the edge
+#'     still cuts is named in a message.}
 #'   \item{`rule`}{A reference line across the panel -- the threshold everything
 #'     else is compared against. Joined to a statistic that gives one value
 #'     (`mean`, `median`, `sum`, `max`, `min`, `quantile` or `count`), it marks

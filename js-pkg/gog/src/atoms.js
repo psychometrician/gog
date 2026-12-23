@@ -480,6 +480,10 @@ export const ribbon = bareAtom("mark", { mark: "ribbon" });
  * easier to read on what is under it. `color()` and `style({ color })` set
  * another color.
  *
+ * Where the data set the end of an axis, that end moves out to hold a label
+ * that would pass the panel's edge, by up to about a quarter of the panel. A
+ * label that the edge still cuts is named in a message.
+ *
  * Write `text` bare, without parentheses. Calling it, as `text()`, throws a
  * `GogError`, because a mark takes no arguments.
  *

@@ -243,6 +243,10 @@ text = _helped(Atom("mark", mark="text"), "The text mark: a string at each posit
     required channel, the way `x` and `y` are its position. A label is dark, or
     white where white is easier to read on what is under it. `color` and
     `style(color=)` set another color.
+
+    Where the data set the end of an axis, that end moves out to hold a label
+    that would pass the panel's edge, by up to about a quarter of the panel. A
+    label that the edge still cuts is named in a message.
 """, """
     Each car's name, written at its weight and mileage.
 

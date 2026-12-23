@@ -3812,10 +3812,9 @@ impl SvgRenderer {
         // the factor: a tenfold step is one length on both, whatever base each
         // labels its ticks in.
         let equal_units = spec.theme.resolved().equal_units();
+        let axis_unit = |warp: Option<scale::Warp>| warp.and_then(scale::Warp::log_base).map_or(1.0, f64::ln);
         let axes_ratio = (matches!(spec.coord, CoordSpace::Map(_)) || equal_units).then(|| {
-            let steps = |(lo, hi): (f64, f64), warp: Option<scale::Warp>| {
-                (hi - lo).abs() * warp.and_then(scale::Warp::log_base).map_or(1.0, f64::ln)
-            };
+            let steps = |(lo, hi): (f64, f64), warp: Option<scale::Warp>| (hi - lo).abs() * axis_unit(warp);
             (steps(xs, x_warp_of), steps(ys, y_warp_of))
         }).filter(|(w, h)| w.is_finite() && h.is_finite() && *w > 1e-12 && *h > 1e-12)
             .map(|(w, h)| w / h);
@@ -4498,7 +4497,8 @@ impl SvgRenderer {
             HashMap::new();
         // How far every flat label's letters reach past its point, over all panels
         // and moments, for the room the axes give them below.
-        let mut label_ink: Vec<crate::render::marks::LabelInk> = Vec::new();
+        // With them, the labels an edge cuts in any space (`CutLabels`).
+        let mut labels = crate::render::marks::LabelReach::default();
         // And how far every flat panel's outermost dots reach, for a page that
         // shares this plot's scale (`Drawn::glyph_ink`).
         let mut glyph_ink: Vec<crate::render::marks::LabelInk> = Vec::new();
@@ -4801,7 +4801,7 @@ impl SvgRenderer {
                                     let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                         x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                         color_maps.layer(li), &label_clip, &under, None, None, Some(g), None, &dots, &mut remarks,
-                                        &mut Vec::new(),
+                                        &mut labels,
                                         label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                     repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                                 }
@@ -5003,7 +5003,7 @@ impl SvgRenderer {
                                 let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                     color_maps.layer(li), &clip, &under, None, None, None,
-                                    Some((&scene, zs, z_field)), &dots, &mut remarks, &mut Vec::new(),
+                                    Some((&scene, zs, z_field)), &dots, &mut remarks, &mut labels,
                                     label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                 repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                             }
@@ -5217,7 +5217,7 @@ impl SvgRenderer {
                             } else {
                                 Vec::new()
                             };
-                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &under, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink,
+                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &under, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut labels,
                                 label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of)]));
                             repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                         }
@@ -5710,33 +5710,48 @@ impl SvgRenderer {
         // label passes is not moved, so a plot whose labels all fit is drawn once,
         // exactly as before. A category axis keeps its slots, a freed axis its
         // panels' own fits, and every other space has no axis end to widen.
+        //
+        // **A map's ends are widened as a flat plot's are** (ruled 2026-12-22). Its
+        // axes were left as the data set them, so "Busan Metropolitan City" beside
+        // the easternmost of four cities printed as "Bu". Its panel keeps one unit
+        // as long on both axes, as `theme(ratio = "units")` does, so its two axes
+        // take their room together (`room_for_labels_to_scale`).
         let flat_plane = !(is_polar || is_3d || is_globe || is_nest || is_network)
-            && network_cube.is_none() && map_degrees.is_none();
-        if self.label_room.is_none() && flat_plane && !label_ink.is_empty() {
-            let ends = |ch: Channel, range: (f64, f64), baseline: bool, open: bool| {
-                let (lo, hi) = fit_domain(ch);
-                (open && lo.is_none() && !(baseline && range.0 == 0.0),
-                 open && hi.is_none() && !(baseline && range.1 == 0.0))
-            };
-            let free_ends_x = ends(Channel::X, fit_xs, (has_any_bar && horizontal) || area_x || step_hist_x,
-                !free_x && cat_x.is_none() && !x_field.is_empty());
-            let free_ends_y = ends(Channel::Y, fit_ys,
-                (has_any_bar && !horizontal) || area_y || step_hist_y,
-                !free_y && cat_y.is_none() && !y_field.is_empty());
+            && network_cube.is_none();
+        let ends = |ch: Channel, range: (f64, f64), baseline: bool, open: bool| {
+            let (lo, hi) = fit_domain(ch);
+            (open && lo.is_none() && !(baseline && range.0 == 0.0),
+             open && hi.is_none() && !(baseline && range.1 == 0.0))
+        };
+        let numeric_x = flat_plane && !free_x && cat_x.is_none() && !x_field.is_empty();
+        // A circle's radius ends as an axis does, unless its angle is the measure.
+        let numeric_y = (flat_plane || (is_polar && !measure_on_angle))
+            && !free_y && cat_y.is_none() && !y_field.is_empty();
+        let free_ends_x = ends(Channel::X, fit_xs,
+            (has_any_bar && horizontal) || area_x || step_hist_x, numeric_x);
+        let free_ends_y = ends(Channel::Y, fit_ys,
+            (has_any_bar && !horizontal) || area_y || step_hist_y, numeric_y);
+        if self.label_room.is_none() && flat_plane && !labels.ink.is_empty() {
             // Room is measured in data order. On a reversed axis the ink that
             // reaches past the high end is the ink on the low side of the page.
-            let along_x: Vec<(f64, f64, f64, f64)> = label_ink.iter()
+            let along_x: Vec<(f64, f64, f64, f64)> = labels.ink.iter()
                 .map(|k| match rev_x {
                     false => (k.at.0, k.left, k.right, k.panel.0),
                     true => (k.at.0, k.right, k.left, k.panel.0),
                 }).collect();
-            let along_y: Vec<(f64, f64, f64, f64)> = label_ink.iter()
+            let along_y: Vec<(f64, f64, f64, f64)> = labels.ink.iter()
                 .map(|k| match rev_y {
                     false => (k.at.1, k.down, k.up, k.panel.1),
                     true => (k.at.1, k.up, k.down, k.panel.1),
                 }).collect();
-            let room = [room_for_labels(fit_xs, &along_x, free_ends_x),
-                        room_for_labels(fit_ys, &along_y, free_ends_y)];
+            let room = match (axes_ratio, grid.panels.first()) {
+                (Some(_), Some(p)) => room_for_labels_to_scale(
+                    [fit_xs, fit_ys], [&along_x, &along_y], [free_ends_x, free_ends_y],
+                    (p.rect.w() + 2.0 * grid.inset.0, p.rect.h() + 2.0 * grid.inset.1),
+                    [axis_unit(x_warp_of), axis_unit(y_warp_of)]),
+                _ => [room_for_labels(fit_xs, &along_x, free_ends_x),
+                      room_for_labels(fit_ys, &along_y, free_ends_y)],
+            };
             if room.iter().any(|r| r.0.is_some() || r.1.is_some()) {
                 return SvgRenderer { fit: self.fit.clone(), label_room: Some(room),
                                      places: std::cell::RefCell::new(None), ..*self }
@@ -5744,6 +5759,20 @@ impl SvgRenderer {
             }
         }
 
+        // After the room is given, so a label the second drawing holds is not named.
+        // A reversed axis has its low end on the other side of the page.
+        let edge = |numeric: bool, free: bool| match (numeric, free) {
+            (false, _) => crate::render::marks::Edge::Bare,
+            (true, true) => crate::render::marks::Edge::Open,
+            (true, false) => crate::render::marks::Edge::Held,
+        };
+        let sides = |numeric: bool, (lo, hi): (bool, bool), swapped: bool| match swapped {
+            false => [edge(numeric, lo), edge(numeric, hi)],
+            true => [edge(numeric, hi), edge(numeric, lo)],
+        };
+        let [left, right] = sides(numeric_x, free_ends_x, rev_x);
+        let [top, bottom] = sides(numeric_y, free_ends_y, !rev_y);
+        remarks.extend(labels.cut.remark([left, right, top, bottom], is_polar, self.composed));
         let mut seen = std::collections::HashSet::new();
         remarks.retain(|d| seen.insert(d.message.clone()));
         // Drawn by hand: the finished ink bent, its words left straight. Before the
@@ -5766,7 +5795,7 @@ impl SvgRenderer {
                      estimate_rows(false)),
             y_name,
             remarks,
-            label_ink,
+            label_ink: labels.ink,
             glyph_ink,
         }
     }

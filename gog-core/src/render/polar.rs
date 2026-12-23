@@ -65,6 +65,10 @@ pub(crate) const RING_NAME_GAP: f64 = 6.0;
 /// faceted in a row ran "sepal width" into the next panel's "petal width".
 const RIM_LABEL_REACH: f64 = 24.0;
 
+/// How far past the rim a mark is drawn before the panel's circle cuts it, in
+/// pixels: a dot at the rim keeps its outer half.
+pub(crate) const RIM_CLIP: f64 = 8.0;
+
 /// The circle's radius in `l`, and the room its ring of names takes beyond it
 /// across and down: the one sizing both [`Polar::new`] and [`inset`] read, so the
 /// circle drawn and the space it is said to take cannot disagree.

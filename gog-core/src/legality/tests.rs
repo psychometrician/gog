@@ -570,6 +570,62 @@ fn a_map_draws_cut_cells_and_refuses_what_cuts_none() {
         "{:?}", msgs(&out));
 }
 
+/// **A chain the earth cannot draw is refused once** (ruled 2026-12-22). The checks
+/// of the plane spoke first, about columns no fix to which would help: `zone *
+/// count` on a map was told that a number owns no cell, then that a map draws no
+/// `count`, and `zone * mean` was sent to put a category on a map's longitude. A
+/// transform the mark takes nowhere is the mark's to refuse, and was called valid
+/// grammar on a map as well.
+#[test]
+fn a_chain_the_earth_refuses_is_refused_once() {
+    let earth = [("map", CoordSpace::Map(Default::default())), ("globe", CoordSpace::Globe(Default::default()))];
+    // Rows enough for every fit, so nothing is refused for having too few.
+    let rows: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("gdp", (0..9).map(|i| f64::from(i * i)).collect())
+        .with_float("life", (0..9).map(|i| f64::from(i * 7 % 9)).collect())
+        .with_float("value", (0..9).map(f64::from).collect()))]);
+    let mut wrong = Vec::new();
+    for (word, space) in earth {
+        for mark in [Mark::Zone, Mark::Bar] {
+            if word == "map" && mark == Mark::Bar {
+                continue; // refused as a mark, whatever its chain
+            }
+            for t in USER_TRANSFORMS.iter().filter(|t| !matches!(t,
+                Transform::Bin | Transform::Density | Transform::Flow | Transform::Layout | Transform::Floor
+                    | Transform::Stack | Transform::Dodge | Transform::Quantile))
+            {
+                let layer = match t {
+                    Transform::Bounds => Layer::new(mark.clone()).bounds("gdp", "life"),
+                    _ => Layer::new(mark.clone()).transform(t.clone()),
+                };
+                let spec = PlotSpec::new().data("t").x("gdp").y("life").coord(space.clone()).layer(layer);
+                let out: Vec<String> = check(&spec, &rows).into_iter()
+                    .filter(|d| d.is_fatal()).map(|d| d.message).collect();
+                let chain = format!("{} * {}", mark_name(&mark), transform_name(t));
+                let taken = mark_takes_transform(&mark, t) != TransformLegality::None;
+                if out.len() != 1 || out[0].contains("is valid grammar") != taken {
+                    wrong.push(format!("`{chain} + {word}()`: {out:#?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // The way to the summary asked for, and the flat plot only where it draws.
+    let on_map = |l: Layer| check(&map_base().layer(l), &rows).remove(0).message;
+    let mean = on_map(Layer::new(Mark::Zone).transform(Transform::Mean).encode(Channel::Color, "value"));
+    assert!(mean.contains("`zone * bin * mean + color(<column>)` measures the column there")
+        && !mean.contains("flat"), "{mean}");
+    let count = on_map(Layer::new(Mark::Zone).transform(Transform::Count));
+    assert!(!count.contains("flat"), "two numbers own no cell in the plane either: {count}");
+    let banded = PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Map(Default::default()))
+        .layer(Layer::new(Mark::Zone).transform(Transform::Contour).encode(Channel::Color, "h"));
+    let banded = check(&banded, &grid_data(4, 3)).remove(0).message;
+    assert!(banded.contains("To draw `zone * contour` flat, drop `map()`."), "{banded}");
+    // With no transform the one source of sides left is a boundary.
+    let bare = check(&map_base().layer(Layer::new(Mark::Zone)), &data());
+    assert_eq!(bare.iter().filter(|d| d.is_fatal()).count(), 1, "{:?}", msgs(&bare));
+}
+
 /// **The globe draws the cells `bin` and `density` cut, and stands a spike in
 /// each** (ruled 2026-12-05): the map's cut, bent onto the sphere, and the cube's
 /// 3-D histogram on the radius. What cuts nothing is refused in the map's words
@@ -12971,8 +13027,7 @@ fn a_number_on_an_evenly_spaced_grid_bounds_a_zone() {
     assert!(grid(Some(CoordSpace::Polar(crate::ir::PolarView::default()))).is_empty());
     let d = grid(Some(CoordSpace::Map(crate::ir::MapView::default())));
     assert!(d.iter().any(|m| m.kind == DiagnosticKind::Illegal
-        && m.message.contains("nothing here says where its sides are")
-        && m.message.contains("a number whose values are evenly spaced")), "{:?}", msgs(&d));
+        && m.message.contains("nothing here says which rows are one region")), "{:?}", msgs(&d));
     // `gap` has air to set in a grid's cell, as in a category's.
     let mut gapped = Layer::new(Mark::Zone).encode(Channel::Color, "h");
     gapped.style.gap = Some(0.2);

@@ -897,6 +897,71 @@ pub(crate) fn room_for_labels(
     )
 }
 
+/// [`room_for_labels`] for a panel whose shape follows its axes, one unit as long
+/// on both: a `map()`, and `theme(ratio = "units")` (ruled 2026-12-22).
+///
+/// Such a panel is as large as its cell allows in one direction and shorter than
+/// it in the other, so the two axes cannot be widened one at a time. Room given
+/// to a name on the right makes the panel wider where its cell has width to
+/// spare, and costs the data nothing. Where the cell has none, the whole drawing
+/// shrinks, `y` with `x`, and a name at the top then reaches past in turn. So the
+/// ends and the size of a pixel are found together, over the cell.
+///
+/// `ink` holds the labels along `x` and along `y`, as [`room_for_labels`] takes
+/// them, `cell` is the width and height the panel may use, and `unit` how long one
+/// unit of each axis is in the measure they share (1 and 1, but for two log axes
+/// of different bases).
+///
+/// A label may take [`LABEL_ROOM_MAX`] of the cell, and as large a share of the
+/// length the panel leaves empty in it, which costs the data nothing. The empty
+/// length is less than the cell's, so two labels at opposite ends ask for less
+/// than all of it, and the data keeps half of what it had, as on a flat plot.
+pub(super) fn room_for_labels_to_scale(
+    ranges: [(f64, f64); 2],
+    ink: [&[(f64, f64, f64, f64)]; 2],
+    free: [(bool, bool); 2],
+    cell: (f64, f64),
+    unit: [f64; 2],
+) -> [(Option<f64>, Option<f64>); 2] {
+    let len = [cell.0, cell.1];
+    let spans = |r: &[(f64, f64); 2]| [0, 1].map(|a| (r[a].1 - r[a].0) * unit[a]);
+    if spans(&ranges).iter().chain(&len).any(|v| !(*v > 0.0)) {
+        return [(None, None); 2];
+    }
+    let tol = [0, 1].map(|a| (ranges[a].1 - ranges[a].0) * 1e-9);
+    let first = spans(&ranges);
+    let pixel = (first[0] / len[0]).max(first[1] / len[1]);
+    let most = [0, 1].map(|a| LABEL_ROOM_MAX * (len[a] + (len[a] - first[a] / pixel)));
+    let mut ends = ranges;
+    for _ in 0..64 {
+        let span = spans(&ends);
+        let pixel = (span[0] / len[0]).max(span[1] / len[1]);
+        let mut need = ends;
+        for a in [0, 1] {
+            let per = pixel / unit[a];
+            for &(v, low, high, _) in ink[a] {
+                if !v.is_finite() {
+                    continue;
+                }
+                if free[a].0 && low <= most[a] {
+                    need[a].0 = need[a].0.min(v - low * per);
+                }
+                if free[a].1 && high <= most[a] {
+                    need[a].1 = need[a].1.max(v + high * per);
+                }
+            }
+        }
+        if [0, 1].iter().all(|&a| need[a].0 >= ends[a].0 - tol[a] && need[a].1 <= ends[a].1 + tol[a]) {
+            break;
+        }
+        ends = need;
+    }
+    [0, 1].map(|a| (
+        (ends[a].0 < ranges[a].0 - tol[a]).then_some(ends[a].0),
+        (ends[a].1 > ranges[a].1 + tol[a]).then_some(ends[a].1),
+    ))
+}
+
 /// The most of a panel's length one label's letters may take past its point and
 /// still be given room ([`room_for_labels`]).
 pub(super) const LABEL_ROOM_MAX: f64 = 0.25;

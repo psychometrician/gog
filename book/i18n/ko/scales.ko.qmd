@@ -522,7 +522,22 @@ data(gapminder_2007) + bar * mean + y(continent) + x(life) +
 
 *"gapminder 2007에서: mean으로 도출한 bar, y는 continent, x는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 1자리, nudge는 right."*
 
-Oceania의 80.7은 패널 오른쪽 가장자리보다 조금 안쪽에서 끝납니다. 축을 늘릴 때는 데이터가 정하는 끝만 늘리고, 기준선은 그대로 둡니다. 여러분이 [`limits`](#limits-stating-the-range-yourself)로 정한 끝도 그대로 두며, 그 끝을 넘는 레이블은 패널 가장자리에서 잘립니다.
+Oceania의 80.7은 패널 오른쪽 가장자리보다 조금 안쪽에서 끝납니다. 축을 늘릴 때는 데이터가 정하는 끝만 늘리고, 기준선은 그대로 둡니다. 여러분이 [`limits`](#limits-stating-the-range-yourself)로 정한 끝도 그대로 두며, 그 끝을 넘는 레이블은 패널 가장자리에서 잘립니다. 잘린 레이블이 있으면, 어느 레이블이 잘렸는지 알리는 메시지가 나옵니다.
+
+```{r}
+#| message: true
+data(gapminder_2007) + bar * mean + y(continent) + x(life, limits = c(0, 81)) +
+  text * mean + label(life, decimals = 1) + style(nudge = "right") +
+  title("The life axis ends at 81")
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, y는 continent, x는 0부터 81까지의 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 1자리, nudge는 right."*
+
+Europe의 77.6은 마지막 숫자가 반쯤 잘렸고, Oceania의 80.7은 아예 보이지 않습니다. `limits = c(0, 90)`처럼 표시 범위를 더 넓게 정하면 두 레이블이 모두 들어갑니다.
+
+데이터가 정하는 끝도 아주 긴 레이블에 맞추어 늘어나지는 않습니다. 패널의 폭이나 높이의 4분의 1쯤을 넘게 차지할 레이블은 여기서도 잘립니다. 이때는 `style(size = )`로 글자를 작게 하거나 `theme(width = )`나 `theme(height = )`로 그래프를 크게 하라는 제안도 메시지에 함께 나옵니다.
+
+[지도](map.qmd#naming-places)와, [두 축에서 한 단위의 길이를 같게 그린 그래프](style.qmd#equal-units-on-both-axes)에서도 이름이 들어갈 만큼 축을 늘립니다.
 
 ## 색과 크기에도 쓰는 척도 {#a-scale-is-not-only-for-axes}
 

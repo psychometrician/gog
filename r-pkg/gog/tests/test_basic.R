@@ -11284,3 +11284,34 @@ local({
     stop("FAIL: another word for the ratio should be told the one gog has")
   cat("PASS: equal units draw one unit as long on both axes\n")
 })
+
+# ---------------------------------------------------------------------------
+# A name at the edge of a map is drawn whole, a label the panel's edge cuts is
+# named in a message, and a zone the map cannot draw is refused once (ruled
+# 2026-12-22). The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  cities <- data.frame(lon = c(126.98, 129.08, 126.85, 128.59), lat = c(37.57, 35.18, 35.16, 38.2),
+                       place = c("Seoul", "Busan Metropolitan City", "Gwangju", "Sokcho"))
+  named <- function(...) data(cities) + point + x(lon, ...) + y(lat) + text + label(place) +
+    style(nudge = "right")
+  told <- function(p) {
+    said <- character()
+    withCallingHandlers(render_svg(p),
+                        message = function(m) { said <<- c(said, conditionMessage(m)); invokeRestart("muffleMessage") })
+    paste(said, collapse = "")
+  }
+  if (nzchar(told(named() + map())))
+    stop("FAIL: every name on the map has room: ", told(named() + map()))
+  for (p in list(named(), named(limits = c(NA, 129.1)) + map()))
+    if (!grepl('the label "Busan Metropolitan City" runs past the edge of its panel', told(p), fixed = TRUE))
+      stop("FAIL: a label the edge cuts should be named, got: ", told(p))
+  if (nzchar(told(named(limits = c(NA, 130)))))
+    stop("FAIL: limits that reach further hold the label: ", told(named(limits = c(NA, 130))))
+  refused <- tryCatch(render_svg(data(cities) + zone * count + x(lon) + y(lat) + map()), error = conditionMessage)
+  fatal <- grep("^gog: ", strsplit(refused, "\n", fixed = TRUE)[[1]], value = TRUE)
+  fatal <- fatal[!grepl("nothing was rendered", fatal, fixed = TRUE)]
+  if (length(fatal) != 1 || !grepl("`count` cuts none", fatal, fixed = TRUE))
+    stop("FAIL: `zone * count` on a map is refused once, got: ", refused)
+  cat("PASS: a map makes room for its names, and a label the edge cuts is named\n")
+})

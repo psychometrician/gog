@@ -886,6 +886,149 @@ fn the_room_for_a_label_is_the_fit_that_holds_its_letters() {
                (None, None), "a label inside the panel asks for nothing");
 }
 
+/// Four cities, the easternmost with a long name.
+fn cities() -> HashMap<String, DataFrame> {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("lon", vec![126.98, 129.08, 126.85, 128.59])
+        .with_float("lat", vec![37.57, 35.18, 35.16, 38.2])
+        .with_float("n", vec![1.0, 2.0, 3.0, 4.0])
+        .with_str("place", s(&["Seoul", "Busan Metropolitan City", "Gwangju", "Sokcho"])))])
+}
+
+/// The cities, each named to the right of its dot.
+fn named_cities(x: (Option<f64>, Option<f64>)) -> PlotSpec {
+    let mut text = Layer::new(Mark::Text).encode(Channel::Label, "place");
+    text.style.nudge = Some("right".into());
+    PlotSpec::new().data("t").x_limited("lon", x.0, x.1).y("lat")
+        .layer(Layer::new(Mark::Point)).layer(text)
+}
+
+fn cut_note(d: &Drawn) -> Option<String> {
+    d.remarks.iter().find(|r| r.message.contains("cut there")).map(|r| {
+        assert_eq!(r.kind, crate::legality::DiagnosticKind::Assumption, "it draws, and says so");
+        r.message.clone()
+    })
+}
+
+/// **A panel that draws one unit alike on both axes makes room for its names too**
+/// (ruled 2026-12-22): a `map()`, and `theme(ratio = "units")`. The first drawing
+/// is the defect, the name cut at the panel's side, and the second holds it.
+#[test]
+fn a_map_and_a_plot_in_equal_units_make_room_for_their_names() {
+    let data = cities();
+    let map = |view| {
+        let mut p = named_cities((None, None));
+        p.coord = CoordSpace::Map(view);
+        p
+    };
+    let units = {
+        let mut p = named_cities((None, None));
+        p.theme.ratio = Some(crate::ir::Ratio::Named("units".into()));
+        p
+    };
+    let angle = crate::ir::MapView { preserve: crate::ir::Preserve::Angle, ..Default::default() };
+    for (what, spec) in [("a map", map(Default::default())), ("a map keeping angles", map(angle)),
+                         ("equal units", units)] {
+        let first = SvgRenderer { label_room: Some([(None, None); 2]), ..SvgRenderer::default() };
+        assert!(cut_note(&first.draw(&spec, &data)).is_some(), "{what}: the first drawing cuts it");
+        let drawn = SvgRenderer::default().draw(&spec, &data);
+        assert_eq!(cut_note(&drawn), None, "{what}: every name is whole");
+    }
+    // An end stated with `limits` is the author's, on a map as on a flat plot.
+    let mut stated = named_cities((None, Some(129.1)));
+    stated.coord = CoordSpace::Map(Default::default());
+    let said = cut_note(&SvgRenderer::default().draw(&stated, &data)).expect("the name is cut");
+    assert!(said.contains("\"Busan Metropolitan City\" runs past the edge"), "{said}");
+}
+
+/// The two axes of such a panel are widened together. A 200 by 100 cell over 0 to
+/// 10 on both draws a square panel, 0.1 to a pixel, with 100 px of width to spare:
+/// a name 40 px past the right end takes them from the spare width. With a cell as
+/// tall as it is wide there is none, so the whole drawing shrinks, and an end on
+/// `y` that held its label before has to move as well.
+#[test]
+fn the_room_for_a_name_in_equal_units_is_found_on_both_axes_together() {
+    let flat = (0.0, 10.0);
+    let east = [(10.0, 0.0, 40.0, 0.0)];
+    let roomy = room_for_labels_to_scale([flat; 2], [&east, &[]], [(true, true); 2], (200.0, 100.0), [1.0; 2]);
+    assert!((roomy[0].1.expect("the right end moves") - 14.0).abs() < 1e-6, "{roomy:?}");
+    assert_eq!((roomy[0].0, roomy[1]), (None, (None, None)), "nothing else does");
+
+    let up = [(9.0, 0.0, 10.0, 0.0)];
+    let square = |x: &[(f64, f64, f64, f64)]|
+        room_for_labels_to_scale([flat; 2], [x, &up], [(true, true); 2], (100.0, 100.0), [1.0; 2]);
+    assert_eq!(square(&[]), [(None, None); 2], "10 px over 9 of 10 just fits");
+    let both = square(&[(10.0, 0.0, 20.0, 0.0)]);
+    let (x, y) = (both[0].1.expect("x moves"), both[1].1.expect("and y with it"));
+    let pixel = x.max(y) / 100.0;
+    assert!((x - (10.0 + 20.0 * pixel)).abs() < 1e-6 && (y - (9.0 + 10.0 * pixel)).abs() < 1e-6, "{both:?}");
+    // The most a name may ask for, and an end that may not move.
+    assert_eq!(square(&[(10.0, 0.0, 26.0, 0.0)]), [(None, None); 2], "over a quarter of the cell");
+    assert_eq!(room_for_labels_to_scale([flat; 2], [&east, &[]], [(true, false); 2], (200.0, 100.0), [1.0; 2]),
+               [(None, None); 2]);
+}
+
+/// **A label the panel's edge cuts is said** (ruled 2026-12-22), once for the plot,
+/// with the ways out that work where it was cut. A name cut short reads as another
+/// name, and none of these printed a message.
+#[test]
+fn a_label_the_panel_cuts_is_said() {
+    let data = cities();
+    let said = |p: &PlotSpec| cut_note(&SvgRenderer::default().draw(p, &data));
+    // Longer than the quarter of the panel an axis gives: three ways out, and each
+    // one, taken, leaves nothing to say.
+    let long = said(&named_cities((None, None))).expect("the name is cut");
+    assert!(long.contains("the label \"Busan Metropolitan City\" runs past the edge of its panel")
+        && long.contains("use smaller letters (`style(size = )`), a wider plot (`theme(width = )`), \
+                          or `limits` on `x` that reach further"), "{long}");
+    let mut smaller = named_cities((None, None));
+    smaller.layers[1].style.size = Some(11.0);
+    let mut wider = named_cities((None, None));
+    wider.theme.width = Some(1000.0);
+    for (way, p) in [("smaller letters", smaller), ("limits", named_cities((None, Some(130.0))))] {
+        assert_eq!(said(&p), None, "{way}");
+    }
+    let wide = SvgRenderer { width: 1000.0, ..SvgRenderer::default() };
+    assert_eq!(cut_note(&wide.draw(&wider, &data)), None, "a wider plot");
+    // At a stated end only a further one helps, whatever the letters' size.
+    let mut held = Layer::new(Mark::Text).encode(Channel::Label, "n");
+    held.style.nudge = Some("up".into());
+    let bars = PlotSpec::new().data("t").x("place").y_limited("n", Some(0.0), Some(4.0))
+        .layer(Layer::new(Mark::Bar)).layer(held);
+    let held = said(&bars).expect("the number over the tallest bar is cut");
+    assert!(held.ends_with("To print the whole of it, write `limits` on `y` that reach further."), "{held}");
+    // Round a circle the letters are cut at the rim, and the radius is `y`.
+    let mut round = PlotSpec::new().data("t").x("place").y("n")
+        .layer(Layer::new(Mark::Text).encode(Channel::Label, "place"));
+    round.coord = CoordSpace::Polar(Default::default());
+    let mut held = round.clone();
+    held.layers[0].style.size = Some(40.0);
+    let rim = said(&held).expect("a large name at the rim is cut");
+    assert!(rim.contains("a larger plot (`theme(width =, height = )`), or `limits` on `y`"), "{rim}");
+    // Each name once, however many rows carry it, and three of them written out.
+    let far = |c: char| format!("{c} name far too long for the room an axis gives a label");
+    let names: Vec<String> = ['a', 'b', 'b', 'c', 'd'].into_iter().map(far).collect();
+    let crowd = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("lon", vec![10.0, 10.0, 9.9, 10.0, 10.0])
+        .with_float("lat", vec![1.0, 2.0, 3.0, 4.0, 5.0])
+        .with_str("place", names))]);
+    let many = cut_note(&SvgRenderer::default().draw(&named_cities((None, None)), &crowd)).expect("all are cut");
+    assert!(many.contains(&format!("4 labels run past the edge of their panel and are cut there: \"{}\", \"{}\", \"{}\" \
+                                    and 1 more. To print the whole of them,", far('a'), far('b'), far('c'))), "{many}");
+}
+
+/// The width a font draws, for saying that a word is cut. The estimate that makes
+/// room for one gives every letter 0.58 of its size, which put a word of narrow
+/// letters past an edge it does not reach.
+#[test]
+fn a_word_of_narrow_letters_is_not_said_to_be_cut() {
+    use crate::render::text::{drawn_text_width, estimate_text_width};
+    assert!((drawn_text_width("Illinois", 1000.0) - (278 + 222 * 4 + 556 * 2 + 500) as f64).abs() < 1e-6);
+    assert!(drawn_text_width("Illinois", 13.0) < 0.62 * estimate_text_width("Illinois", 13.0));
+    assert_eq!(drawn_text_width("서울", 10.0), 20.0, "a letter outside the table counts as before");
+}
+
 /// **A label that moves an axis end keeps clear of the frame** (ruled
 /// 2026-12-21). With 3 px of air a star nudged up above the highest point sat
 /// against the top of the panel while the point under it kept the axis's whole

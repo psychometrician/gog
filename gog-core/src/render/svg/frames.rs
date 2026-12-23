@@ -40,7 +40,7 @@ impl SvgRenderer {
         // scale could not place, not an edge to shave the glyphs sitting on the rim.
         writeln!(svg,
             r#"  <clipPath id="{clip}"><circle cx="{cx:.2}" cy="{cy:.2}" r="{r:.2}"/></clipPath>"#,
-            cx = p.cx, cy = p.cy, r = p.r_max + 8.0
+            cx = p.cx, cy = p.cy, r = p.r_max + crate::render::polar::RIM_CLIP
         ).unwrap();
 
         // A pie has no radial scale to ring and no angular categories to spoke: its

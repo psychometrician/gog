@@ -76,6 +76,31 @@ pub(crate) fn estimate_text_width(text: &str, font_size: f64) -> f64 {
     text.chars().map(char_width_em).sum::<f64>() * font_size
 }
 
+/// How wide `text` is drawn, letter by letter, in pixels.
+///
+/// [`estimate_text_width`] gives every letter one generous width, which is right
+/// for making room and wrong for saying that a word is cut: it puts "Illinois" a
+/// quarter longer than any font draws it. These are the widths of Helvetica, which
+/// the common screen fonts keep close to, in thousandths of the letters' size. A
+/// letter outside the table counts as that estimate does.
+pub(crate) fn drawn_text_width(text: &str, font_size: f64) -> f64 {
+    /// From the space (32) to the tilde (126).
+    const WIDTHS: [u16; 95] = [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+    ];
+    text.chars()
+        .map(|c| match (c as usize).checked_sub(32).and_then(|i| WIDTHS.get(i)) {
+            Some(&w) => f64::from(w) / 1000.0,
+            None => char_width_em(c),
+        })
+        .sum::<f64>() * font_size
+}
+
 pub(crate) fn estimate_cap_height(font_size: f64) -> f64 {
     font_size * 0.72
 }

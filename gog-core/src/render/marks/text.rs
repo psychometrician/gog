@@ -10,7 +10,7 @@ use crate::render::polar::Polar;
 use crate::render::encode::{opacity_at, text_size_at};
 use crate::render::ground::{self, Ground, Word};
 use crate::render::svg::{SvgRenderer, AXIS_EXPAND, TEXT_FILL, TEXT_FILL_LIGHT};
-use crate::render::text::{esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
+use crate::render::text::{drawn_text_width, esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
 use crate::render::svg::unit_norm;
 use crate::render::{hash01, Layout, Whole};
 
@@ -77,8 +77,9 @@ impl SvgRenderer {
         // renderer to give them room on the axes (`LabelInk`). Written only on the
         // flat plane, for a label drawn at its point: a repelled one is held
         // inside the panel by its placement, and no other space has an axis end
-        // to widen.
-        ink: &mut Vec<LabelInk>,
+        // to widen. And, in every space, the labels the panel's edge cuts
+        // (`CutLabels`), which the renderer says once for the whole plot.
+        ink: &mut LabelReach,
         // The scale that placed the label's own column, when the label names a
         // position column that a log or a power scale bends (`label(v)` beside
         // `y(v, scale = "log")`). The frame holds that column as positions, so the
@@ -617,13 +618,19 @@ impl SvgRenderer {
                     down = down.max(cy - by);
                 }
                 let (air_x, air_y) = (label_air(l.w()), label_air(l.h()));
-                ink.push(LabelInk {
+                ink.ink.push(LabelInk {
                     at: (x_vals[i], y_vals[i]),
                     left: left + air_x, right: right + air_x,
                     up: up + air_y, down: down + air_y,
                     panel: (l.w(), l.h()),
                 });
             }
+        }
+        // The panel's edge cuts whatever runs past it, so what it cuts is written
+        // down: the letters, at the widths a font draws them.
+        for ((k, _, _, _, label), word) in placed.iter().zip(&words) {
+            let size = fs * share_at(*k);
+            ink.cut.note(label, &Word { along: along(drawn_text_width(label, size)), ..*word }, size, l, polar);
         }
         if let (Some(b), Some(boxed)) = (&back, &boxed) {
             write_boxes(svg, b, Some(clip), boxed);
@@ -1201,6 +1208,133 @@ pub(crate) struct LabelInk {
     /// The panel's width and height, which turn a reach in pixels into one in
     /// the scale's units.
     pub(crate) panel: (f64, f64),
+}
+
+/// What one drawing of a layer's labels hands the renderer: how far each reaches
+/// past its point, and which ones the panel's edge cuts.
+#[derive(Debug, Default)]
+pub(crate) struct LabelReach {
+    pub(crate) ink: Vec<LabelInk>,
+    pub(crate) cut: CutLabels,
+}
+
+/// The labels whose letters the panel's edge cuts, over every panel and moment,
+/// each named once.
+///
+/// **A name cut short reads as another name, so it is said** (ruled 2026-12-22):
+/// "Busan Metropolitan City" printed as "Bu" with no message. An axis makes room
+/// for its labels (`svg::room_for_labels`), and four kinds are left without any: a
+/// label longer than the share an axis gives, one past an end stated with
+/// `limits`, one on a category's outer slot, and one in a space whose panel has no
+/// axis to widen.
+#[derive(Debug, Default)]
+pub(crate) struct CutLabels {
+    names: Vec<String>,
+    /// Whether any runs past the left, right, top and bottom edge. Round a circle
+    /// the one edge is the rim, where the radius ends, and it is the top's.
+    past: [bool; 4],
+}
+
+/// What stands at one side of the panel, for a label that ran past it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Edge {
+    /// An end of a numeric axis that the data chose.
+    Open,
+    /// An end that stays where it is: stated with `limits`, or a bar's baseline.
+    Held,
+    /// No numeric axis: a category's outer slot, a freed axis, or another space.
+    Bare,
+}
+
+impl CutLabels {
+    /// How far past the edge letters have to run to be cut, as a share of their
+    /// size: about half a letter. Less than that is inside the error of a width
+    /// read without the font, and a word that lost it still reads.
+    const PAST: f64 = 0.25;
+
+    fn note(&mut self, label: &str, word: &Word, size: f64, l: &Layout, polar: Option<&Polar>) {
+        if label.trim().is_empty() {
+            return;
+        }
+        let by = Self::PAST * size;
+        let mut past = [false; 4];
+        for (x, y) in word.corners((0.0, 0.0)) {
+            if let Some(p) = polar {
+                past[2] |= (x - p.cx).hypot(y - p.cy) > p.r_max + crate::render::polar::RIM_CLIP + by;
+                continue;
+            }
+            past[0] |= x < l.x0 - by;
+            past[1] |= x > l.x1 + by;
+            past[2] |= y < l.y0 - by;
+            past[3] |= y > l.y1 + by;
+        }
+        if past == [false; 4] {
+            return;
+        }
+        for (all, one) in self.past.iter_mut().zip(past) {
+            *all |= one;
+        }
+        if !self.names.iter().any(|n| n == label) {
+            self.names.push(label.to_string());
+        }
+    }
+
+    /// The Assumption the plot owes its reader. `edges` is what stands at the left,
+    /// right, top and bottom of the panel, and `round` a circle's, whose one end is
+    /// the radius's and whose size is held by the shorter side.
+    ///
+    /// **Each way out is offered only where it works.** At an end that is held, a
+    /// label over a value the end stands at is past the edge at any size, so only a
+    /// further end holds it. Where the data chose the end, the axis would have made
+    /// room for a shorter label, so smaller letters, a larger plot and stated ends
+    /// all do. Where no numeric axis ends, there is no end to state. A plot in an
+    /// arrangement (`composed`) has a share of its size, so the arrangement grows.
+    pub(crate) fn remark(&self, edges: [Edge; 4], round: bool, composed: bool) -> Option<Diagnostic> {
+        let quoted: Vec<String> = self.names.iter().take(3).map(|n| format!("\"{n}\"")).collect();
+        let named = match (self.names.len(), quoted.as_slice()) {
+            (0, _) => return None,
+            (1, _) => format!("the label {} runs past the edge of its panel and is cut there", quoted[0]),
+            (n @ 2..=3, [init @ .., last]) => format!(
+                "{n} labels run past the edge of their panel and are cut there: {} and {last}", init.join(", ")),
+            (n, _) => format!(
+                "{n} labels run past the edge of their panel and are cut there: {} and {} more",
+                quoted.join(", "), n - 3),
+        };
+        let them = if self.names.len() == 1 { "it" } else { "them" };
+        // The two axes, each with whether a label ran past an end of this kind.
+        let cut = |kind: Edge| [0, 2].map(|a| (a..a + 2).any(|i| self.past[i] && edges[i] == kind));
+        let (held, open, bare) = (cut(Edge::Held), cut(Edge::Open), cut(Edge::Bare));
+        let limits = |on: [bool; 2]| match on {
+            [true, true] => Some("`limits` on `x` and `y` that reach further"),
+            [true, false] => Some("`limits` on `x` that reach further"),
+            [false, true] => Some("`limits` on `y` that reach further"),
+            [false, false] => None,
+        };
+        let whole = if composed { "arrangement" } else { "plot" };
+        let larger = match [open[0] || bare[0], open[1] || bare[1]] {
+            [false, false] => None,
+            _ if round => Some(format!("a larger {whole} (`theme(width =, height = )`)")),
+            [true, false] => Some(format!("a wider {whole} (`theme(width = )`)")),
+            [false, true] => Some(format!("a taller {whole} (`theme(height = )`)")),
+            [true, true] => Some(format!("a larger {whole} (`theme(width =, height = )`)")),
+        };
+        let small = "smaller letters (`style(size = )`)";
+        let ways = match (limits(held), larger) {
+            (Some(l), None) => format!("write {l}"),
+            (Some(l), Some(larger)) => format!("write {l}, and use {small} or {larger}"),
+            (None, larger) => {
+                let larger = larger.unwrap_or_default();
+                match limits(open) {
+                    Some(l) => format!("use {small}, {larger}, or {l}"),
+                    None => format!("use {small} or {larger}"),
+                }
+            }
+        };
+        Some(Diagnostic {
+            kind: DiagnosticKind::Assumption,
+            message: format!("gog: {named}. To print the whole of {them}, {ways}."),
+        })
+    }
 }
 
 /// The clear space kept between a label and the panel's edge, in pixels, so the

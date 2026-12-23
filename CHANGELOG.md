@@ -132,6 +132,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   longer suggests `tick_count`. `style(nudge = )` on the names of these flows was
   accepted and moved nothing. It is refused too, because each name is already
   beside its place.
+- **A label that the panel's edge cuts is named in a message.** A label past an
+  end you stated with `limits`, one that needs more than about a quarter of the
+  panel, and one past the rim in `polar()` were cut without a word. The message
+  names them and says which change prints them whole: `limits` that reach
+  further, smaller letters, or a larger plot.
 - **A label is printed in white where white is easier to read.** With no color
   set, `text` printed every label in one dark color, so a number on a dark cell
   or bar was hard to read. Each label is now dark or white, whichever is easier
@@ -180,6 +185,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A map makes room for the names at its edge.** On `map()`, a name past the
+  last place was cut at the panel's side, so "Busan Metropolitan City" printed
+  as "Bu". The map is now widened to hold it, as an axis is. An end stated with
+  `limits` stays where it is.
+- **A `zone` or `bar` that a map or a globe cannot draw is refused once.**
+  `zone * count + map()` was told that a number owns no cell, and then that a
+  map does not draw it; other transforms had up to three messages. There is one
+  now, and it offers `zone * bin * mean + color(<column>)` where a summary was
+  asked for, and the flat plot only where the flat plot draws.
 - **The names on an arc diagram stay on the image.** With `style(size = )` or
   `style(angle = )` on `text * flow(from, to, same_places = TRUE)`, the image
   left room for small, level names, so a larger name lost its first letters and a

@@ -423,6 +423,21 @@ so `data(capitals)` is written twice: once before `point` and once before
 `text`. `style(nudge = "up")` moves each name up so that it does not cover its
 dot.
 
+The outlines of the countries set the edges of that map. Without the outlines,
+the five cities set the edges, and a name beside the city furthest east can
+reach past the right edge. The map is then widened to hold the name, as an axis
+is widened in the section
+[The axis fits your data](scales.qmd#the-axis-fits-your-data). That city is
+Canberra, and its name is printed whole:
+
+```{r}
+data(capitals) + point + text + x(lon) + y(lat) + label(name) +
+  style(nudge = "right") + map() + title("Five capitals and no outlines")
+```
+
+*"Given the capitals: points and also text, x is lon, y is lat, label by name,
+with nudge right, in the map space."*
+
 ## What a map refuses {#what-a-map-refuses}
 
 You may want a histogram of the earthquakes by longitude, which on a flat plot

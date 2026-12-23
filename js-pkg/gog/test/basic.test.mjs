@@ -7962,3 +7962,30 @@ test("equal units draw one unit as long on both axes", () => {
     /holds categories, which have no unit/);
   refuses(() => theme({ ratio: "equal" }), /or `"units"`/);
 });
+
+// A name at the edge of a map is drawn whole, a label the panel's edge cuts is named in a
+// message, and a zone the map cannot draw is refused once (ruled 2026-12-22). The same
+// block runs in all four bindings.
+test("a map makes room for its names, and a label the edge cuts is named", () => {
+  const cities = data({ lon: [126.98, 129.08, 126.85, 128.59], lat: [37.57, 35.18, 35.16, 38.2],
+    place: ["Seoul", "Busan Metropolitan City", "Gwangju", "Sokcho"] });
+  const named = (limits, ...more) => plot(cities, point, x(col.lon, limits ? { limits } : {}), y(col.lat),
+    text, label(col.place), style({ nudge: "right" }), ...more);
+  const told = (p) => {
+    const said = [];
+    const write = process.stderr.write;
+    process.stderr.write = (chunk) => { said.push(String(chunk)); return true; };
+    try { render_svg(p); } finally { process.stderr.write = write; }
+    return said.join("");
+  };
+  assert.equal(told(named(null, map())), "");
+  for (const p of [named(), named([null, 129.1], map())]) {
+    assert.match(told(p), /the label "Busan Metropolitan City" runs past the edge of its panel/);
+  }
+  assert.equal(told(named([null, 130])), "");
+  assert.throws(() => render_svg(plot(cities, layer(zone, count), x(col.lon), y(col.lat), map())), (e) => {
+    const fatal = String(e.message).split("\n")
+      .filter((l) => l.startsWith("gog: ") && !l.includes("nothing was rendered"));
+    return fatal.length === 1 && fatal[0].includes("`count` cuts none");
+  });
+});

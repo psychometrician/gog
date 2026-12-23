@@ -361,6 +361,10 @@ Draws the text given by [`label`](@ref) at each position. A label is dark, or
 white where white is easier to read on what is under it. [`color`](@ref) and
 `style(color = )` set another color.
 
+Where the data set the end of an axis, that end moves out to hold a label that
+would pass the panel's edge, by up to about a quarter of the panel. A label that
+the edge still cuts is named in a message.
+
 $MARK_HELP
 
 # Examples

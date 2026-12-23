@@ -1153,9 +1153,25 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             // kernel's reach are the earth's (`transform::Surface`). What is left here
             // is a zone transform that cuts nothing, which has no cells to draw in
             // either space. The two answer in one set of words, the space's name aside.
-            (true, None) if !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) => {
-                let t = transform_name(&layer.transforms[0]);
+            (true, None) if earth_refuses_chain(spec, layer) => {
+                let first = &layer.transforms[0];
+                let t = transform_name(first);
                 let (word, on) = geo_names(spec);
+                // The way to the summary the reader asked for, as `bar`'s is below.
+                let summary = if crate::transform::has_reduction(std::slice::from_ref(first)) {
+                    format!(", and `zone * bin * {t} + color(<column>)` measures the column there")
+                } else {
+                    String::new()
+                };
+                // The flat plot is offered only where it draws. Longitude and latitude
+                // are numbers, so a tally of them is refused there too.
+                let mut flat = spec.clone();
+                flat.coord = CoordSpace::default();
+                flat.layers = vec![layer.clone()];
+                let flat = match trial_draws(&flat, data) {
+                    true => format!(" To draw `zone * {t}` flat, drop `{word}()`."),
+                    false => String::new(),
+                };
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Unsupported,
                     message: format!(
@@ -1163,11 +1179,12 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                          not draw it: {on} a zone's sides come from a boundary, or from \
                          the cells `bin` and `density` cut from longitude and latitude, and \
                          `{t}` cuts none. `zone * bin + x(<lon>) + y(<lat>) + {word}()` counts \
-                         the rows in each cell, or drop `{word}()` to draw `zone * {t}` flat."
+                         the rows in each cell{summary}.{flat}"
                     ),
                 });
             }
-            (true, None) if cuts_into_cells(&layer.transforms) => {}
+            // With a cut the cells draw, and a transform no zone takes is refused as one.
+            (true, None) if !layer.transforms.is_empty() => {}
             (true, None) => {
                 let (_, on) = geo_names(spec);
                 out.push(Diagnostic {
@@ -1177,7 +1194,8 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                          nothing here says which rows are one region — a boundary arrives as \
                          many rows per shape, unlike every other zone, whose sides are its \
                          own row's. Add `group(<column>)` naming the region each vertex \
-                         belongs to."
+                         belongs to. To count the rows in cells of longitude and latitude \
+                         instead, write `zone * bin`."
                     ),
                 });
             }
@@ -1315,6 +1333,30 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
 /// of a named column (`zone * bin * mean`). The layouts place their rectangles
 /// themselves, and a summary alone (`zone * mean + group(country)`) fills a region
 /// the boundary already drew, so neither counts.
+/// **Is this layer's chain the earth's to refuse?** (ruled 2026-12-22) A `zone` on
+/// a map or a globe, and a globe's spike, stand in a cell that `bin` or `density`
+/// cut, or at a place the table gives. Any other transform leaves them nowhere to
+/// stand, whatever its columns hold, so that is the one thing worth saying.
+///
+/// The checks of the plane ran as well and spoke first: `zone * count + x(lon) +
+/// y(lat) + map()` was told that a number owns no cell, then that a map draws no
+/// `count`, and the summaries were told to put a category on both positions, which
+/// a map refuses. They stand down where this answers ([`check_zone_group`],
+/// [`check_globe`]).
+///
+/// A transform the mark takes in no space is the mark's to refuse, so it is not
+/// answered here: `zone * smooth` on a map was called valid grammar.
+pub(super) fn earth_refuses_chain(spec: &PlotSpec, layer: &Layer) -> bool {
+    let stands = match (&spec.coord, &layer.mark) {
+        (CoordSpace::Map(_) | CoordSpace::Globe(_), Mark::Zone) =>
+            !layer.encodings.contains_key(&Channel::Group),
+        (CoordSpace::Globe(_), Mark::Bar) => true,
+        _ => false,
+    };
+    stands && !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms)
+        && layer.transforms.iter().all(|t| mark_takes_transform(&layer.mark, t) != TransformLegality::None)
+}
+
 /// The geographic space's word and the phrase a sentence places a zone in: the
 /// map and the globe refuse in one set of words, and only these differ.
 fn geo_names(spec: &PlotSpec) -> (&'static str, &'static str) {
@@ -1441,7 +1483,7 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                      `| facet({each})`, or its own frame with `play({each})`."
                 ),
             });
-        } else if !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) {
+        } else if earth_refuses_chain(spec, layer) {
             let first = &layer.transforms[0];
             let t = transform_name(first);
             // A summary is offered its own cut; any other transform is not, since

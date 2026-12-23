@@ -514,6 +514,9 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // Where this layer's diagnostics start, so a check that should not speak on
         // a refused layer can ask whether it was refused.
         let layer_from = out.len();
+        // A chain a map or a globe refuses whatever its columns hold: the questions
+        // the plane asks of those columns are not asked of it.
+        let earth = spaces::earth_refuses_chain(spec, layer);
 
         // A mark this engine cannot draw makes every later question about the
         // layer moot — and answering them anyway produces advice that does not
@@ -581,7 +584,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         check_along(&mut out, spec, df, layer);
         // A running total is drawn on the marks that draw a measure, and made of a
         // measurement that adds up (spec §5).
-        check_cumulative(&mut out, spec, layer);
+        if !earth { check_cumulative(&mut out, spec, layer); }
 
         // `group` on a bar or a point splits what a statistic, `dodge` or `stack`
         // gathers or arranges; with none of them it changes nothing (spec §6).
@@ -626,13 +629,13 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // `check_bounds`.
         check_field(&mut out, spec, df, layer);
         // A measured field's own questions: the mark, the value to trace, the grid.
-        check_contour(&mut out, spec, df, layer, Some((data, li)));
+        if !earth { check_contour(&mut out, spec, df, layer, Some((data, li))); }
         // Every way a hierarchy can be malformed, from the mark that cannot read one
         // down to an interior node carrying its own value. Takes the frame as an
         // `Option` rather than sitting in the block below, because its first two
         // branches — the wrong mark, and no levels named — are facts about the
         // sentence and must refuse even when the table is missing.
-        check_partition(&mut out, spec, df, layer);
+        if !earth { check_partition(&mut out, spec, df, layer); }
         // The flow family's own malformations, `check_partition`'s shape one
         // family over — the wrong mark, too few stages, the wrong space, a bound
         // `x`, an aesthetic no reading holds, and the counted dropped rows.
@@ -642,7 +645,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // The cluster family's malformations, the same shape a fourth time —
         // the wrong mark, the atom with too little named, a bound position the
         // tree invents, and the profile with a hole in it.
-        check_cluster(&mut out, spec, df, layer);
+        if !earth { check_cluster(&mut out, spec, df, layer); }
 
         // Which mesh, and whether this mark has a plane to tile at all. Takes the
         // frame because the third answer is data-aware: a mixed mesh has two axes and
@@ -712,11 +715,11 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // needs its measure channel bound to a numeric column, and both
             // positions categorical. Data-aware for the same reason `check_zone_extent`
             // is, and placed after it because it takes over that refusal for the five.
-            check_pair_summary(&mut out, spec, data, df, li, layer);
+            if !earth { check_pair_summary(&mut out, spec, data, df, li, layer); }
             // `bin`/`density`/`smooth` describe a spread along an axis, so the axis
             // they read must carry a number. Answered here rather than in
             // `transform.rs`, which could only warn and then draw anyway (§12).
-            check_distribution_axis(&mut out, spec, data, df, li, layer);
+            if !earth { check_distribution_axis(&mut out, spec, data, df, li, layer); }
             // A width cuts in the axis's own units, and a time axis's are seconds
             // that a plain number cannot name.
             check_bin_width_on_time(&mut out, spec, df, layer);

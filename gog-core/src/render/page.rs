@@ -742,8 +742,9 @@ fn share_scale(
         //
         // Declining costs a reader nothing they would notice. A map's extent comes
         // from its projection rather than from a domain, so two maps over the same
-        // columns already agree, and the extent and one-axis rules below still line
-        // the cells up on the page. `AxisFacts::projected` carries the fact.
+        // rows already agree, unless one makes room for a name at its edge, and the
+        // extent and one-axis rules below still line the cells up on the page.
+        // `AxisFacts::projected` carries the fact.
         let projected = facts.iter().any(|f| f.projected);
         // **An estimate's tails widen the axis only where nothing else is on it**
         // (`AxisFacts::estimate_rows`). Beside a plot that draws rows, a density

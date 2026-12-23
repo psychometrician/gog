@@ -689,6 +689,11 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
     if layer.encodings.contains_key(&Channel::Group) {
         return;
     }
+    // On a map or a globe none of the plane's four answers holds, since no slot and
+    // no axis is there to give a side, and `check_zone_group` says what does.
+    if matches!(spec.coord, CoordSpace::Map(_) | CoordSpace::Globe(_)) {
+        return;
+    }
     // A tallying transform means the cells were *meant* to be slots. If the axes are
     // not categorical, `check_distribution_axis` refuses in that transform's own
     // words; saying it here too would be two refusals for one mistake.
