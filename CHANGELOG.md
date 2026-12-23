@@ -8,20 +8,22 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
-- **`levels` and `at` cut a color scale into classes.** `color(poverty, levels = 5)`
-  draws about five classes, each with one color, cut at round numbers, and
-  `color(poverty, at = c(10, 20))` cuts at the values you name. The legend is a strip
-  in steps, with each cut's value where the color changes. They work on every mark
-  that takes a column of numbers on `color`, on dates, on a log scale, and with
-  `limits`, `outside` and `reverse`. A value equal to a cut belongs to the class
-  above it. They are refused together, on a column of text, on a position, and on a
-  channel for categories such as `shape`.
-- **`levels` and `at` cut a size or an opacity into classes too.** `size(population,
-  at = c(1e7, 1e8))` draws three sizes, and `opacity(population, levels = 5)` about
-  five opacities. The legend draws one sample for each class and writes the class's
-  range of values beside it, such as `10M to 100M`. When `color` and `size`, or
-  `color` and `opacity`, cut one column at the same values, one legend shows both.
-- **`text` writes one name in each region of a map.** On a `map()` or a
+- **`levels` and `at` cut a color scale into classes.** `color(poverty, levels =
+  5)` asks for about five classes, each with one color, cut at round numbers,
+  and `color(poverty, at = c(10, 20))` cuts at the values you name. The legend
+  is a strip with one block of color for each class, and each cut's value where
+  the color changes. They work on every mark that takes a column of numbers on
+  `color`, on dates, on a log scale, and with `limits`, `outside` and `reverse`.
+  A value equal to a cut belongs to the class above it. A sentence with both
+  `levels` and `at` is refused. So is either one on a column of text, on a
+  position, or on a channel for categories such as `shape`.
+- **`levels` and `at` cut a size or an opacity into classes too.**
+  `size(population, at = c(1e7, 1e8))` draws three sizes, and
+  `opacity(population, levels = 5)` asks for about five opacities. The legend
+  draws one sample for each class and writes the class's range of values beside
+  it, such as `10M to 100M`. When `color` and `size`, or `color` and `opacity`,
+  cut one column at the same values, one legend shows both.
+- **`text` writes a region's name once on a map.** On a `map()` or a
   `globe()`, `text + group(country) + label(country)` on a table of boundaries
   writes each country's name once, where the country is widest. A name that would
   cover a larger region's name, or that the edge of the map would cut, is left out,
@@ -36,24 +38,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   axes, in every panel of a facet, and with one of `panel_width` and
   `panel_height`. It is refused when the two axes have no unit in common, such as
   a category or a date beside a number, and when the panel would be too thin to
-  read. A number still sets the panel's width divided by its height.
+  read. A number, as in `ratio = 1.5`, still sets the panel's width divided by its
+  height.
 - **`style(background = )` draws a box behind each label.** On `text`,
   `style(background = "white")` puts a filled box in that color behind every
-  label, in every space. With a box, `border_color` and `border_size` draw its
-  outline instead of a halo. Either one alone draws the outline, 1 pixel wide or
-  in the letters' color by default. `repel` moves the boxes apart, a nudge moves
-  the whole box off the dot, and an axis makes room for it. A label with no color of its own is dark or
-  white, whichever is easier to read on its box. It is refused on every other
-  mark, and so is a transparent box with no outline.
-- **`outside = "end"` keeps the values past the limits.** On `color`, `size`
-  and `opacity`, `color(life, limits = c(50, 75), outside = "end")` paints a
-  value above 75 in the color of 75 and a value below 50 in the color of 50,
-  where both were left out. The legend marks each end that a value passed, as
-  `≥ 75` and `≤ 50`. `"drop"` is the default and leaves them out, as before.
-  On a log scale, a zero below a stated low end is drawn as that end.
-  `outside` is refused with no `limits`, on a position, on a channel for
-  categories such as `shape`, and on a column of text. The message that counts
-  the values left out now names it.
+  label, in every space. With a box, `border_color` and `border_size` draw the
+  box's outline, and not a halo around the letters. With `border_color` alone, the
+  outline is 1 pixel wide. With `border_size` alone, it has the letters' color.
+  `repel` and `nudge` move the box with its label, and the axis leaves room for it.
+  `background` is refused on every other mark, and a transparent box with no
+  outline is refused too.
+- **`outside = "end"` keeps the values past the limits.** On `color`, `size` and
+  `opacity`, `color(life, limits = c(50, 75), outside = "end")` paints a value
+  above 75 in the color of 75 and a value below 50 in the color of 50. Before,
+  both were always left out. The legend marks each end that a value passed, as
+  `≥ 75` and `≤ 50`. `"drop"` is the default and still leaves them out. On a log
+  scale, a zero below a stated low end is drawn as that end. `outside` is
+  refused with no `limits`, on a position, on a channel for categories such as
+  `shape`, and on a column of text. The message that counts the values left out
+  now names `outside`.
 - **`style(gap = )` sets the space between a mosaic's cells.** On `zone *
   partition(a, b, cross = TRUE)`, it is the share of the plot's width left empty
   between two parts of the first level, and each level after it leaves half as
@@ -68,65 +71,54 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   and the message suggests one that is close to it. `ticks` on a categorical
   axis was refused before. When an axis has no room for all its names, the
   message about it now says that `ticks` chooses which ones are drawn.
-- **`standard_error`, the mean and its standard error.** `interval *
-  standard_error` draws each group's mean with one standard error on each
-  side, and `standard_error(2)` draws two standard errors on each side. It draws on every mark
-  `deviation` draws on, as a whisker, a band or two lines, and in the cube.
-- **A plot says what its interval measures.** A plot with no `caption()` that
-  draws `confidence`, `deviation`, `standard_error`, `smooth_band`,
-  `straight_band`, or `range` between two percentiles now has a caption that
-  names the statistic, such as "95% confidence interval of the mean" or
-  "Mean ± 1 standard error". A caption you write replaces it, and
-  `caption(FALSE)` leaves the plot with no caption. For a plot with no title,
-  the name a screen reader reads ends with the statistic's name, even with
-  `caption(FALSE)`. A plot with one of these transforms and no `caption()`
-  written therefore draws a panel 18 pixels shorter at the default size. An
-  empty caption, `caption("")`, now leaves the plot with no caption too, where
-  it used to keep the room for one.
-- **A rule marks a statistic.** `rule` takes `mean`, `median`, `sum`, `max`,
-  `min`, `quantile` and `count`. Beside a category, `rule * mean + x(species) +
-  y(petal_length)` draws a short line at each species' mean, across its slot,
-  and `rule * mean * dodge` sets the lines of a `color()` split side by side.
-  With one number alone, `rule * mean + y(life)` draws one line across the
-  panel at the mean of all the rows. `rule * mean + x(species)`, placed by the
-  category with no number, is refused, and the message gives the sentence that
-  names the number. When a rule is given any other transform, the refusal now
-  names the statistics a rule takes, and offers the same chain on a `line` when
-  that draws.
-- **A rule beside a category spans that category's slot.** `rule + x(species)
-  + y(petal_length)` draws a short line across the slot for each row, where it
+- **A new transform, `standard_error`, draws the mean and its standard error.**
+  `interval * standard_error` draws each group's mean with one standard error on
+  each side, and `standard_error(2)` draws two standard errors on each side. It
+  works on the same marks as `deviation`: as a whisker, a band or two lines, and
+  in the cube.
+- **A rule beside a category spans that category's slot.** `rule + x(species) +
+  y(petal_length)` draws a short line across the slot for each row. Before, it
   was refused for naming two positions. In `polar()`, on a `globe()` or a
   `map()`, and with `style(reach = )`, such a rule is refused.
-- **A panel of a stated size.** `theme(panel_width = 300, panel_height = 200)`
-  makes each panel 300 by 200 pixels, and the image grows or shrinks to hold
-  the axes, the legend and the title around it. Two plots with different
-  legends draw panels of one size, each panel of a faceted plot takes the
-  size, and a plot in an arrangement keeps it. With `ratio`, give one of the two
-  sizes, and the ratio gives the other; `ratio` with both is refused, as are
-  `width` with `panel_width` and `height` with `panel_height`. A `map()` takes
-  only one of the two panel sizes, and an arrangement's own `theme()` takes
-  neither.
-- **A block: atoms kept in a variable.** Atoms joined with `+` and no table
-  make a block, as in `house <- theme("bw") + palette("okabe")`, and `+ house`
-  draws what those atoms draw written directly in that place. The one difference: a
-  `palette()` or a legend's name before the block's first mark belongs to the
-  whole plot, wherever the block is added. In JavaScript a block is an array
-  given to `plot()`. A block holds the words about the whole plot, and layers
-  that start with their own mark, such as `bar * mean + style(opacity = 0.5)`.
-  A channel or `style()` before a block's first mark is refused, and so is a
-  block holding `data()` or a facet. So a sentence such as
+- **A rule marks a statistic.** `rule` takes `mean`, `median`, `sum`, `max`,
+  `min`, `quantile` and `count`. `rule * mean + x(species) + y(petal_length)`
+  draws a short line at each species' mean, and `rule * mean * dodge` sets the
+  lines of a `color()` split side by side. With one number alone, `rule * mean +
+  y(life)` draws one line across the panel at the mean of all the rows. `rule *
+  mean + x(species)` is refused, because it names no column of numbers, and the
+  message shows where to write one. When a rule is given any other transform, the
+  refusal names the statistics a rule takes. It suggests the same transforms on a
+  `line` when that sentence draws.
+- **`theme(panel_width = , panel_height = )` sets the size of a panel.**
+  `theme(panel_width = 300, panel_height = 200)` makes each panel 300 by 200
+  pixels, and the image grows or shrinks to hold the axes, the legend and the
+  title around it. Two plots with different legends draw panels of one size,
+  each panel of a faceted plot takes the size, and a plot in an arrangement
+  keeps it. With `ratio`, give one of the two sizes, and the ratio gives the
+  other; `ratio` with both is refused, as are `width` with `panel_width` and
+  `height` with `panel_height`. A `map()` takes only one of the two panel sizes,
+  and an arrangement's own `theme()` takes neither.
+- **Atoms can be kept in a variable, as a block.** Atoms joined with `+` and no
+  table make a block, as in `house <- theme("bw") + palette("okabe")`, and
+  `+ house` gives the same plot as writing those atoms there. There is one
+  difference: a `palette()` or a legend's name before the block's first mark
+  applies to the whole plot, wherever the block is added. In JavaScript a block is
+  an array given to `plot()`. A block can hold atoms for the whole plot, such as
+  `theme()`, and layers that start with their own mark, such as `bar * mean +
+  style(opacity = 0.5)`. A channel or `style()` before a block's first mark is
+  refused, and so is a block holding a facet. A sentence such as
   `data(df) + (point + x(a)) + y(b)` now draws the plot it draws without the
-  parentheses, where it used to be refused. Parentheses that hold a `data()`
-  are still refused, and the message now says that without one they make a
-  block.
-- **The book has a chapter on the results of an experiment.** A new cookbook
-  chapter draws four experiments whose results are included with R. It draws
-  each group's mean with its error bar over the measurements, the three
-  intervals an error bar can show, one line for each patient measured under
-  two drugs, an interaction plot, chicks on four diets over time, and stars
-  from a significance test. Its five tables, `plants`, `plant_tests`,
-  `tooth_growth`, `sleep_trial` and `chicks`, are read with `gog_table()`, as
-  the book's other tables are.
+  parentheses. Before, it was refused. Parentheses that add a second `data()` to a
+  plot, as in `+ (data(df) + line)`, are still refused, and the message now says
+  that parentheses with no `data()` make a block.
+- **The book has a chapter on the results of an experiment.** The new cookbook
+  chapter, *The results of an experiment*, draws four experiments whose results
+  are included with R. It draws each group's mean with its error bar over the
+  measurements, the three intervals an error bar can show, one line for each
+  patient measured under two drugs, an interaction plot, chicks on four diets
+  over time, and stars from a significance test. Its five tables, `plants`,
+  `plant_tests`, `tooth_growth`, `sleep_trial` and `chicks`, are read with
+  `gog_table()`, as the book's other tables are.
 - **The book standardizes a heatmap, and adds a strip of colors to it.** The
   Cluster chapter draws its clustered heatmap on standard scores, so that
   nutrients measured in different units can be compared, and names each food's
@@ -135,33 +127,43 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
-- **A map of part of the earth is centered on that part.** With
-  `map(preserve = "area")`, the default, a map of 180 degrees of longitude or less
-  is drawn around its own middle, so a country or a continent is upright. Every
-  equal-area map was centered on longitude 0, so Korea and the United States were
-  drawn slanted. Areas are true, as before. The gridlines of such a map bend in
-  both directions, and a `rule` at a longitude or a latitude bends with them.
+- **A plot of an interval gets a caption that names the interval.** A plot with
+  no `caption()` that draws `confidence`, `deviation`, `standard_error`,
+  `smooth_band`, `straight_band`, or `range` between two percentiles now has a
+  caption that names the statistic, such as "95% confidence interval of the mean"
+  or "Mean ± 1 standard error". The caption makes the panel 18 pixels shorter at
+  the default size. A caption you write replaces it, and `caption(FALSE)` leaves
+  the plot with no caption. For a plot with no title, the name a screen reader
+  reads ends with the statistic's name, even with `caption(FALSE)`. An empty
+  caption, `caption("")`, now leaves the plot with no caption too. Before, it kept
+  the room for one.
+- **A map of part of the earth is centered on that part.** With `map(preserve =
+  "area")`, the default, a map of 180 degrees of longitude or less is drawn
+  around its own middle, so a country such as Korea is upright. Before, every
+  equal-area map was centered on longitude 0, so Korea and the United States
+  were drawn slanted. The map keeps the area of every region, as before. The
+  gridlines of such a map bend in both directions, and a `rule` at a longitude
+  or a latitude bends with them.
 - **A world map shows the whole earth inside its own edge.** With
   `map(preserve = "area")`, a map of more than 180 degrees of longitude has the
-  earth's own curved edge as its frame, and gridlines every 30 degrees. It was
-  drawn in a rectangle, with empty corners. Longitude `limits` of less than 360
-  degrees still draw a rectangle. A longitude counted past the edge, such as 190 beside a table that
-  counts from -180 to 180, is drawn at its own place, `170°W`, on the other side.
-- **The axes of a map carry directions and no names.** A label is `60°N` or
-  `120°W`, where it was `60°` and `-120°`, and longitude 185 is labeled `175°W`.
-  The names `Lon` and `Lat`, taken from the columns, are left out. `x_label()` and
-  `y_label()` still write a name.
+  earth's own curved edge as its frame, and gridlines every 30 degrees. Before,
+  it was drawn in a rectangle, with empty corners. Longitude `limits` of less than
+  360 degrees still draw a rectangle.
+- **Map axes are labeled `60°N` and `120°W`, and have no names.** Before, the
+  labels were `60°` and `-120°`, and the axes were named after their columns, such
+  as `Lon` and `Lat`. Longitude 185 is labeled `175°W`. `x_label()` and `y_label()`
+  still write a name.
 - **A map takes only the height it needs.** An image that holds only maps, on
   their own or arranged together, is no taller than they need, so a wide map has no
   empty space above and below it. `theme(height = )` still sets a height.
-- **Countries under other marks are drawn as land.** A `zone` with `group()` and
+- **Countries under other marks are light gray.** A `zone` with `group()` and
   no color of its own is light gray on a `map()` or a `globe()` when the plot has
-  another layer. It was blue, or nearly black beside a layer with a color legend, so
-  the marks over it were hard to see. A `style(color = )` or a `color()` you write is
-  used as before, and a `zone` drawn alone is still blue.
+  another layer. Before, it was blue, or nearly black beside a layer with a color
+  legend, so the marks over it were hard to see. A `style(color = )` or a `color()`
+  you write is used as before, and a `zone` drawn alone is still blue.
 - **A region with no value stays on the map.** Where the column on `color()` is
   missing, a `zone` with `group()` is drawn in light gray, and the legend names that
-  gray "no data". The region was left out, and a message counted its points.
+  gray "no data". Before, the region was left out, and a message counted its points.
 - **`limits` on a map cut a region at the map's edge.** A country or an outline
   that crosses the edge of the map keeps its shape up to the edge. Before, its
   points past the limits were removed and the points on either side were joined,
@@ -169,15 +171,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   left out, and not their points, and the legend and the color scale cover only the
   ones the map shows. Limits that no region reaches are refused. A place drawn with
   `point` or `text` is still left out as one row.
-- **Longitude `limits` on a map name a part of the earth, however the table counts
-  it.** -178 and 182 are the same longitude, so a map from 163 to 195 shows a place
-  written as -178, which used to be left out. `limits` that cover 360 degrees draw
-  the whole earth with their middle in the middle of the map, so
-  `x(lon, limits = c(-30, 330))` is a world map centered on the Pacific. It used to
-  leave the Americas out.
-- **`free` on a map is refused.** It stretched each panel by itself, so areas were
-  not true, and it labeled the axis with numbers that were not degrees. The message
-  offers one map for each part instead.
+- **Two numbers for one longitude are drawn at one place.** On a map, 182 and
+  -178 are the same longitude, so a map with `limits` from 163 to 195 shows a place
+  that the table writes as -178. Before, that place was left out. On a map of the
+  whole earth, a point at 190 is drawn at `170°W`. `limits` that cover 360 degrees
+  draw the whole earth with their middle in the middle of the map, so
+  `x(lon, limits = c(-30, 330))` is a world map centered on the Pacific. Before,
+  that sentence left the Americas out.
+- **`free` on a map is refused.** Before, `free` stretched each panel by itself, so
+  areas could not be compared, and the numbers on the axis were not degrees. The
+  message suggests one map for each part instead.
 - **`theme("sketch")` looks drawn with a pen.** Lines are thicker and stay smooth
   at any zoom, shapes are filled with solid color inside a black outline, dots
   are round, and the words are written in handwritten capitals. Before, the lines
@@ -200,11 +203,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   between them. It is now refused, and the message suggests `line * straight`,
   which draws one straight line. When only some groups have two values, the
   others are drawn, and a message names the groups that get no curve.
-  - A `span` too small to reach a second value of `x` drew the same staircase.
-    It is now refused, and the message names the smallest span that works.
+  - A `span` too small to reach a second value of `x` drew flat lines with jumps
+    between them. It is now refused, and the message names the smallest span
+    that works.
   - The rows are counted after `limits` leaves some out, and in each frame of a
-    `play()`. When too few are left for a `smooth` or a `straight`, a message
-    now says so. The plot was drawn with no fit and no message.
+    `play()`. When too few are left for a `smooth` or a `straight`, the plot is
+    now refused. When that is true of only some frames, those frames have no
+    line, and a message names them. Before, the plot was drawn without the line,
+    and no message said why.
 - **A flow that draws no axis refuses `x_label()`, `y_label()` and
   `tick_count`.** With `same_places = TRUE` or `layered = TRUE`, `flow()` draws no
   axis, but all three were accepted and not drawn. They are now refused. For
@@ -212,30 +218,30 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   in `title()` or `subtitle()`. `ticks` was refused already, and its message no
   longer suggests `tick_count`. `style(nudge = )` on the names of these flows was
   accepted and moved nothing. It is refused too, because each name is already
-  beside its place.
+  beside its place. `decimals`, `short` and `percent` on the amount are refused
+  as well.
 - **A label that the panel's edge cuts is named in a message.** A label past an
   end you stated with `limits`, one that needs more than about a quarter of the
-  panel, and one past the rim in `polar()` were cut without a word. The message
-  names them and says which change prints them whole: `limits` that reach
+  panel, and one past the rim in `polar()` were cut, and no message said so. The
+  message now names them and says which change prints them whole: `limits` that reach
   further, smaller letters, or a larger plot.
 - **A label is printed in white where white is easier to read.** With no color
   set, `text` printed every label in one dark color, so a number on a dark cell
   or bar was hard to read. Each label is now dark or white, whichever is easier
   to read on what is under it: a shape, the panel, or the label's own halo or
-  box. A see-through fill counts together with what is behind it. A label partly
-  on a dark bar and partly on a light panel stays dark.
-  `style(color = )` and a mapped `color` are used as before.
-- **Plots that run one axis in opposite directions share its scale.** In two
-  plots of an arrangement that name the same column on the same axis, where one
-  has `reverse = TRUE`, each axis was fitted to its own plot. So in a population
-  pyramid, a bar of 38,900 people and a bar of 45,800 had the same length unless
-  you wrote the same `limits` in both. Both axes now cover one range, and each
-  is still drawn. The same holds for two plots that differ in `ticks` or
-  `tick_count`. Two plots with different `limits`, or a different `scale`, keep
-  a scale each, as before.
+  box. Under a see-through fill, gog uses the color you see: the fill mixed with
+  what is behind it. A label partly on a dark bar and partly on a light panel
+  stays dark. `style(color = )` and a mapped `color` are used as before.
+- **Plots that run one axis in opposite directions share its scale.** Before, when
+  two plots of an arrangement named the same column on the same axis and one had
+  `reverse = TRUE`, each axis had its own range. In a population pyramid, a bar of
+  38,900 people and a bar of 45,800 could have the same length. Both axes now cover
+  one range, and each plot still shows its own axis. The same holds for two plots
+  that differ in `ticks` or `tick_count`. Two plots with different `limits`, or a
+  different `scale`, keep a scale each, as before.
 - **A misspelled category is answered only with a close one.** A refusal that
   ends with "Did you mean" no longer suggests a short name that shares only a
-  letter or two, as `Cuba` for `USA`.
+  letter or two, such as `Cuba` for `USA`.
 - **A long title, subtitle or caption is written on two or more lines.**
   Before, a title, subtitle or caption wider than the plot went past the
   plot's edges, and the words outside them were not shown. This happened most
@@ -249,39 +255,42 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   starts and ends at 0, as `step * bin` outlines a histogram. Before, a value
   was held from the middle of its category to the middle of the next one, so
   the outline did not match the bars, and the last category had no flat part.
-  `bar + step` now draws bars with one outline around all of them.
+  `bar + step` now draws bars with one outline around all of them. A `step` along
+  numbers or dates is drawn exactly as before.
   - The measured axis now reaches 0, as it does for bars, unless you give it
     `limits`. The two lines of `step * range` and the other transforms that
     give a low and a high value are held across each category too, but they do
     not go down to 0.
-  - A category that a series has no row for leaves a gap in the outline, where
-    the value before it was drawn across.
+  - A category that a series has no row for leaves a gap in the outline.
+    Before, the previous category's value was drawn across the gap.
   - A category alone in its series draws, so `step * mean + x(continent) +
-    y(life) + color(continent)` outlines each continent in its own color. It
-    was refused, as was a `step` split by `facet()` or `play()` on the category
+    y(life) + color(continent)` outlines each continent in its own color. Before,
+    it was refused, as was a `step` split by `facet()` or `play()` on the category
     it runs along.
   - In `polar()`, each value is an arc centered on its category, and the radius
     starts at 0.
-  A `step` along numbers or dates is drawn exactly as before.
 
 ### Fixed
 
-- **A plot of any size fits its page.** In a notebook or a Quarto document, a
-  plot wider than its column is drawn smaller, to fit. A plot whose width or
-  height was not a whole number of pixels, such as a pair with a stated
-  `panel_width`, kept its full width and was cut off, with a scroll bar under it.
-- **A legend's box is as tall as its samples.** When a line and a point shared a
-  `size` legend, the largest circle was drawn past the bottom of the box.
+- **A plot whose size is not a whole number of pixels fits its column.** In a
+  notebook or a Quarto document, a plot wider than its column is drawn smaller, to
+  fit. Before, a plot such as a pair with a stated `panel_width`, whose width or
+  height was not a whole number, kept its full width and was cut off, with a scroll
+  bar under it.
+- **A legend's box is as tall as its samples.** Before, when a line and a point
+  shared a `size` legend, the largest circle was drawn past the bottom of the
+  box.
 - **The name of a `y` axis is no longer cut in an arrangement.** When plots
   shared a scale whose numbers were longer than a plot's own, the axis name of
   that plot could be drawn past the left edge.
-- **A missing value drops a row only from the layers that use its column.** In a
-  plot of two tables, a value missing in a column that only the other table's
-  layer uses dropped the row from this layer too.
+- **A missing value in one table no longer drops a row because of another table's
+  layer.** Before, in a plot of two tables with a column of the same name, a missing
+  value in that column dropped the row even when only the other table's layer used
+  the column.
 - **A map across the 180th meridian is drawn in one piece.** Russia alone, or the
-  countries of Oceania, was drawn at the two ends of a map of the whole earth. A
-  path that crosses the Pacific is one line on such a map, and is still cut at the
-  edge of a map of the whole earth.
+  countries of Oceania, is now one piece. Before, it was drawn at the two ends of a
+  map of the whole earth. A path that crosses the Pacific is one line on such a
+  map, and is still cut at the edge of a map of the whole earth.
 - **Contour lines on two sides of a world map are not joined.** On `map()`,
   `path * density` and `path * contour` drew straight lines from one ring to the
   next, across the edge of the map, when the two were more than 180 degrees of
@@ -294,17 +303,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   last place was cut at the panel's side, so "Busan Metropolitan City" printed
   as "Bu". The map is now widened to hold it, as an axis is. An end stated with
   `limits` stays where it is.
-- **A `zone` or `bar` that a map or a globe cannot draw is refused once.**
-  `zone * count + map()` was told that a number owns no cell, and then that a
-  map does not draw it; other transforms had up to three messages. There is one
-  now, and it offers `zone * bin * mean + color(<column>)` where a summary was
-  asked for, and the flat plot only where the flat plot draws.
+- **A `zone` or `bar` that a map or a globe cannot draw is refused with one
+  message.** Before, `zone * count + map()` got two messages: that a number owns no
+  cell, and that a map does not draw it. Other transforms got up to three. The one
+  message suggests `zone * bin * mean + color(<column>)` where the sentence asks for
+  a summary, and the flat plot only where the flat plot draws.
 - **The names on an arc diagram stay on the image.** With `style(size = )` or
   `style(angle = )` on `text * flow(from, to, same_places = TRUE)`, the image
-  left room for small, level names, so a larger name lost its first letters and a
-  turned one most of them. The room is now measured from the names as drawn, and
-  names under the axis turn when they would otherwise touch. A name turned to a
-  negative angle was drawn over the slots. It is now drawn outside them.
+  left room for small, level names, so a larger name lost its first letters, and
+  a turned name lost most of its letters. The room is now measured from the
+  names as drawn, and names under the axis turn when they would otherwise touch.
+  A name turned to a negative angle was drawn over the slots. It is now drawn
+  outside them.
 - **Every panel of a faceted arc diagram shows its names in full.** In stacked
   panels, the panel below cut off the names in every panel except the lowest. In
   panels side by side, with the amount on `y`, the names covered the panel to
@@ -317,32 +327,30 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **`style(border_size = )` draws a halo on the names of every flow.** On
   `text * flow(from, to, same_places = TRUE)` and on `text * flow(from, to,
   layered = TRUE)` it was accepted and drew nothing. Both now draw it, as a flow
-  between stages did.
+  between stages already does.
 - **`ticks` places the ticks of a flow's count axis.** On a flow between stages,
-  `ticks` on `x` was always refused. On `y`, a tick at 0 or at the total was
-  refused in many plots, and the message gave a wrong range for the axis. Both
-  directions now draw every tick from 0 to the total. A tick past the total is
-  refused, and the message gives the range the axis covers.
+  `ticks` was always refused when the count was on `x`. When it was on `y`, a tick
+  at 0 or at the total was refused in many plots, and the message gave a wrong range
+  for the axis. On either axis, gog now draws every tick from 0 to the total. A tick
+  past the total is refused, and the message gives the range the axis covers.
 - **`ticks` reaches the outer edges of a histogram and of binned tiles.** A tick
   at the outer edge of the first or last bar of `bar * bin`, or of the tiles of
   `zone * bin`, was refused as outside the axis. It is now drawn.
-- **An axis that holds a count, a share or a density is checked like any other.**
-  With `bar * count`, some settings on `y(count)` were accepted and not followed.
-  They are: one tick alone, the same tick twice, `ticks` together with
-  `tick_count`, `base` with no log scale, `scale = "category"`, `scale = "time"`,
-  and `free` on a plot with one panel. Each is now refused with its reason, as on
-  any other continuous axis. `ticks` together with `free` drew the ticks in every
-  panel, and it is now refused too, as it is elsewhere. The `y` of a flow is
-  checked this way as well, as its `x` already was.
+- **An axis that holds a count, a share or a density refuses settings it cannot
+  follow.** With `bar * count`, some settings on `y(count)` were accepted and
+  not followed. They are: one tick alone, the same tick twice, `ticks` together
+  with `tick_count`, `base` with no log scale, `scale = "category"`, `scale =
+  "time"`, and `free` on a plot with one panel. Each is now refused with its
+  reason, as on any other continuous axis. `ticks` together with `free` drew the
+  ticks in every panel, and it is now refused too, as it is elsewhere. The `y`
+  of a flow is checked this way as well, as its `x` already was.
 - **A partition refuses the settings for an axis's numbers.** An icicle chart, a
   sunburst and a mosaic write no numbers on their axes, so `tick_count`,
   `decimals`, `short` and `percent` on a position changed nothing. They are now
-  refused. `ticks` was refused already, and its message now gives this reason. On
-  a flow with `same_places` or `layered`, which draws no axis, `decimals`, `short`
-  and `percent` are refused as well.
+  refused. `ticks` was refused already, and its message now gives this reason.
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto
   document rendered to PDF, a plot was made as wide as the text whatever its
-  height, so plots arranged in a column could run off the foot of the page. A
+  height, so plots arranged in a column could continue past the bottom of the page. A
   plot too tall for the page is now made smaller to fit on it. Every other plot
   is the size it was.
 - **A label beyond the data no longer touches the panel's edge.** A label past
@@ -351,21 +359,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   now extends past such a label, leaving a space half as wide as the axis's
   margin. A plot whose labels are farther from the edge than that is drawn
   exactly as before.
-- **A refusal's suggestion draws with the rest of your plot.** Some refusals
-  suggested a sentence that was refused in its turn when the plot had a
-  `color()` of its own:
-  - `path * mean + x(continent) + color(continent)` was sent to a `line` that
-    joins nothing, since each color has one position. It is now sent to
-    `point * mean + y(<column>)`, and a pair such as `range` to an `interval`.
-    The messages for `line * count + y(life)`, `line * proportion + y(life)` and
-    `line * bin` over a category name the `point` that draws, too.
-  - In the cube, bars are suggested in place of a fit, of `bar * mean` or
-    `bar * count` over two numbers, and of a `text` that counts. When a
+- **More refusals suggest a sentence that draws.** Before, when the plot had a
+  `color()` of its own, some refusals suggested a sentence that gog also refused:
+  - For `path * mean + x(continent) + color(continent)`, the message suggested a
+    `line`, which joins nothing because each color has one position. It now
+    suggests `point * mean + y(<column>)`, or an `interval` for a pair such as
+    `range`. The messages for `line * count + y(life)`, `line * proportion +
+    y(life)` and `line * bin` over a category name the `point` that draws, too.
+  - In the cube, a message suggests bars for a fit, for `bar * mean` or
+    `bar * count` over two numbers, and for a `text` that counts. When a
     `color()` splits them, the suggestion now has `* dodge(along = "x")`, which
     draws the groups side by side.
-  - The colored floor suggested for `surface * floor` is `zone * density * floor
-    + color(density)`, and `zone * count` is suggested without the `color()` it
-    cannot read.
+  - The colored floor suggested for `surface * floor` is `zone * density *
+    floor + color(density)`, and `zone * count` is suggested without the
+    `color()` it cannot read.
   - `density` over categories suggests `text * proportion` to a `text` with a
     `label()`, and `point * proportion` to a `point` with a `shape()`, where
     `bar * proportion` cannot draw them.
@@ -375,13 +382,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   order, a category whose first row had a missing value was placed after the
   categories that follow it, so `a b c` was drawn `a c b` on the axis, in the
   legend and across the panels. Categories now keep the order of your table.
-  - A `line`, `area`, `step` or `path` with no transform shows a category that
-    has no value at all in its own place, and breaks there. It was drawn at the
-    end of the axis, and the stroke joined the categories on either side of it.
-  - A `path` breaks at a missing category. It was drawn through a place with no
-    name at the end of the axis.
-  - `order()` puts a category that has no value to sort by last, whichever way
-    it sorts. The missing value was sorted as 0.
+  - A `line`, `area`, `step` or `path` with no transform keeps a category with no
+    value in its own place on the axis, and breaks there. Before, that category
+    was at the end of the axis, and the stroke joined the categories on either
+    side of it.
+  - A `path` breaks at a missing category. Before, it was drawn through a place
+    with no name at the end of the axis.
+  - In both directions, `order()` puts last a category with no value to sort by.
+    Before, its missing value was sorted as 0.
 - **`limits` on `color`, `size` and `opacity` applies to a computed value.** In
   `zone * mean + x(a) + y(b) + color(v, limits = c(0, 60))`, rows with a `v`
   above 60 were left out before the mean was computed, so a cell whose mean is
@@ -393,8 +401,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - A limit on a column of your table with no transform is unchanged: rows
     outside it are left out, with the same message.
   - When every computed value is outside the limits, the plot is refused, and
-    the message gives the range the values cover. This includes `limits` on `x`
-    and `y`, where an empty panel was drawn.
+    the message gives the range the values cover. The same is true of `limits` on
+    `x` and `y`. Before, they drew an empty panel.
 - **A line breaks where `limits` leaves out a value.** In `line + x(day) + y(v,
   limits = c(0, 50))`, a row with a `v` above 50 was left out and the line
   joined the values beside it, so a day that reached 90 looked flat. In `line *
@@ -404,7 +412,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   in the same way, and so do limits on `color`, `size` and `opacity`.
   - A curve such as `line * smooth`, `line * straight` or `area * density` does
     not break. It is drawn up to the limit and cut there, as before. In
-    `polar()` it is now cut at the circle, where it was drawn outside it.
+    `polar()` it is now cut at the circle. Before, it continued outside the
+    circle.
   - A value with a break on each side has no neighbor to join, so nothing is
     drawn for it. A message now says so, at a missing value too, and suggests
     `+ point`.
@@ -412,16 +421,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `y(v, scale = "log") + color(v)`, the legend showed logarithms, 1.7 to 3.3 for
   values from 50 to 2,000, and `limits` on `color` did not match them. `size`
   and `opacity` had the same error, as did an axis with `scale = "power"`. The
-  color scale is linear in the values, as it is without the log axis, unless
+  color scale is now linear in the values, as it is without the log axis, unless
   `color` has a `scale` of its own.
 - **`color(proportion)` colors the bars of a cube.** `bar * sum * proportion +
   x(a) + y(b) + z(v) + color(proportion)` drew every bar in one color, and
   `point` drew every point in one color.
-- **`line * mean + x(continent) + play(year)`, with no `y()`, is told about
-  `line * count`.** A `play()`, a facet or a color removed that suggestion
-  for `line`, `step` and `area`, also where the count draws. It is now left out
-  only where it would draw nothing, and the message then names the mark that
-  draws.
+- **A refusal for a missing `y()` suggests `count` in more plots.** `line * mean +
+  x(continent) + play(year)` is refused, and the message now suggests `line *
+  count`. Before, a `play()`, a facet or a color removed that suggestion for `line`,
+  `step` and `area`, even when the count draws. Where the count would draw nothing,
+  the message names the mark that draws.
 - **Suggestions for `box`, `interval` and `ribbon` show where your columns go.**
   `box + x(group) + y(value)` read as columns of your table; it is now
   `box + x(<category>) + y(<measure>)`.

@@ -1,3 +1,24 @@
+# gog 0.6.8 (unreleased)
+
+A map now fits the part of the earth it shows. A map of 180 degrees of longitude
+or less, such as a map of Korea or of Africa, is drawn around its own middle.
+Before, the middle was always longitude 0, so a country far from it was drawn
+slanted. A map of the whole earth has the earth's own curved edge as its frame,
+and `x(lon, limits = c(-30, 330))` puts the Pacific in the middle of it. `text +
+group(country) + label(country)` writes a country's name once, where the country
+is widest, and leaves out a name that has no room. Countries drawn under points
+or names are light gray. A country with no value in the column on `color()` stays
+on the map in the same gray, and the legend names that gray "no data".
+
+A color, a size or an opacity can now be drawn in classes. `color(poverty,
+levels = 5)` asks for about five classes, cut at round numbers, and
+`color(poverty, at = c(10, 20))` makes three, cut at the values you name. All the
+values in one class have one color, so a reader can see which class each region
+of a map is in. The legend is a strip with one block of color for each class, and
+each cut's value where the color changes. `size(population, at = c(1e7, 1e8))`
+draws three sizes in the same way, and its legend writes each class's range of
+values, such as `10M to 100M`.
+
 # gog 0.6.7 (2026-12-20)
 
 A card now shows on a point, a label or a bar that `jitter`, `dodge`, `stack`
