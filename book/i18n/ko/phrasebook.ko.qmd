@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: 83e62c12}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: 905a8c8d}
 ---
 
 # ggplot2 표현집

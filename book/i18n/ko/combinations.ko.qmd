@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: combinations.qmd, commit: 4dec18e5}
+gog-translation: {lang: ko, source: combinations.qmd, commit: 905a8c8d}
 ---
 
 # 조합표

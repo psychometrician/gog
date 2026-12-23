@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/rule.qmd, commit: 4dec18e5}
+gog-translation: {lang: ko, source: marks/rule.qmd, commit: 8da8f3b7}
 ---
 
 # 값 하나에 긋는 선(rule)
