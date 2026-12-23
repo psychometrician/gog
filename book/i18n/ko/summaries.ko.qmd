@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: summaries.qmd, commit: db8ec51f}
+gog-translation: {lang: ko, source: summaries.qmd, commit: 2695a69d}
 ---
 
 # 적합선과 요약
