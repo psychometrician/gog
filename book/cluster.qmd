@@ -290,10 +290,10 @@ of nutrients is different. Protein joined fat before, and now it joins last. Iro
 fiber still join first, now for another reason: almonds, lentils and beans are above
 the mean in both.
 
-### A strip of colors above the tiles {#a-strip-of-colors-above-the-tiles}
+### A strip of colors below the tiles {#a-strip-of-colors-below-the-tiles}
 
-You may already know a group for each category on an axis, such as the kind of each
-food. A strip of colors above the tiles can show it. `food_groups` holds the group of
+You may already know which group each category on an axis belongs to, such as grain or
+nut for a food. A strip of colors below the tiles can show it. `food_groups` holds the group of
 each food:
 
 ```{r}
@@ -301,35 +301,38 @@ each food:
 peek(food_groups)
 ```
 
-The strip is one more plot in the arrangement. It is a `zone` with a category on `x` and nothing on `y`, so each food's slot is filled from
-bottom to top ([One slot: a column
+The strip is a plot of its own. It is a `zone` with a category on `x` and nothing on
+`y`, so each food's slot is filled from bottom to top ([One slot: a column
 highlight](marks/zone.qmd#one-slot-a-column-highlight)). gog draws such a zone at 20%
-opacity, and `style(opacity = 1)` gives the strip its full colors:
+opacity, and `style(opacity = 1)` gives the strip its full colors. The arrangement below
+leaves out the tree of nutrients, so the rows are in the table's order:
 
 ```{r}
 (data(nutrient_scores) + path * cluster(score, over = nutrient) + x(food) +
    theme(height = 150, background = "white")) /
-  (data(food_groups) + zone + x(food) + color(group) + style(opacity = 1) +
-     theme(height = 120, legend = "top")) /
   (data(nutrient_scores) + zone + x(food) + y(nutrient) +
-     color(score, limits = c(-2.5, 2.5)) + palette("blue_red"))
+     color(score, limits = c(-2.5, 2.5)) + palette("blue_red")) /
+  (data(food_groups) + zone + x(food) + color(group) + style(opacity = 1) +
+     theme(height = 160, legend = "bottom"))
 ```
 
 *"Given nutrient scores: paths derived by cluster on score, over nutrient, x is food,
-with a white background; above zones from food groups, x is food, color by group, with
-opacity 1 and the legend at the top; above zones from nutrient scores, x is food, y is
-nutrient, color by score from -2.5 to 2.5, with the blue red palette."*
+with a white background; above zones, x is food, y is nutrient, color by score from
+-2.5 to 2.5, with the blue red palette; above zones from food groups, x is food, color
+by group, with opacity 1 and the legend at the bottom."*
 
-The strip reads `food` on `x`, as the other two plots do, so it takes its order from
-the tree too. Salmon is beside chicken, lentils are beside beans, and oats are beside
-rice, and the two foods of each pair have the same color. The tree found these pairs
-from the scores alone, because `group` is only in the strip's table. This arrangement
-leaves out the tree of nutrients, so the rows are in the table's order.
+All three plots have `food` on `x` and share that axis, so the names of the foods are
+printed once, below the strip. The strip takes its order from the tree too. Salmon is
+beside chicken, lentils are beside beans, and oats are beside rice. The two foods of
+each pair have the same color. The tree found these pairs from the scores alone, because
+`group` is only in the strip's table. A strip is most useful when an axis has too many
+categories to read by name.
 
-`theme(legend = "top")` puts the strip's legend above it, where its five entries fit
-on one line. The legend takes part of the strip's height, and `theme(height = 120)`
-makes room for both. At a height of 100 pixels the legend has no room, so gog leaves
-it out and prints a message ([Legend placement](channels.qmd#legend-placement)).
+`theme(legend = "bottom")` puts the strip's legend below it, where its five entries fit
+on one line. `theme(height = 160)` sets the height of the strip's whole plot, which has
+to hold the colors, the names of the foods and the legend. At a height of 140 pixels the
+legend has no room, so gog leaves it out and prints a message ([Legend
+placement](channels.qmd#legend-placement)).
 
 ## The circular tree {#the-circular-tree}
 
@@ -464,8 +467,8 @@ This chapter drew a dendrogram with `path * cluster`. Each category on the leaf
 axis is a leaf, its profile is its values across the column named in `over`, and
 the two closest branches join first, at their average distance. `zone * cluster`
 uses the same tree only for its order, and three plots composed with `/` and `|`
-make a clustered heatmap. Standard scores compare nutrients in different units, and
-a strip of colors above the tiles shows each food's group. In `polar()` the tree
+make a clustered heatmap. Standard scores put nutrients in different units on
+one scale. A strip of colors below the tiles shows each food's group. In `polar()` the tree
 bends into a circle, and `y(distance, reverse = TRUE)` puts its leaves on the rim.
 gog refuses a second order, a continuous profile column, and two rows for one
 profile entry.

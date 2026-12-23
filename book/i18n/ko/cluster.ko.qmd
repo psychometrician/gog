@@ -148,31 +148,31 @@ peek(nutrient_scores)
 
 두 나무도 이 점수로 만들었으므로, 음식의 나무에서는 모든 영양소가 거리에 똑같이 영향을 줍니다. 앞에서와 같은 세 쌍, 곧 chicken과 salmon, lentils와 beans, oats와 rice가 묶이고, almonds는 여전히 마지막에 묶입니다. 영양소의 나무는 달라졌습니다. 앞에서는 protein이 fat과 묶였지만, 이제는 마지막에 묶입니다. iron과 fiber는 여전히 가장 먼저 묶이는데, 이번에는 이유가 다릅니다. almonds, lentils, beans에 두 영양소가 모두 평균보다 많이 들어 있기 때문입니다.
 
-### 칸 위에 놓은 색 띠 {#a-strip-of-colors-above-the-tiles}
+### 칸 아래에 놓은 색 띠 {#a-strip-of-colors-below-the-tiles}
 
-음식의 종류처럼, 축에 놓인 범주마다 어느 무리에 드는지 이미 알고 있을 때가 있습니다. 칸 위에 색 띠를 놓으면 이를 함께 보여 줄 수 있습니다. `food_groups`에는 음식마다 어떤 종류인지가 들어 있습니다.
+음식의 종류처럼, 축에 놓인 범주마다 어느 무리에 드는지 이미 알고 있을 때가 있습니다. 칸 아래에 색 띠를 놓으면 이를 함께 보여 줄 수 있습니다. `food_groups`에는 음식마다 어떤 종류인지가 들어 있습니다.
 
 ```{r}
 #| echo: false
 peek(food_groups)
 ```
 
-색 띠는 배치에 더한 그래프 하나입니다. `x`에 범주를 놓고 `y`에는 아무것도 적지 않은 `zone`이므로, 음식마다 자기 자리를 아래에서 위까지 채웁니다([자리 하나: 세로줄 강조 표시](marks/zone.qmd#one-slot-a-column-highlight)). gog는 이런 zone을 불투명도 20%로 그리므로, `style(opacity = 1)`을 적어 띠를 원래 색으로 진하게 칠합니다.
+색 띠는 따로 그리는 그래프 하나입니다. `x`에 범주를 놓고 `y`에는 아무것도 적지 않은 `zone`이므로, 음식마다 자기 자리를 아래에서 위까지 채웁니다([자리 하나: 세로줄 강조 표시](marks/zone.qmd#one-slot-a-column-highlight)). gog는 이런 zone을 불투명도 20%로 그리므로, `style(opacity = 1)`을 적어 띠를 원래 색으로 진하게 칠합니다. 아래 배치에는 영양소의 나무가 없으므로, 가로줄은 데이터에 나오는 순서대로 놓입니다.
 
 ```{r}
 (data(nutrient_scores) + path * cluster(score, over = nutrient) + x(food) +
    theme(height = 150, background = "white")) /
-  (data(food_groups) + zone + x(food) + color(group) + style(opacity = 1) +
-     theme(height = 120, legend = "top")) /
   (data(nutrient_scores) + zone + x(food) + y(nutrient) +
-     color(score, limits = c(-2.5, 2.5)) + palette("blue_red"))
+     color(score, limits = c(-2.5, 2.5)) + palette("blue_red")) /
+  (data(food_groups) + zone + x(food) + color(group) + style(opacity = 1) +
+     theme(height = 160, legend = "bottom"))
 ```
 
-*"nutrient scores에서: nutrient별 score의 cluster로 도출한 path, x는 food, 배경색은 white; 그 아래에 food groups의 zone, x는 food, color는 group별, 불투명도는 1, 범례는 위쪽; 그 아래에 nutrient scores의 zone, x는 food, y는 nutrient, color는 -2.5부터 2.5까지의 score별, blue_red 팔레트로."*
+*"nutrient scores에서: nutrient별 score의 cluster로 도출한 path, x는 food, 배경색은 white; 그 아래에 zone, x는 food, y는 nutrient, color는 -2.5부터 2.5까지의 score별, blue_red 팔레트로; 그 아래에 food groups의 zone, x는 food, color는 group별, 불투명도는 1, 범례는 아래쪽."*
 
-색 띠도 다른 두 그래프처럼 `x`에 `food`를 놓았으므로, 나무가 정한 순서를 따릅니다. salmon은 chicken 옆에, lentils는 beans 옆에, oats는 rice 옆에 있고, 짝을 이룬 두 음식은 색이 같습니다. `group` 열은 색 띠의 데이터에만 있으므로, 나무는 점수만으로 이 짝을 찾은 것입니다. 이 배치에는 영양소의 나무가 없으므로, 가로줄은 데이터에 나오는 순서대로 놓입니다.
+세 그래프가 모두 `x`에 `food`를 놓고 이 축을 함께 쓰므로, 음식 이름은 색 띠 아래에 한 번만 적힙니다. 색 띠도 나무가 정한 순서를 따릅니다. salmon은 chicken 옆에, lentils는 beans 옆에, oats는 rice 옆에 있고, 짝을 이룬 두 음식은 색이 같습니다. `group` 열은 색 띠의 데이터에만 있으므로, 나무는 점수만으로 이 짝을 찾은 것입니다. 색 띠는 축에 범주가 너무 많아서 이름을 하나하나 읽기 어려울 때 가장 쓸모가 있습니다.
 
-`theme(legend = "top")`은 색 띠의 범례를 띠 위에 놓으며, 여기서는 항목 다섯 개가 한 줄에 들어갑니다. 범례가 색 띠 그래프의 높이를 나누어 쓰므로, `theme(height = 120)`으로 둘이 모두 들어갈 자리를 만듭니다. 높이가 100픽셀이면 범례가 들어갈 자리가 없으므로, gog는 범례를 빼고 메시지를 냅니다([범례의 위치](channels.qmd#legend-placement)).
+`theme(legend = "bottom")`은 색 띠의 범례를 띠 아래에 놓으며, 여기서는 항목 다섯 개가 한 줄에 들어갑니다. `theme(height = 160)`은 색 띠 그래프 전체의 높이이며, 이 높이 안에 색 띠와 음식 이름, 범례가 모두 들어가야 합니다. 높이가 140픽셀이면 범례가 들어갈 자리가 없으므로, gog는 범례를 빼고 메시지를 냅니다([범례의 위치](channels.qmd#legend-placement)).
 
 ## 원 모양으로 그린 나무 구조 {#the-circular-tree}
 
@@ -264,7 +264,7 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 ## 정리 {#in-short}
 
-이 장에서는 `path * cluster`로 dendrogram을 그렸습니다. 잎 축에 놓인 범주 하나하나가 잎이고, 잎의 프로파일은 `over`에 적은 열의 범주별 값입니다. 가장 가까운 두 갈래가 먼저 묶이며, 묶이는 높이는 두 갈래 사이의 평균 거리입니다. `zone * cluster`는 같은 나무로 칸의 순서만 정하고, 그래프 세 개를 `/`와 `|`로 합성하면 clustered heatmap이 됩니다. 표준점수를 쓰면 단위가 다른 영양소를 비교할 수 있고, 칸 위에 놓은 색 띠는 음식마다 어느 종류인지 보여 줍니다. `polar()`에서는 나무가 원 모양으로 구부러지며, `y(distance, reverse = TRUE)`라고 쓰면 잎이 원의 바깥 둘레에 놓입니다. 축의 순서를 하나 더 정하거나, 프로파일을 이루는 열이 연속형 열이거나, 프로파일의 한 항목에 행이 둘 이상이면 gog는 거부합니다.
+이 장에서는 `path * cluster`로 dendrogram을 그렸습니다. 잎 축에 놓인 범주 하나하나가 잎이고, 잎의 프로파일은 `over`에 적은 열의 범주별 값입니다. 가장 가까운 두 갈래가 먼저 묶이며, 묶이는 높이는 두 갈래 사이의 평균 거리입니다. `zone * cluster`는 같은 나무로 칸의 순서만 정하고, 그래프 세 개를 `/`와 `|`로 합성하면 clustered heatmap이 됩니다. 표준점수를 쓰면 단위가 다른 영양소를 비교할 수 있고, 칸 아래에 놓은 색 띠는 음식마다 어느 종류인지 보여 줍니다. `polar()`에서는 나무가 원 모양으로 구부러지며, `y(distance, reverse = TRUE)`라고 쓰면 잎이 원의 바깥 둘레에 놓입니다. 축의 순서를 하나 더 정하거나, 프로파일을 이루는 열이 연속형 열이거나, 프로파일의 한 항목에 행이 둘 이상이면 gog는 거부합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

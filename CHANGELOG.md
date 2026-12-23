@@ -93,7 +93,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **The book standardizes a heatmap, and adds a strip of colors to it.** The
   Cluster chapter draws its clustered heatmap on standard scores, so that
   nutrients measured in different units can be compared, and names each food's
-  group in a strip of colors above the tiles. Its two new tables are
+  group in a strip of colors below the tiles. Its two new tables are
   `nutrient_scores` and `food_groups`.
 
 ### Changed

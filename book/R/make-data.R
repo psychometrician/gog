@@ -1094,7 +1094,7 @@ nutrient_scores <- data.frame(
 )
 stopifnot(all(abs(tapply(nutrient_scores$score, nutrient_scores$nutrient, base::mean)) < 0.01))
 
-# What kind of food each one is, one row per food, for the strip of colors above
+# What kind of food each one is, one row per food, for the strip of colors below
 # the clustered heatmap (Cluster).
 food_groups <- data.frame(
   food  = unique(nutrients$food),
