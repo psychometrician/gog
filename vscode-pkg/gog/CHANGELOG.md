@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.0.4
 
 - **Blocks.** A statement that assigns a block, gog's words joined with `+` or
   `*` and no table (`house <- theme("bw") + palette("okabe")`), or in
   JavaScript an array of them, is painted as a sentence is.
+
+Its words, the settings each mark takes and the book's tables are those of
+gog 0.6.8, which adds the word `standard_error`, the setting `background` on
+`text`, and ten tables.
 
 ## 0.0.3
 
