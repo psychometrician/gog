@@ -32,6 +32,8 @@ The size of each branch comes from the column on \code{x}: \code{+ x(amount)} si
 part by that column, and with no \code{x} every leaf counts as 1.  Compose with
 \code{proportion} for shares.  \code{y(depth, limits = c(0, 4))} puts the hole in the
 middle: \code{depth} is the column the transform writes, each part's ring number.
+A partition's axes have no numbers, so its positions refuse \code{ticks},
+\code{tick_count}, \code{decimals}, \code{short} and \code{percent}.
 
 Every number belongs to a \strong{leaf}.  A part that has children cannot have a
 number of its own: gog could not tell whether its arc is the children's total

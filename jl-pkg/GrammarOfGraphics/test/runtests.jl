@@ -5179,6 +5179,27 @@ end
     @test occursin("holds a missing name", refusal_of(() -> x(:g, ticks = ["Asia", nothing])))
 end
 
+# Stated ticks reach a flow's whole count axis on either position, and the outer edges
+# of a histogram's bars; `y(count)` is checked as a measured axis is; and a partition,
+# whose axes carry no numbers, takes no ticks (2026-12-22). The same block runs in all
+# four bindings.
+@testset "`ticks` reaches a flow's whole axis and a histogram's edges, and a partition takes none" begin
+    ends = data((a = ["p", "p", "q", "q"], b = ["u", "v", "u", "v"], n = [5, 3, 4, 4],
+                 v = [0, 4, 7, 10]))
+    bands = ribbon * flow(:a, :b)
+    wrote(svg, want) = all(v -> occursin(">$v</text>", svg), want)
+    for axis in (x, y)
+        @test wrote(render_svg(ends + axis(:n, ticks = [0, 8, 16]) + bands), (0, 8, 16))
+    end
+    @test wrote(render_svg(ends + bar * bin(5) + x(:v, ticks = [0, 2, 10])), (0, 2, 10))
+    @test occursin("runs from about 0 to 16",
+        refusal_of(() -> render_svg(ends + y(:n, ticks = [0, 99]) + bands)))
+    @test occursin("the tick at 4 twice", refusal_of(
+        () -> render_svg(ends + bar * count + x(:a) + y(:count, ticks = [4, 4]))))
+    @test occursin("a partition draws its axes without numbers", refusal_of(
+        () -> render_svg(ends + zone * partition(:a, :b) + x(:n, tick_count = 3))))
+end
+
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
 # points and refused there. With only points it is still refused. The same block

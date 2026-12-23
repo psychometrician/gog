@@ -2720,8 +2720,8 @@ impl SvgRenderer {
         let flows = spec.layers.iter().any(|l| l.transforms.contains(&Transform::Flow));
         let retick = |ch: Channel, cats: bool, log: bool, time: bool| {
             // A stated list is kept as stated (ruled 2026-12-03).
-            if scale::ticks_of(spec.axis_def(&ch)).is_some() {
-                return Retick::Never;
+            if !cats && scale::ticks_of(spec.axis_def(&ch)).is_some() {
+                return Retick::Stated;
             }
             match (!cats && !log && !time, partitions || flows) {
                 (false, _) => Retick::Never,
@@ -2932,6 +2932,17 @@ impl SvgRenderer {
         } else {
             (TickSpec::empty(), (0.0, 1.0))
         };
+
+            // The ranges are final here, so the ticks the caller stated take their
+            // places. `z` is fitted once, by `build_axis`, and a map places its own.
+            let stated = |ch: Channel, cats: bool| match cats || map_degrees.is_some() {
+                true => None,
+                false => scale::ticks_of(spec.axis_def(&ch)),
+            };
+            let x_ticks = restate(x_ticks, stated(Channel::X, cat_x.is_some()).as_deref(),
+                                  xs, x_warp_of, x_time.is_some());
+            let y_ticks = restate(y_ticks, stated(Channel::Y, cat_y.is_some()).as_deref(),
+                                  ys, y_warp_of, y_time.is_some());
 
             // **The numbers written as the binding asks** (`decimals`, `short`,
             // `percent`): here, at the end of the fit and before the layout

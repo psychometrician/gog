@@ -819,7 +819,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                             check_scale(&mut out, def, c, field, d, actual, channel, true);
                             check_limits(&mut out, def, c, field, actual, channel);
                             check_reverse_kind(&mut out, def, c, field, actual, channel, layer);
-                            check_tick_count(&mut out, def, c, field, actual, channel);
+                            check_tick_count(&mut out, def, c, field, actual, channel, layer);
                             check_ticks(&mut out, def, c, field, actual, channel, layer);
                             check_free(&mut out, def, c, field, channel, spec);
                         }
@@ -1003,7 +1003,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // the measure) and the estimate rides a width instead. So the exemption is
             // withheld here and `y(life)` is type-checked like any other binding — a
             // misspelled measure column on a violin would otherwise pass unremarked.
+            // A **flow** names its weight on that axis, a column of the table, so its
+            // `y` is judged as its `x` is (2026-12-22): exempt, `y(n, ticks = c(4, 4))`,
+            // `y(n, scale = "category")` and `y(n, free = TRUE)` were ignored with no
+            // message, where `x` refused all three.
             if *channel == synth_axis && synthesizes_measure(&layer.mark, &layer.transforms)
+                && !layer.transforms.contains(&Transform::Flow)
                 && slot_density(spec, layer, df).is_none() {
                 if clash {
                     continue;
@@ -1012,6 +1017,19 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                     df.and_then(|d| synth_axis_names_a_column(spec, data, li, d, channel, field))
                 {
                     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+                    continue;
+                }
+                // The name is the transform's, but what is stated about its axis is the
+                // caller's and is judged as on any measured axis (2026-12-22).
+                // `y(count, ticks = c(4, 4))` drew the default ticks in silence, where
+                // `y(mpg)` under `mean` refused the same list.
+                if let (Some(d), Some(def)) = (df, binding_of(spec, layer, channel)) {
+                    let actual = VarType::Continuous;
+                    check_scale(&mut out, def, c, field, d, actual, channel, false);
+                    check_limits(&mut out, def, c, field, actual, channel);
+                    check_tick_count(&mut out, def, c, field, actual, channel, layer);
+                    check_ticks(&mut out, def, c, field, actual, channel, layer);
+                    check_free(&mut out, def, c, field, channel, spec);
                 }
                 continue;
             }
@@ -1342,7 +1360,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 check_reverse_kind(&mut out, def, c, field, actual, channel, layer);
                 // A stated tick count is a scale property too, but on a narrower
                 // set — `limits` needs a domain and this needs an axis.
-                check_tick_count(&mut out, def, c, field, actual, channel);
+                check_tick_count(&mut out, def, c, field, actual, channel, layer);
                 // Its sibling, the ticks placed where the caller says.
                 check_ticks(&mut out, def, c, field, actual, channel, layer);
                 // Narrower still: only `play` has a duration to scale.

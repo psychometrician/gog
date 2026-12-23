@@ -400,7 +400,17 @@ pub(super) fn check_scale(
         // nothing extra. On anything else it is unanswerable — the engine
         // cannot know whether 20656 is a day, a second, or a year.
         ScaleType::Time => {
-            if df.time_unit(field).is_none() {
+            // A name only the transform writes (`y(count)`) is no column to store as
+            // dates, so the one direction is to remove the scale (2026-12-22).
+            if !values_are_the_input && actual_type(df, field).is_none() {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, scale = \"time\")` — `{c}` carries what the \
+                         transform computed, which is not a date. Remove the scale."
+                    ),
+                });
+            } else if df.time_unit(field).is_none() {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
@@ -910,6 +920,15 @@ pub(super) fn check_number_place(
             });
             return;
         }
+        if writes_no_numbers(layer) {
+            let why = match layer.transforms.contains(&Transform::Partition) {
+                true => "a partition draws its axes without numbers",
+                false => "a flow with `same_places` or `layered` set to true draws no axis",
+            };
+            refuse(out, DiagnosticKind::Illegal,
+                format!("{why}, so there is no number to write this way."));
+            return;
+        }
         if def.axis == Some(false) {
             refuse(out, DiagnosticKind::Illegal,
                 "its axis is left out (`axis` set to false), so it prints no numbers.".into());
@@ -931,6 +950,9 @@ pub(super) fn check_number_place(
     }
 }
 
+///
+/// Not asked of a layer whose axes carry no numbers, as [`check_ticks`] is not: every
+/// tick there is refused whatever it is (`refuse_ticks`), and one answer is enough.
 pub(super) fn check_tick_count(
     out: &mut Vec<Diagnostic>,
     def: &ChannelDef,
@@ -938,8 +960,9 @@ pub(super) fn check_tick_count(
     field: &str,
     actual: VarType,
     channel: &Channel,
+    layer: &crate::ir::Layer,
 ) {
-    let Some(n) = def.tick_count else { return };
+    let Some(n) = def.tick_count.filter(|_| !writes_no_numbers(layer)) else { return };
 
     if !matches!(channel, Channel::X | Channel::Y | Channel::Z) {
         out.push(Diagnostic {
@@ -1015,7 +1038,7 @@ pub(super) fn check_ticks(
     channel: &Channel,
     layer: &crate::ir::Layer,
 ) {
-    let Some(stated) = def.ticks.as_ref() else { return };
+    let Some(stated) = def.ticks.as_ref().filter(|_| !writes_no_numbers(layer)) else { return };
     let mut refuse = |message: String| out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 
     // The channels `tick_count` reaches, for its reason: only a position draws an
@@ -1041,7 +1064,6 @@ pub(super) fn check_ticks(
                     "gog: `{c}({field}, ticks = …)` names \"{}\" twice. One category takes one \
                      tick, so leave the second one out.", w[0]));
             }
-            refuse_ticks_on_built_cells(out, c, field, layer);
             return;
         }
         (crate::ir::Ticks::At(_), true) => {
@@ -1110,24 +1132,6 @@ pub(super) fn check_ticks(
              power scale starts at zero, so it has no place below it. Leave it out.",
             crate::render::number::fmt_label_num(sorted[0]))),
         _ => {}
-    }
-    refuse_ticks_on_built_cells(out, c, field, layer);
-}
-
-/// A partition's and a flow's axes are measured over the cells they build, and
-/// re-ticked there, so a stated list has no place to keep yet. A shared or a layered
-/// flow draws no axis to tick, which `check_flow` says.
-fn refuse_ticks_on_built_cells(out: &mut Vec<Diagnostic>, c: &str, field: &str, layer: &Layer) {
-    if layer.flow_is_shared() || layer.flow_is_layered() { return }
-    if layer.transforms.iter().any(|t| matches!(t, crate::ir::Transform::Partition | crate::ir::Transform::Flow)) {
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Unsupported,
-            message: format!(
-                "gog: `{c}({field}, ticks = …)` on a partition or a flow is valid grammar, \
-                 but this engine does not place stated ticks there: these axes are \
-                 ticked over the cells the transform builds. Leave `ticks` off; \
-                 `tick_count` is taken there."),
-        });
     }
 }
 

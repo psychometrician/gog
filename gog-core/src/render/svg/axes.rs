@@ -364,6 +364,7 @@ pub(super) fn fit_to_cells(
                 // under an axis reading `-0`, `0` and `2`. The cells are where the
                 // data is, so the ticks are chosen again over them.
                 (true, false) => match retick {
+                    Retick::Stated => (t, (lo, hi)),
                     Retick::Always(n) => clip_ticks(fresh(n, lo, hi), lo, hi),
                     Retick::WhenMissed(n) if ticks_inside(&t, lo, hi).1 < 2 =>
                         clip_ticks(fresh(n, lo, hi), lo, hi),
@@ -395,6 +396,12 @@ pub(super) enum Retick {
     WhenMissed(usize),
     /// Choose again over the cells, always: a partition's axes.
     Always(usize),
+    /// The caller stated the ticks, so the range is the cells' whatever ticks fall on
+    /// it, and `restate` places the list there (2026-12-22). Judged as chosen ticks
+    /// are, a list with fewer than two on the cells' centers gave the fit up and took
+    /// the ticks' own span: `zone * bin(5) + x(wt, ticks = c(1.6, 3, 5.4))` fitted an
+    /// axis "from about 3 to 3" and refused two ticks the tiles reach.
+    Stated,
 }
 
 /// A stated domain (spec §10) in the **axis's own units**.
@@ -965,6 +972,20 @@ pub(super) fn clip_ticks(t: TickSpec, lo: f64, hi: f64) -> (TickSpec, (f64, f64)
 /// domain to get one.
 pub(super) fn adopt_range(t: TickSpec, lo: f64, hi: f64) -> (TickSpec, (f64, f64)) {
     (ticks_inside(&t, lo, hi).0, (lo, hi))
+}
+
+/// A stated list placed over the range its axis ends with (2026-12-22). `build_axis`
+/// places it over the range it fitted, and several fits after that one move the range:
+/// to a mesh's edges, a flow's whole, a histogram's outer bins, a polar turn. A tick in
+/// what they added was dropped and then refused as outside an axis that reached it.
+pub(super) fn restate(
+    t: TickSpec, at: Option<&[f64]>, range: (f64, f64), warp: Option<scale::Warp>, time: bool,
+) -> TickSpec {
+    match at {
+        Some(at) => ticks_inside(
+            &stated_ticks_at(at, warp, time), range.0.min(range.1), range.0.max(range.1)).0,
+        None => t,
+    }
 }
 
 /// The ticks that fall within `lo..=hi`, and how many there were.

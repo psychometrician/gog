@@ -199,6 +199,28 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `text * flow(from, to, same_places = TRUE)` and on `text * flow(from, to,
   layered = TRUE)` it was accepted and drew nothing. Both now draw it, as a flow
   between stages did.
+- **`ticks` places the ticks of a flow's count axis.** On a flow between stages,
+  `ticks` on `x` was always refused. On `y`, a tick at 0 or at the total was
+  refused in many plots, and the message gave a wrong range for the axis. Both
+  directions now draw every tick from 0 to the total. A tick past the total is
+  refused, and the message gives the range the axis covers.
+- **`ticks` reaches the outer edges of a histogram and of binned tiles.** A tick
+  at the outer edge of the first or last bar of `bar * bin`, or of the tiles of
+  `zone * bin`, was refused as outside the axis. It is now drawn.
+- **An axis that holds a count, a share or a density is checked like any other.**
+  With `bar * count`, some settings on `y(count)` were accepted and not followed.
+  They are: one tick alone, the same tick twice, `ticks` together with
+  `tick_count`, `base` with no log scale, `scale = "category"`, `scale = "time"`,
+  and `free` on a plot with one panel. Each is now refused with its reason, as on
+  any other continuous axis. `ticks` together with `free` drew the ticks in every
+  panel, and it is now refused too, as it is elsewhere. The `y` of a flow is
+  checked this way as well, as its `x` already was.
+- **A partition refuses the settings for an axis's numbers.** An icicle chart, a
+  sunburst and a mosaic write no numbers on their axes, so `tick_count`,
+  `decimals`, `short` and `percent` on a position changed nothing. They are now
+  refused. `ticks` was refused already, and its message now gives this reason. On
+  a flow with `same_places` or `layered`, which draws no axis, `decimals`, `short`
+  and `percent` are refused as well.
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto
   document rendered to PDF, a plot was made as wide as the text whatever its
   height, so plots arranged in a column could run off the foot of the page. A

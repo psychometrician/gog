@@ -1882,6 +1882,8 @@ part where it is drawn. The column on `x` gives each leaf its amount: with
 `+ x(:amount)` each leaf counts its amount, and with no `x` each leaf counts as 1.
 Join `proportion` for shares. `y(:depth, limits = [0, 4])` leaves a hole in the
 middle: `depth` is the column the transform writes, each part's ring number.
+A partition's axes have no numbers, so its positions refuse `ticks`,
+`tick_count`, `decimals`, `short` and `percent`.
 
 Every number belongs to a leaf. A part that has children cannot have a number of
 its own: gog could not tell whether its arc is the children's total or its own

@@ -2117,7 +2117,8 @@ def partition(*levels: Column, cross: bool = False) -> Atom:
     Compose with
     `proportion` for shares. `y(col.depth, limits=(0, 4))` puts a hole in the
     middle: `depth` is the column the transform writes, each part's ring
-    number.
+    number. A partition's axes have no numbers, so its positions refuse
+    `ticks`, `tick_count`, `decimals`, `short` and `percent`.
 
     Every number belongs to a leaf. A part that has children cannot have a
     number of its own: gog could not tell whether its arc is the children's

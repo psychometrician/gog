@@ -363,6 +363,15 @@ treemap은 교차 방식으로 나뉜 계층도 그리지만, 바깥 계층의 �
 
 gog는 계층이 내포된 partition에 쓴 `style(gap = )`도 거부합니다. icicle 차트에서는 한 직사각형에 든 부분들의 폭을 더하면 그 직사각형의 폭과 똑같아야 하므로, 간격으로 비워 둘 폭이 없습니다. 직사각형을 서로 구분하려면, 이 장의 icicle 차트처럼 `style(border_color = "white")`로 흰 테두리를 두르십시오.
 
+교차 방식이든 내포 방식이든 partition의 축에는 숫자를 적지 않습니다. 부분으로 나눈 축 위의 자리는 그 앞에 놓인 부분을 모두 더한 값일 뿐, 어느 한 부분의 크기가 아니기 때문입니다. 그래서 `x`와 `y`에 [`tick_count`](scales.qmd#tick_count-how-many-ticks-the-axis-aims-for)나 [`ticks`](scales.qmd#ticks-ticks-where-you-choose)를 적으면 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(commutes) + x(people, tick_count = 3) + zone * partition(city, mode)
+```
+
+[`percent`, `short`, `decimals`](scales.qmd#percent-short-and-decimals-writing-the-numbers)도 두 채널에서 모두 거부합니다. 축에 숫자를 적는 방식을 바꾸는 인수이기 때문입니다.
+
 ## 정리 {#in-short}
 
 이 장에서는 데이터의 열을 써서 전체를 한 계층씩 차례로 부분으로 나누었습니다. 교차 방식으로 나누면 계층이 번갈아 폭과 높이를 나누며, 그렇게 그린 그래프가 mosaic plot입니다. mosaic plot은 칸 하나하나를 읽어 보고, 옆으로 눕혀서도 그려 보았습니다. 내포 방식으로 나누면 모든 계층이 같은 축을 나누므로 icicle 차트가 되고, `polar()`에서는 sunburst가 됩니다. 둘째 계층의 값이 저마다 첫째 계층의 여러 값 아래에 나오면 두 계층은 교차 방식에 알맞고, 어느 순서로 적어도 됩니다. 부분마다 첫째 계층의 부분 하나에만 속하면 내포 방식에 알맞고, 순서는 하나뿐입니다. 끝으로 mosaic plot을 icicle 차트, treemap과 비교하고, `partition`에 쓸 수 없는 계층 구조를 살펴보았습니다.

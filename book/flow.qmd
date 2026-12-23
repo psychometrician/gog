@@ -693,12 +693,37 @@ inside its slot. A table with one row per person has no `n` column. Bind
 `x(count)` there instead, and its stages also run from top to bottom ([One row
 per person](#one-row-per-person)).
 
+## The total on the count axis {#the-total-on-the-count-axis}
+
+The count axis of the plot in the section [The finished
+diagram](#the-finished-diagram) has ticks at 0, 1K and 2K, and the bands end a
+little above 2K. [`ticks`](scales.qmd#ticks-ticks-where-you-choose) puts a tick at
+each value you list, so the axis can also show the total number of people:
+
+```{r}
+data(titanic) + y(n, ticks = c(0, 1000, 2201)) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("The count axis ends at the total")
+```
+
+*"Given titanic: y is n with ticks at 0, 1000 and 2201, ribbons derived by flow
+through class, sex and survived, colored by survived, and also zones derived by
+flow through class, sex and survived, and text derived by flow through class, sex
+and survived, label by name."*
+
+The top tick reads 2201, the number of people in the table. It is at the same
+height as the top of the slots at all three stages. With 2201 on the axis, the
+other labels are written in full too, so 1K is now 1000. In a diagram with the
+count on `x`, write `ticks` on `x`.
+
 ## Leaving out the count axis and the grid {#leaving-out-the-count-axis-and-the-grid}
 
 The count axis helped while the diagram was being built: it showed that the
-bands at each stage add up to the same total, just over 2,000 people. A reader of the finished
-diagram compares how thick the bands are and how tall the slots are, and needs
-no numbers for that. So the count axis, the gridlines and the frame (the two lines
+bands at each stage add up to the same total. A reader of the finished diagram
+compares how thick the bands are and how tall the slots are, and needs no
+numbers for that. So the count axis, the gridlines and the frame (the two lines
 along the bottom and the left of the panel) can be left out, and the gray panel
 can be white. For a diagram you publish, leaving them out is usually better: the
 bands are easier to follow without them. Write `axis = FALSE` on the count. In

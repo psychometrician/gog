@@ -427,9 +427,25 @@ data(crew_named) + x(n) +
 
 이제 단계의 이름은 왼쪽에 적히며, 위에서부터 `class`, `sex`, `survived` 순서입니다. 사람 수는 아래쪽 축에 놓이고, `Member of the crew`도 자리 안에 들어갑니다. 사람마다 행이 하나씩 있는 데이터에는 `n` 열이 없습니다. 이때는 `x(count)`를 적으면, 단계가 마찬가지로 위에서 아래로 놓입니다([사람마다 행이 하나인 데이터](#one-row-per-person)).
 
+## 사람 수 축에 합계 적기 {#the-total-on-the-count-axis}
+
+[완성한 그래프](#the-finished-diagram) 부분에 있는 그래프의 사람 수 축에는 눈금이 0, 1K, 2K에 있고, band는 2K보다 조금 더 위에서 끝납니다. [`ticks`](scales.qmd#ticks-ticks-where-you-choose)는 적은 값마다 눈금을 하나씩 놓으므로, 축에 전체 사람 수도 적을 수 있습니다.
+
+```{r}
+data(titanic) + y(n, ticks = c(0, 1000, 2201)) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("The count axis ends at the total")
+```
+
+*"titanic에서: y는 n, 눈금은 0, 1000, 2201, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+맨 위 눈금에는 데이터에 담긴 사람 수인 2201이 적힙니다. 이 눈금은 세 단계 모두 자리의 맨 위와 높이가 같습니다. 축에 2201이 있으면 다른 숫자도 줄이지 않고 적으므로, 1K는 이제 1000으로 적힙니다. 사람 수를 `x`에 놓은 그래프에서는 `ticks`도 `x`에 적으십시오.
+
 ## 사람 수 축과 눈금선 빼기 {#leaving-out-the-count-axis-and-the-grid}
 
-그래프를 하나씩 만들어 가는 동안에는 사람 수 축 덕분에, 단계마다 band의 사람 수를 모두 더한 값이 같고 그 값이 2,000명을 조금 넘는다는 것을 확인할 수 있었습니다. 하지만 완성한 그래프를 보는 사람은 band의 두께와 자리의 높이를 비교하며, 이런 비교에는 숫자가 필요 없습니다. 그래서 사람 수 축, 눈금선, 축선(frame)은 빼고, 회색 패널(panel)은 흰색으로 칠해도 됩니다. 축선이란 패널의 아래쪽과 왼쪽에 그은 두 선을 말합니다. 발표하거나 출판할 그래프에서는 보통 이 세 가지를 빼는 편이 낫습니다. 이 세 가지가 없으면 band가 어디로 이어지는지 따라가기 더 쉽기 때문입니다. 사람 수를 놓은 채널의 괄호 안에 `axis = FALSE`를 적으면 사람 수 축이 빠집니다. `theme()`에 `grid = "none"`과 `frame = "none"`을 적으면 눈금선과 축선이 빠지고, `background = "white"`를 적으면 패널이 흰색이 됩니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)). 단계의 이름은 그대로 남습니다. 단계의 이름이 적힌 다른 축은 여전히 그려지기 때문입니다.
+그래프를 하나씩 만들어 가는 동안에는 사람 수 축 덕분에, 단계마다 band의 사람 수를 모두 더한 값이 같다는 것을 확인할 수 있었습니다. 하지만 완성한 그래프를 보는 사람은 band의 두께와 자리의 높이를 비교하며, 이런 비교에는 숫자가 필요 없습니다. 그래서 사람 수 축, 눈금선, 축선(frame)은 빼고, 회색 패널(panel)은 흰색으로 칠해도 됩니다. 축선이란 패널의 아래쪽과 왼쪽에 그은 두 선을 말합니다. 발표하거나 출판할 그래프에서는 보통 이 세 가지를 빼는 편이 낫습니다. 이 세 가지가 없으면 band가 어디로 이어지는지 따라가기 더 쉽기 때문입니다. 사람 수를 놓은 채널의 괄호 안에 `axis = FALSE`를 적으면 사람 수 축이 빠집니다. `theme()`에 `grid = "none"`과 `frame = "none"`을 적으면 눈금선과 축선이 빠지고, `background = "white"`를 적으면 패널이 흰색이 됩니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)). 단계의 이름은 그대로 남습니다. 단계의 이름이 적힌 다른 축은 여전히 그려지기 때문입니다.
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) +

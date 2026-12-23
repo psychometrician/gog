@@ -5683,6 +5683,26 @@ test("`ticks` on a categorical axis names the categories to label", () => {
   refuses(() => x(col.g, { ticks: ["Asia", null] }), /holds a missing name/);
 });
 
+// Stated ticks reach a flow's whole count axis on either position, and the outer edges
+// of a histogram's bars; `y(count)` is checked as a measured axis is; and a partition,
+// whose axes carry no numbers, takes no ticks (2026-12-22). The same block runs in all
+// four bindings.
+test("`ticks` reaches a flow's whole axis and a histogram's edges, and a partition takes none", () => {
+  const ends = data({ a: ["p", "p", "q", "q"], b: ["u", "v", "u", "v"], n: [5, 3, 4, 4],
+                      v: [0, 4, 7, 10] });
+  const bands = layer(ribbon, flow(col.a, col.b));
+  const wrote = (svg, want) => want.every((v) => svg.includes(`>${v}</text>`));
+  for (const axis of [x, y]) {
+    assert.ok(wrote(render_svg(plot(ends, axis(col.n, { ticks: [0, 8, 16] }), bands)), [0, 8, 16]));
+  }
+  assert.ok(wrote(render_svg(plot(ends, layer(bar, bin(5)), x(col.v, { ticks: [0, 2, 10] }))), [0, 2, 10]));
+  refuses(() => render_svg(plot(ends, y(col.n, { ticks: [0, 99] }), bands)), /runs from about 0 to 16/);
+  refuses(() => render_svg(plot(ends, layer(bar, count), x(col.a), y(col.count, { ticks: [4, 4] }))),
+    /the tick at 4 twice/);
+  refuses(() => render_svg(plot(ends, layer(zone, partition(col.a, col.b)), x(col.n, { tick_count: 3 }))),
+    /a partition draws its axes without numbers/);
+});
+
 // A whole-plot `group` beside points reaches the line alone, with a note, and
 // draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
 // points and refused there. With only points it is still refused. The same block

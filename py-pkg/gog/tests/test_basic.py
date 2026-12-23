@@ -5994,6 +5994,31 @@ for _call, _words in [
         assert _words in str(refusal), refusal
 ok("`ticks` on a categorical axis names the categories to label")
 
+# Stated ticks reach a flow's whole count axis on either position, and the outer edges
+# of a histogram's bars; `y(count)` is checked as a measured axis is; and a partition,
+# whose axes carry no numbers, takes no ticks (2026-12-22). The same block runs in all
+# four bindings.
+_ends = data({"a": ["p", "p", "q", "q"], "b": ["u", "v", "u", "v"], "n": [5, 3, 4, 4],
+              "v": [0, 4, 7, 10]}, name="ends")
+_bands = ribbon * flow(col.a, col.b)
+for _axis in (x, y):
+    _svg = render_svg(_ends + _axis(col.n, ticks=[0, 8, 16]) + _bands)
+    assert all(f">{_v}</text>" in _svg for _v in (0, 8, 16)), "a flow should draw its stated ticks"
+_svg = render_svg(_ends + bar * bin(5) + x(col.v, ticks=[0, 2, 10]))
+assert all(f">{_v}</text>" in _svg for _v in (0, 2, 10)), "a tick at each outer edge"
+for _call, _words in [
+        (lambda: render_svg(_ends + y(col.n, ticks=[0, 99]) + _bands), "runs from about 0 to 16"),
+        (lambda: render_svg(_ends + bar * count + x(col.a) + y(col.count, ticks=[4, 4])),
+         "the tick at 4 twice"),
+        (lambda: render_svg(_ends + zone * partition(col.a, col.b) + x(col.n, tick_count=3)),
+         "a partition draws its axes without numbers")]:
+    try:
+        _call()
+        raise AssertionError(f"should be refused: {_words}")
+    except GogError as refusal:
+        assert _words in str(refusal), refusal
+ok("`ticks` reaches a flow's whole axis and a histogram's edges, and a partition takes none")
+
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
 # points and refused there. With only points it is still refused. The same block

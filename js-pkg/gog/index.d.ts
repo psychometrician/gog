@@ -2927,7 +2927,8 @@ export declare function bounds(options: {
  * on it. Give `x` the column that sizes each branch: `x(col.amount)` divides
  * the whole by that column, and with no `x` every leaf counts as 1. Every
  * number belongs to a leaf: an inner node with a number of its own is refused,
- * since its share would be ambiguous.
+ * since its share would be ambiguous. A partition's axes have no numbers, so its
+ * positions refuse `ticks`, `tick_count`, `decimals`, `short` and `percent`.
  *
  * `{ cross: true }` puts the levels on different axes instead of one: the first
  * divides the width into strips, and the second divides each of those strips by

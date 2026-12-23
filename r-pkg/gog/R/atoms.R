@@ -1441,6 +1441,8 @@ bounds <- function(lower, upper, ..., start, end) {
 #' part by that column, and with no `x` every leaf counts as 1.  Compose with
 #' `proportion` for shares.  `y(depth, limits = c(0, 4))` puts the hole in the
 #' middle: `depth` is the column the transform writes, each part's ring number.
+#' A partition's axes have no numbers, so its positions refuse `ticks`,
+#' `tick_count`, `decimals`, `short` and `percent`.
 #'
 #' Every number belongs to a **leaf**.  A part that has children cannot have a
 #' number of its own: gog could not tell whether its arc is the children's total

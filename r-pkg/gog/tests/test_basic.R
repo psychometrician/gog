@@ -8788,6 +8788,31 @@ local({
   cat("PASS: `ticks` on a categorical axis names the categories to label\n")
 })
 
+# Stated ticks reach a flow's whole count axis on either position, and the outer edges
+# of a histogram's bars; `y(count)` is checked as a measured axis is; and a partition,
+# whose axes carry no numbers, takes no ticks (2026-12-22). The same block runs in all
+# four bindings.
+local({
+  t <- data.frame(a = c("p", "p", "q", "q"), b = c("u", "v", "u", "v"), n = c(5, 3, 4, 4),
+                  v = c(0, 4, 7, 10))
+  wrote <- function(svg, want) all(vapply(sprintf(">%s</text>", want), grepl, logical(1), svg, fixed = TRUE))
+  down <- render_svg(data(t) + y(n, ticks = c(0, 8, 16)) + ribbon * flow(a, b))
+  across <- render_svg(data(t) + x(n, ticks = c(0, 8, 16)) + ribbon * flow(a, b))
+  if (!wrote(down, c(0, 8, 16)) || !wrote(across, c(0, 8, 16)))
+    stop("FAIL: a flow should draw its stated ticks on y and on x")
+  if (!wrote(render_svg(data(t) + bar * bin(5) + x(v, ticks = c(0, 2, 10))), c(0, 2, 10)))
+    stop("FAIL: a histogram should draw a tick at each outer edge")
+  said <- function(expr) tryCatch({ force(expr); "" }, error = function(e) conditionMessage(e))
+  if (!grepl("runs from about 0 to 16", fixed = TRUE,
+             said(render_svg(data(t) + y(n, ticks = c(0, 99)) + ribbon * flow(a, b)))) ||
+      !grepl("the tick at 4 twice", fixed = TRUE,
+             said(render_svg(data(t) + bar * count + x(a) + y(count, ticks = c(4, 4))))) ||
+      !grepl("a partition draws its axes without numbers", fixed = TRUE,
+             said(render_svg(data(t) + zone * partition(a, b) + x(n, tick_count = 3)))))
+    stop("FAIL: a tick past the total, a repeated one, or one on a partition should be refused")
+  cat("PASS: `ticks` reaches a flow's whole axis and a histogram's edges, and a partition takes none\n")
+})
+
 # ---------------------------------------------------------------------------
 # A whole-plot `group` beside points reaches the line alone, with a note, and
 # draws as the line's own `group` does (ruled 2026-12-03). It was copied onto

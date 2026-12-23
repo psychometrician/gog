@@ -18117,6 +18117,50 @@ fn stated_ticks_all_outside_the_axis_are_told_the_range() {
     assert!(refusal(vec![1900.0, 1910.0]).contains("ticks at 1900, 1910"));
 }
 
+/// **Stated ticks are placed over the axis as drawn** (2026-12-22). A mesh, a flow and
+/// a histogram widen their axis after it is fitted, to their cells' and bars' edges. A
+/// stated tick there was judged against the axis before that: a flow with 0, 8 and 16
+/// was told its axis "runs from about 8 to 8", and one direction refused every list.
+#[test]
+fn stated_ticks_reach_the_edges_of_a_flow_a_mesh_and_a_histogram() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p", "q", "q"])).with_str("b", s(&["u", "v", "u", "v"]))
+        .with_float("n", vec![5.0, 3.0, 4.0, 4.0])
+        .with_float("v", vec![0.0, 4.0, 7.0, 10.0]).with_float("w", vec![0.0, 1.0, 5.0, 10.0]))]);
+    let run = |ch: Channel, field: &str, at: &[f64], limits: Option<[Option<f64>; 2]>, other: Option<&str>, l: Layer| {
+        let mut spec = PlotSpec::new().data("t").layer(l);
+        let mut def = ChannelDef::field(field).with_ticks(at.to_vec());
+        def.limits = limits;
+        match ch {
+            Channel::X => { spec.x = Some(def); spec.y = other.map(ChannelDef::field) }
+            _ => { spec.y = Some(def); spec.x = other.map(ChannelDef::field) }
+        }
+        crate::plot::render_with(&spec, &t, crate::plot::Strictness::Strict).map(|d| d.svg)
+            .map_err(|d| d.into_iter().map(|d| d.message).collect::<Vec<_>>().join("\n"))
+    };
+    let flow = || Layer::new(Mark::Ribbon).flow(&["a", "b"]);
+    let wrote = |svg: &str, want: &[&str]| want.iter().all(|w| svg.contains(&format!(">{w}</text>")));
+    for ch in [Channel::Y, Channel::X] {
+        let svg = run(ch.clone(), "n", &[0.0, 8.0, 16.0], None, None, flow()).expect("drawn");
+        assert!(wrote(&svg, &["0", "8", "16"]), "{ch:?}");
+        let svg = run(ch.clone(), "n", &[0.0, 20.0], Some([Some(0.0), Some(20.0)]), None, flow()).expect("drawn");
+        assert!(wrote(&svg, &["0", "20"]), "{ch:?}: a stated range holds its ticks");
+        let m = run(ch.clone(), "n", &[0.0, 99.0], None, None, flow()).expect_err("99 is past the total");
+        assert!(m.contains("a tick at 99, outside the axis, which runs from about 0 to 16"), "{ch:?}: {m}");
+    }
+    let binned = |m: Mark| Layer::new(m).transform(Transform::Bin).bins(5);
+    let edges = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0];
+    let all = ["0", "2", "4", "6", "8", "10"];
+    let hist = run(Channel::X, "v", &edges, None, None, binned(Mark::Bar)).expect("drawn");
+    assert!(wrote(&hist, &all), "the outer edges of a histogram");
+    let tile = || binned(Mark::Zone);
+    let svg = run(Channel::X, "v", &[0.0, 10.0], None, Some("w"), tile()).expect("drawn");
+    assert!(wrote(&svg, &["0", "10"]), "the outer edges of a mesh, with no tick between");
+    let m = run(Channel::X, "v", &[0.0, 99.0], None, Some("w"), tile()).expect_err("99 is past the mesh");
+    assert!(m.contains("a tick at 99, outside the axis") && !m.contains("ticks at 0"), "{m}");
+}
+
 /// **Arranged plots that state different ticks draw two axes** (ruled 2026-12-03).
 /// A stated list or a stated count is part of an axis's reading, as the direction
 /// is: one axis drawn once kept one plot's ticks while the other drew gridlines for

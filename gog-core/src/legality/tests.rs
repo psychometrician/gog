@@ -14335,6 +14335,82 @@ fn stated_ticks_are_refused_where_they_cannot_describe_an_axis() {
     assert!(!has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0, 3.0])), "ticks"));
 }
 
+/// **What is stated about an axis is judged whoever writes its values** (2026-12-22).
+/// The axis a transform writes skipped the checks with its missing column, so
+/// `y(count, ticks = c(4, 4))` under a `bar * count` drew the default ticks in silence,
+/// and a flow answered `x` and ignored `y`.
+#[test]
+fn a_computed_axis_and_a_flows_count_are_checked_as_a_measured_axis_is() {
+    let ask = |ch: Channel, def: ChannelDef, l: Layer| -> Vec<String> {
+        let mut spec = PlotSpec::new().data("t").layer(l);
+        match ch { Channel::X => spec.x = Some(def), _ => spec.y = Some(def) }
+        check(&spec, &data()).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let bars = || { let mut l = Layer::new(Mark::Bar); l.transforms.push(Transform::Count); l.encodings.insert(Channel::X, ChannelDef::field("continent")); l };
+    let flow = || Layer::new(Mark::Ribbon).flow(&["continent", "region"]);
+    let scaled = |f: &str, s: ScaleType| ChannelDef::field(f).with_scale(s);
+    let freed = |f: &str| { let mut d = ChannelDef::field(f); d.free = true; d };
+    for (what, field, ch, layer) in [
+        ("count", "count", Channel::Y, bars as fn() -> Layer),
+        ("flow on y", "gdp", Channel::Y, flow), ("flow on x", "gdp", Channel::X, flow),
+    ] {
+        for (def, want) in [
+            (ChannelDef::field(field).with_ticks(vec![4.0, 4.0]), "twice"),
+            (ChannelDef::field(field).with_ticks(vec![4.0]), "at least two"),
+            (ChannelDef::field(field).with_tick_names(&["low"]), "is not a column of text"),
+            (ChannelDef::field(field).with_ticks(vec![0.0, 2.0]).with_tick_count(3), "both `ticks` and `tick_count`"),
+            (scaled(field, ScaleType::Category), "scale = \"category\""),
+            (scaled(field, ScaleType::Time), "scale = \"time\""),
+            (freed(field), "this plot has one panel"),
+        ] {
+            let said = ask(ch.clone(), def, layer());
+            assert!(said.len() == 1 && said[0].contains(want), "{what}, {want}: {said:?}");
+        }
+        assert!(ask(ch.clone(), ChannelDef::field(field).with_ticks(vec![0.0, 1.0]), layer()).is_empty(), "{what}");
+    }
+    let said = ask(Channel::Y, scaled("count", ScaleType::Time), bars());
+    assert!(said[0].contains("Remove the scale") && !said[0].contains("Store"), "{said:?}");
+}
+
+/// **A partition's axes carry no numbers, so nothing sets their ticks or their numbers**
+/// (2026-12-22, from the ruling of 2026-11-18). `tick_count` was accepted and changed
+/// nothing, stated `ticks` were sent to it, and `decimals` was accepted too.
+#[test]
+fn a_partition_takes_no_ticks_and_no_way_of_writing_numbers() {
+    let text = || Layer::new(Mark::Text).partition(&["continent", "region"]);
+    for cross in [false, true] {
+        for (def, word) in [
+            (ChannelDef::field("gdp").with_tick_count(3), "tick_count"),
+            (ChannelDef::field("gdp").with_tick_count(1), "tick_count"),
+            (ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0]), "ticks"),
+            (ChannelDef::field("gdp").with_ticks(vec![1.0]), "ticks"),
+        ] {
+            let mut zone = Layer::new(Mark::Zone).partition(&["continent", "region"]);
+            zone.partition.as_mut().unwrap().cross = cross;
+            // Two layers, one message: the plot says it once.
+            let mut spec = PlotSpec::new().data("t").layer(zone);
+            if !cross { spec = spec.layer(text().encode(Channel::Label, "name")); }
+            spec.x = Some(def);
+            let said: Vec<String> = check(&spec, &data()).into_iter()
+                .filter(|d| d.is_fatal()).map(|d| d.message).collect();
+            assert!(said.len() == 1 && said[0].contains("a partition draws its axes without numbers")
+                && said[0].ends_with(&format!("Drop `{word}`.")), "{said:?}");
+        }
+    }
+    let mut spec = PlotSpec::new().data("t").layer(Layer::new(Mark::Zone).partition(&["continent", "region"]));
+    let mut def = ChannelDef::field("gdp");
+    def.decimals = Some(2);
+    spec.x = Some(def);
+    let said = msgs(&check(&spec, &data()));
+    assert!(said.iter().any(|m| m.contains("without numbers") && m.contains("Leave `decimals` out")), "{said:?}");
+    let mut spec = PlotSpec::new().data("t").layer(Layer::new(Mark::Ribbon).flow_shared("continent", "region"));
+    let mut def = ChannelDef::field("gdp");
+    def.percent = Some(true);
+    spec.x = Some(def);
+    let said = msgs(&check(&spec, &data()));
+    assert!(said.iter().any(|m| m.contains("draws no axis") && m.contains("Leave `percent` out")), "{said:?}");
+}
+
 #[test]
 fn a_misspelled_category_is_answered_only_with_a_close_one() {
     let known: Vec<String> = ["Asia", "Cuba", "Mali", "Norway", "Rwanda"].map(String::from).to_vec();

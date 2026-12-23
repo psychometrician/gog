@@ -1445,6 +1445,20 @@ and 100000, y is life."*
 
 The axis now reaches 100K, so the points fill only its left half.
 
+The axis of a histogram reaches the outer edges of its first and last bars, so
+`ticks` can put a tick at both edges of every bar:
+
+```{r}
+data(gapminder_2007) + bar * bin(width = 10) +
+  x(life, ticks = c(30, 40, 50, 60, 70, 80, 90))
+```
+
+*"Given gapminder 2007: bars derived by bin at width 10, x is life with ticks at
+30, 40, 50, 60, 70, 80 and 90."*
+
+Without `ticks`, this axis has ticks at 40, 50, 60, 70 and 80, and the two outer
+edges, 30 and 90, have none.
+
 `ticks` and `tick_count` answer one question, so gog refuses a binding that
 states both:
 

@@ -91,6 +91,16 @@ pub(super) fn check_partition(
         return;
     }
 
+    // 1b. **A partition's axes carry no numbers** (ruled 2026-11-18), so ticks have no
+    //     place there. Said once a plot, by its first partition. `tick_count` was
+    //     accepted and ignored, and stated `ticks` were sent to it (2026-12-22).
+    if spec.layers.iter().find(|l| l.transforms.contains(&Transform::Partition))
+        .is_some_and(|first| std::ptr::eq(first, layer))
+    {
+        refuse_ticks(out, spec, "a partition draws its axes without numbers: a position along \
+                                 one is not the amount of any part");
+    }
+
     // 2. The atom with nothing named. Its own message rather than a missing-column
     //    one, because the caller wrote a word and gave it no arguments.
     let levels: &[String] = match layer.partition.as_ref() {
@@ -342,15 +352,32 @@ fn refuse_flow_axes(out: &mut Vec<Diagnostic>, spec: &PlotSpec, shared: bool) {
                 "Drop `{atom}()`, and say what the bands measure in `title()` or `subtitle()`."));
         }
     }
+    refuse_ticks(out, spec, &format!("{flow} draws no axis: {why}"));
+}
+
+/// Does this layer lay out a picture whose axes carry no numbers? A partition's
+/// position is a running total (ruled 2026-11-18), and a flow that reads links draws no
+/// axis at all (ruled 2026-10-03).
+pub(crate) fn writes_no_numbers(layer: &Layer) -> bool {
+    layer.transforms.contains(&Transform::Partition) || layer.flow_reads_links()
+}
+
+/// Ticks asked for, or placed, along an axis that carries none, with `why` it does not.
+fn refuse_ticks(out: &mut Vec<Diagnostic>, spec: &PlotSpec, why: &str) {
     for ch in [Channel::X, Channel::Y] {
         let plot = if ch == Channel::X { spec.x.as_ref() } else { spec.y.as_ref() };
         for def in plot.into_iter().chain(spec.layers.iter().filter_map(|l| l.encodings.get(&ch))) {
             let c = channel_name(&ch);
-            if def.ticks.is_some() {
-                say(format!("`{c}({}, ticks = …)` places ticks along an axis", def.field), "Drop `ticks`.");
-            }
-            if let Some(n) = def.tick_count.map(crate::ir::count::shown) {
-                say(format!("`{c}({}, tick_count = {n})` asks for ticks along an axis", def.field), "Drop `tick_count`.");
+            let count = def.tick_count.map(crate::ir::count::shown);
+            for (what, word) in [
+                (def.ticks.as_ref().map(|_| format!("ticks = …)` places ticks along")), "ticks"),
+                (count.map(|n| format!("tick_count = {n})` asks for ticks along")), "tick_count"),
+            ] {
+                let Some(what) = what else { continue };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!("gog: `{c}({}, {what} an axis, and {why}. Drop `{word}`.", def.field),
+                });
             }
         }
     }

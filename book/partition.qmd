@@ -693,6 +693,20 @@ there is no width left for gaps. To separate the rectangles, draw a white border
 around them with `style(border_color = "white")`, as the icicle charts in this
 chapter do.
 
+Crossed or nested, a partition writes no numbers on its axes. A position along a
+divided axis is the total of all the parts before it, not the amount of one
+part. So gog refuses [`tick_count`](scales.qmd#tick_count-how-many-ticks-the-axis-aims-for)
+and [`ticks`](scales.qmd#ticks-ticks-where-you-choose) on `x` and on `y`:
+
+```{r}
+#| error: true
+data(commutes) + x(people, tick_count = 3) + zone * partition(city, mode)
+```
+
+gog also refuses [`percent`, `short` and
+`decimals`](scales.qmd#percent-short-and-decimals-writing-the-numbers) on both,
+because they change how an axis writes its numbers.
+
 ## In short {#in-short}
 
 This chapter divided a whole into parts, one level after another, from the
