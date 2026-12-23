@@ -61,7 +61,9 @@ section [Installing gog](#installing-gog). Then go straight to [Part I, A
 morning](parts/morning.qmd), which teaches the whole grammar in a single reading.
 Nothing in it depends on this page, and you can come back here later. If the
 language is new to you, start with the [Getting started](getting-started.qmd)
-chapter instead.
+chapter instead. If you prefer to learn by watching, [gog on
+YouTube](https://www.youtube.com/@gogmanager) has video lectures and short videos
+with tips.
 
 ## *A* grammar, not *the* grammar {#a-grammar-not-the-grammar}
 

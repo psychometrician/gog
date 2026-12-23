@@ -628,4 +628,6 @@ color.
 
 You have drawn the first plot on your own computer. The chapter [A first
 plot](first-plot.qmd) begins the book's teaching with the same plot, and reads
-it word by word.
+it word by word. If you prefer to learn by watching, [gog on
+YouTube](https://www.youtube.com/@gogmanager) has video lectures and short videos
+with tips.

@@ -124,9 +124,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     selected on a page.
   - The default `font_size` of a sketch is 16 and not 11, because handwritten
     capitals are shorter than printed ones of the same size.
-  - A title or a label with a letter outside the Latin alphabet, such as one in
-    Korean, is written entirely in the reader's system font.
+  - A title or a label with a character that has no handwritten form, such as a
+    Korean letter, is written entirely in the reader's system font.
+  - Very small shapes have no outline, so their colors still show. Dots have none
+    when most of them are covered by other dots.
   - Plots without the sketch are unchanged.
+  - The book now says that gog takes this style from matplotlib's `plt.xkcd()`,
+    which follows the web comic *xkcd*.
 - **`smooth` and `smooth_band` need three different values of `x`.** Over two,
   such as a table with two years, `line * smooth` drew two flat lines and a jump
   between them. It is now refused, and the message suggests `line * straight`,

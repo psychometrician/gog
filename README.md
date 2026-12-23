@@ -23,7 +23,10 @@ gets one, unless you turn it off with `legend = FALSE`.
 engine:
 <https://psychometrician.github.io/gog-book/>**
 
-It is also archived and citable:
+If you prefer to learn by watching, [gog on YouTube](https://www.youtube.com/@gogmanager)
+has video lectures and short videos with tips.
+
+The book is also archived and citable:
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21807652.svg)](https://doi.org/10.5281/zenodo.21807652)
 
 ## Cheatsheets

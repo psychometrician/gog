@@ -81,6 +81,11 @@ mod tests {
         for c in "−°≥≤×10⁴…·–".chars() {
             assert!(write(&c.to_string()).is_some(), "{c}");
         }
+        // Money, units, and the Latin letters no accent makes: one of them missing
+        // would leave a whole title in the system font.
+        for c in "€£¥¢©¿¡ıÐðÞþ«»µμ≈≠șȚ".chars() {
+            assert!(write(&c.to_string()).is_some(), "{c}");
+        }
     }
 
     #[test]

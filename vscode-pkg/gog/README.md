@@ -20,6 +20,10 @@ The colors are added on top of your editor's normal highlighting, so R,
 Python, Julia and JavaScript still show their usual colors, error underlines
 and hover help.
 
+To learn gog, read the [gog book](https://psychometrician.github.io/gog-book/).
+If you prefer to learn by watching, [gog on YouTube](https://www.youtube.com/@gogmanager)
+has video lectures and short videos with tips.
+
 ## Where it colors
 
 - `.R`, `.py`, `.jl`, `.js` and `.ts` files

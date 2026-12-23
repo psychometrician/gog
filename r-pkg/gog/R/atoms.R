@@ -4275,8 +4275,8 @@ palette <- function(pal) {
 #'   bends a little and is drawn thicker, shapes are filled with solid color
 #'   inside a black outline, and the words are written in handwritten capitals.
 #'   An `opacity`, a `border_color` or a `font_size` that you set is kept. A
-#'   title or a label with a letter outside the Latin alphabet, such as one in
-#'   Korean, is written entirely in the reader's system font. `theme("sketch")` sets it with no gridlines on a
+#'   title or a label with a character that has no handwritten form, such as a Korean
+#'   letter, is written entirely in the reader's system font. `theme("sketch")` sets it with no gridlines on a
 #'   white panel, the look matplotlib calls `plt.xkcd()`.
 #' @param width,height How many pixels the plot asks for. For a plot on its own,
 #'   this is the size of the image. In an arrangement made with `|` or `/`, it is

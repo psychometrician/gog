@@ -133,9 +133,10 @@ book:
     # `_quarto-publish.yml` instead, which the site's build merges over this one
     # and a local render never loads. That file says the rest.
     right:
-      # The same three the site follows with, in the same order, drawn from
-      # Bootstrap Icons in `currentColor` so they take the theme with no second
-      # copy and no swap rule.
+      # X, Bluesky and GitHub are the three the site follows with, in the same
+      # order. YouTube stands with the first two, since it is also gog's own page.
+      # All are drawn from Bootstrap Icons in `currentColor`, so they take the
+      # theme with no second copy and no swap rule.
       - icon: twitter-x
         href: https://x.com/gogdeveloper
         aria-label: "gog on X"
@@ -144,17 +145,23 @@ book:
         href: https://bsky.app/profile/gogdeveloper.bsky.social
         aria-label: "gog on Bluesky"
         target: _blank
+      # `%40` is `@`. Quarto reads this row's addresses as text, where an `@`
+      # starts a citation, and every page of the book would warn that it is missing.
+      - icon: youtube
+        href: https://www.youtube.com/%40gogmanager
+        aria-label: "gog on YouTube"
+        target: _blank
       # The profile rather than the repository, matching the site. A reader who
       # wants the source has "Report an issue" in the margin of every page.
       - icon: github
         href: https://github.com/psychometrician
         aria-label: "psychometrician on GitHub"
         target: _blank
-      # The site, and the one place the book's footer differs from it. The site
+      # The site, where the site's own row ends differently. The site
       # ends its row with RSS, subscribing you to itself; this book has no feed,
-      # and an RSS mark here would promise one. It would also be the fifth mark
-      # in a row of four destinations, where a reader has to work out that one of
-      # them does something else. So the row ends at the site, and a reader who
+      # and an RSS mark here would promise one. It would also be the one mark in a
+      # row of destinations that is not a destination, and a reader would have to
+      # work that out. So the row ends at the site, and a reader who
       # wants the feed finds it there.
       #
       # Until now the link ran one way: the site's navbar has pointed at this
@@ -162,8 +169,8 @@ book:
       #
       # `journal-text` rather than the `list-ul` the site uses for its own posts
       # page. That mark is site navigation, naming an index; this one names the
-      # site from outside it, and among X, Bluesky and GitHub a bulleted list
-      # reads as a control rather than as a destination. It is also deliberately
+      # site from outside it, and among X, Bluesky, YouTube and GitHub a bulleted
+      # list reads as a control rather than as a destination. It is also deliberately
       # not `book`, which is what the site uses for *this*, so the two marks
       # cannot be mistaken for each other by a reader who sees both.
       - icon: journal-text

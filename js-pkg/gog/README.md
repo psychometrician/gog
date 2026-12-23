@@ -310,6 +310,9 @@ each time the book is built, so no picture in it is a screenshot.
 
 **<https://psychometrician.github.io/gog-book/>**
 
+If you prefer to learn by watching, [gog on YouTube](https://www.youtube.com/@gogmanager)
+has video lectures and short videos with tips.
+
 The book shows its examples in R, Python, Julia and JavaScript. To run an
 example that uses one of the book's tables, read the table first, for example
 `const gapminder_2007 = await gog_table("gapminder_2007")`. The book's

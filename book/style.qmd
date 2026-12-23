@@ -1438,8 +1438,10 @@ between touching bars is drawn in gog's light gray.
 
 ## A hand-drawn look {#a-hand-drawn-look}
 
-For a talk or a blog post, a plot can look as if drawn by hand.
-`theme("sketch")` draws the whole plot as if with a pen:
+For a talk or a blog post, a plot can look as if drawn by hand, in the style of
+the web comic *xkcd* by Randall Munroe. gog takes the idea from matplotlib, which has drawn plots
+in this style with `plt.xkcd()` since version 1.3 [@matplotlib2013whatsnew]. In
+gog, `theme("sketch")` draws the whole plot as if with a pen:
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + theme("sketch")
@@ -1499,11 +1501,67 @@ The letters are part of the drawing, so no font has to be installed, and the
 plot looks the same on a page, in a PDF and in a PNG. The words of a sketch
 cannot be selected or searched on a page. gog has handwritten letters for English
 and for most other languages written in the Latin alphabet. A title or a label
-with any other letter, such as one in Korean, is written entirely in the reader's
-system font.
+with a character that has no handwritten form, such as a Korean letter, is written
+entirely in the reader's system font.
 
-matplotlib draws a similar look with `plt.xkcd()`. The name comes from *xkcd*, a
-web comic drawn in this style.
+Every mark and every space can be drawn this way, including a map, a globe and a
+cube. The look suits a simple plot best, with a few large shapes and a few names.
+The network below is about as complex as a sketch should be. Its lines show which
+countries trade with each other. The chapter [Network](network.qmd) builds it step
+by step, from this table:
+
+```{r}
+#| echo: false
+peek(trade_partners)
+```
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  point * layout(exporter, importer) + size(degree) +
+  text * layout(exporter, importer) * repel + label(name) +
+  network() + theme("sketch")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer, and
+also points derived by layout from exporter to importer, sized by degree, and also
+text derived by layout from exporter to importer and repel, label by name, in the
+network, with the sketch preset."*
+
+A more complex plot is still drawn, and it loses some detail:
+
+- The words are bigger than in other plots, so names close together can overlap. On
+  the `text` layer, `repel` moves them apart, and `style(size = 9)` makes them
+  smaller.
+- A line is almost twice as thick, so many lines close together merge into one
+  patch. `style(size = 0.5)` makes them thinner.
+- Very small shapes, such as the counties of a map, have no outline, because the
+  outlines would cover their colors. Dots have none when most of them are covered by
+  other dots.
+- Lines, dots and the edges of shapes can move by a few pixels, so a small difference
+  between two values may not show.
+
+When those details matter, draw the plot without the sketch.
+
+For a plot with many dots, lower the `opacity`. The areas where many dots cover one
+another are then darker:
+
+```{r}
+data(gm_all) + point + x(gdp, scale = "log") + y(life) +
+  style(opacity = 0.3) + theme("sketch")
+```
+
+*"Given all the gapminder years: points, x is gdp on a log scale, y is life, with
+opacity 0.3 and the sketch preset."*
+
+Each outline here is as pale as its dot.
+
+When plots are placed side by side, each one keeps its own theme, so write
+`theme("sketch")` in each one.
+
+Michael Droettboom added `plt.xkcd()` to matplotlib, inspired by the work of many
+others [@matplotlib2013whatsnew]. The handwritten letters in gog are made from
+Humor Sans, a font by Michael Ciuffo.
 
 ## What `theme()` refuses {#what-theme-refuses}
 

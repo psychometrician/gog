@@ -693,6 +693,7 @@ gloss:
   - {en: "pipe (R's |> and %>%, Julia's |>)", ko: "파이프", status: draft, note: "first use 파이프(pipe), as index.ko's 파이프(한 호출을 다음 호출로 이어 주는 R의 `|>`)"}
   - {en: "function composition (ggplot's style)", ko: "함수 합성", status: draft, note: "operators.ko: first use 함수의 결과를 다른 함수에 넘기는 함수 합성(function composition) 방식; the math term, kept although 합성 alone is the composition of plots"}
   - {en: "overload (an operator)", ko: "오버로딩", status: draft, note: "operators.ko: 연산자에 새 뜻을 주는 오버로딩(overloading); elsewhere say 연산자에 새 뜻을 주다"}
+  - {en: "video lecture / short videos with tips / gog on YouTube", ko: "강의 영상 / 요령을 알려 주는 짧은 영상 / gog YouTube", status: draft, note: "never 'gog 채널': 채널 is the grammar's word for x, color and the others"}
   - {en: "track (of a video, in the layering analogy)", ko: "트랙", status: draft, note: "first use 트랙(track): 본 영상, 구석의 로고, 자막 같은 여러 트랙을 겹쳐 만듭니다"}
   - {en: "label atom (title(), x_label())", ko: "레이블 단어", status: draft, note: "grammar.ko's phrase (레이블 단어 여섯 개); operators.ko bolds it once"}
   - {en: "the whole arrangement (in operators and composition, where arrangement is the chapter's word)", ko: "배치 전체", status: draft, note: "operators.ko follows the brief and grammar.ko (배치(arrangement)); surface.ko's entry above writes 합성한 그림 전체 to avoid 배치 beside 배치 변환, which operators never names. The author to rule whether one form serves both"}

@@ -296,7 +296,26 @@ fn path(d: &str) -> Option<Vec<Stroke>> {
         pen = *at.last()?;
     }
     end(&mut at, false, &mut out);
+    for s in out.iter_mut().filter(|s| s.closed) {
+        s.at = without_returns(&s.at);
+    }
     Some(out)
+}
+
+/// A shape's corners without the parts of its edge that go out and come back the same
+/// way. The band between two neighbors on a circle has one: it holds no color, so it
+/// is seen only once the edge is drawn, as a line across the band.
+fn without_returns(at: &[Point]) -> Vec<Point> {
+    let near = |a: &Point, b: &Point| (a.0 - b.0).hypot(a.1 - b.1) < 0.02;
+    let mut kept: Vec<Point> = Vec::with_capacity(at.len());
+    for p in at {
+        if kept.len() > 1 && near(&kept[kept.len() - 2], p) {
+            kept.pop();
+        } else if !kept.last().is_some_and(|k| near(k, p)) {
+            kept.push(*p);
+        }
+    }
+    if kept.len() < 3 { at.to_vec() } else { kept }
 }
 
 /// What a shape's tag draws, and the attributes that said it.
@@ -423,7 +442,11 @@ pub(super) fn sketch(svg: &str, paper: &Paper) -> String {
         _ => INK,
     };
     let on_a_shape = strokes_on_their_own_color(&lines, paper);
-    let nibs = nibs(&lines);
+    let layers = layers(&lines);
+    let nibs = nibs(&lines, &layers);
+    let crowded = crowded(&lines, &layers);
+    let page = lines.first().map_or((0.0, 0.0), |l|
+        (number(l, "width").unwrap_or(0.0), number(l, "height").unwrap_or(0.0)));
     let mut out = String::with_capacity(svg.len() * 2);
     let mut above: Vec<Inherited> = vec![Inherited::default()];
     let mut inside_definition: Option<String> = None;
@@ -454,13 +477,14 @@ pub(super) fn sketch(svg: &str, paper: &Paper) -> String {
                 above.pop();
             }
         } else if name == "text" {
-            out.push_str(&words(line, &now));
+            out.push_str(&words(line, &now, page));
         } else if i > 0 && line.trim_start().starts_with("<rect width=") {
             // The canvas is the picture's paper, and its edges are the image's own.
             out.push_str(line);
         } else if let Some((s, gone)) = strokes(name, line) {
             let nib = nibs.get(&now.group).copied().unwrap_or(0.0);
-            out.push_str(&shape(line, name, &s, gone, &now, paper, ink, on_a_shape[i], nib));
+            let crowded = crowded.contains(&layer_of(&layers, now.group));
+            out.push_str(&shape(line, name, &s, gone, &now, paper, ink, on_a_shape[i], nib, crowded));
         } else {
             for _ in 0..line.matches("</g>").count() {
                 if above.len() > 1 {
@@ -509,8 +533,17 @@ fn group(line: &str) -> String {
     out
 }
 
+/// How far a word is carried, by the place it is written at: as far as the strip, the
+/// box or the tick it names, or it would stand off its own band. Less near the image's
+/// edge, where a word that moved out would be cut.
+fn carried((x, y): Point, page: Point) -> Point {
+    let (dx, dy) = drift(x, y);
+    let room = |at: f64, size: f64| (at.min(size - at) / 24.0).clamp(0.0, 1.0);
+    (dx * room(x, page.0), dy * room(y, page.1))
+}
+
 /// One line of words, by hand.
-fn words(line: &str, now: &Inherited) -> String {
+fn words(line: &str, now: &Inherited, page: Point) -> String {
     let (indent, rest) = line.split_at(line.len() - line.trim_start().len());
     let Some((open, body)) = rest.split_once('>') else { return line.to_string() };
     let open = format!("{open}>");
@@ -534,6 +567,14 @@ fn words(line: &str, now: &Inherited) -> String {
             if attr(&open, "fill").is_some_and(is_gray) {
                 kept = kept.replacen(&format!("fill=\"{}\"", attr(&open, "fill").unwrap()), &format!("fill=\"{INK}\""), 1);
             }
+            if let (Some(x), Some(y)) = (number(tag, "x"), number(tag, "y")) {
+                let (dx, dy) = carried((x, y), page);
+                // Written in front of a turn the word already has.
+                kept = match attr(&open, "transform") {
+                    Some(turn) => kept.replacen(turn, &format!("translate({dx:.1} {dy:.1}) {turn}"), 1),
+                    None => kept.replacen("<text", &format!("<text transform=\"translate({dx:.1} {dy:.1})\""), 1),
+                };
+            }
             return kept;
         };
         if d.is_empty() {
@@ -546,6 +587,7 @@ fn words(line: &str, now: &Inherited) -> String {
         let narrow = (room / (wide * scale)).min(1.0);
         let wide = wide * narrow;
         let (Some(x), Some(y)) = (number(tag, "x"), number(tag, "y")) else { return line.to_string() };
+        let (dx, dy) = carried((x, y), page);
         let y = y + number(tag, "dy").or_else(|| number(&open, "dy")).unwrap_or(0.0) - LIFT * size;
         let x = x - wide * scale * match own.anchor.as_deref() {
             Some("middle") => 0.5,
@@ -556,9 +598,14 @@ fn words(line: &str, now: &Inherited) -> String {
             out.push('\n');
         }
         write!(out, "{indent}<path d=\"{d}\" transform=\"").unwrap();
-        if let Some(turn) = attr(&open, "transform") {
-            write!(out, "{turn} ").unwrap();
-        }
+        // Carried on the page, and so before it is turned.
+        let (x, y) = match attr(&open, "transform") {
+            Some(turn) => {
+                write!(out, "translate({dx:.1} {dy:.1}) {turn} ").unwrap();
+                (x, y)
+            }
+            None => (x + dx, y + dy),
+        };
         write!(out, "translate({x:.1} {y:.1}) scale({:.5} {scale:.5})\"", scale * narrow).unwrap();
         // The outline's own fill, and a halo's width in the units it is scaled by.
         if let Some(fill) = attr(&open, "fill") {
@@ -599,7 +646,7 @@ fn is_symbol(name: &str, tag: &str, s: &[Stroke]) -> bool {
 
 #[allow(clippy::too_many_arguments)]
 fn shape(line: &str, name: &str, s: &[Stroke], gone: &[&str], now: &Inherited, paper: &Paper,
-         ink: &str, on_a_shape: bool, layer: f64) -> String {
+         ink: &str, on_a_shape: bool, layer: f64, crowded: bool) -> String {
     let own = now.under(line);
     let symbol = own.marks && is_symbol(name, line, s);
     let mut out = match symbol {
@@ -619,11 +666,16 @@ fn shape(line: &str, name: &str, s: &[Stroke], gone: &[&str], now: &Inherited, p
     // mark, and the swatch that names it, say how solid they are.
     let filled = s.iter().any(|s| s.closed) && painted(own.fill.as_deref())
         && (own.marks || attr(line, "fill-opacity").is_some());
-    if filled {
+    let sized = attr(line, "stroke-width").is_some() && paper.border_sizes.iter().any(|b| (b - width).abs() < 0.006);
+    if filled && symbol && crowded && !stroke.is_some_and(written) && !sized {
+        // Dots on dots are left as they are: outlined, a thousand of them are one
+        // black patch, and solid, they no longer show where they pile up.
+    } else if filled {
         let solid = number(line, "fill-opacity").unwrap_or(1.0);
         // The default is a little short of solid, so that dots piled up show; a pen
         // fills a shape in. An opacity that was asked for is kept.
-        if (solid - crate::render::encode::OPACITY_DEFAULT).abs() < 1e-6 {
+        let asked = (solid - crate::render::encode::OPACITY_DEFAULT).abs() >= 1e-6;
+        if !asked {
             set(&mut out, "fill-opacity", "1");
         }
         let nib = if symbol || name == "circle" {
@@ -636,7 +688,6 @@ fn shape(line: &str, name: &str, s: &[Stroke], gone: &[&str], now: &Inherited, p
             // A key's swatch.
             1.6
         };
-        let sized = attr(line, "stroke-width").is_some() && paper.border_sizes.iter().any(|b| (b - width).abs() < 0.006);
         if stroke.is_some_and(written) {
             set(&mut out, "stroke-width", &format!("{:.1}", penned(width)));
         } else if sized && width > 0.0 {
@@ -645,7 +696,9 @@ fn shape(line: &str, name: &str, s: &[Stroke], gone: &[&str], now: &Inherited, p
         } else if nib >= if symbol { 0.6 } else { 0.4 } {
             set(&mut out, "stroke", ink);
             set(&mut out, "stroke-width", &format!("{nib:.1}"));
-            set(&mut out, "stroke-opacity", "1");
+            // A pale dot has a pale outline, or the outlines would add up to black
+            // where the opacity was asked for to show how many there are.
+            set(&mut out, "stroke-opacity", &if symbol && asked { solid.to_string() } else { "1".into() });
         }
     } else if name == "rect" && !own.marks && painted(Some(&paper.strip))
         && attr(line, "fill") == Some(paper.strip.as_str()) && attr(line, "stroke").is_none() {
@@ -709,26 +762,127 @@ fn grouped<'a>(lines: &[&'a str]) -> Vec<(usize, &'a str)> {
     }).collect()
 }
 
+/// The layer each group belongs to, by the line the group opens on.
+type Layers = std::collections::HashMap<usize, usize>;
+
+/// A group's layer. A group outside every layer, such as a key's, is one of its own.
+fn layer_of(layers: &Layers, group: usize) -> Result<usize, usize> {
+    layers.get(&group).copied().ok_or(group)
+}
+
+/// Every group's layer. A layer is written
+/// once in every panel and every frame, and once more for the rows a brush dims, always
+/// in the same order, so its place in that order is its name.
+fn layers(lines: &[&str]) -> Layers {
+    let mut of = std::collections::HashMap::new();
+    // What each open group is: its layer, the count to go back to when it closes, and
+    // whether it is a frame.
+    let mut open: Vec<(Option<usize>, Option<usize>, bool)> = Vec::new();
+    let (mut next, mut panel, mut frames) = (0, None, None);
+    for (i, line) in lines.iter().enumerate() {
+        if name_of(line) == "g" {
+            let within = open.last().and_then(|o| o.0);
+            let clip = attr(line, "clip-path");
+            let frame = attr(line, "display").is_some();
+            let mut back = None;
+            if clip.is_some() && clip != panel {
+                // A panel whose first layer is in a frame has none that stands still.
+                (next, panel, frames) = (0, clip, open.iter().any(|o| o.2).then_some(0));
+            } else if frame {
+                // Every frame starts from the layer after those that stand still.
+                next = *frames.get_or_insert(next);
+            } else if attr(line, "opacity").is_some() {
+                back = Some(next);
+            }
+            let mine = within.or_else(|| clip.map(|_| { next += 1; next - 1 }));
+            if let Some(layer) = mine {
+                of.insert(i, layer);
+            }
+            for _ in 0..line.matches("<g ").count() + line.matches("<g>").count() {
+                open.push((mine, back, frame));
+            }
+        }
+        for _ in 0..line.matches("</g>").count() {
+            if let Some((_, Some(back), _)) = open.pop() {
+                next = back;
+            }
+        }
+    }
+    of
+}
+
+/// How many dots may stand on a dot, their centers inside it, before it is hidden.
+const ON_ONE: usize = 3;
+
+/// The layers whose dots are hidden by one another: more than half of them have more
+/// than [`ON_ONE`] others on them. Dots are counted against those drawn with them, in
+/// one panel and one frame.
+fn crowded(lines: &[&str], layers: &Layers) -> std::collections::HashSet<Result<usize, usize>> {
+    use std::collections::HashMap;
+    let mut dots: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
+    for (group, line) in grouped(lines) {
+        let name = name_of(line);
+        if !layers.contains_key(&group) || attr(line, "fill-opacity").is_none() {
+            continue;
+        }
+        if name == "circle" {
+            if let (Some(x), Some(y), Some(r)) = (number(line, "cx"), number(line, "cy"), number(line, "r")) {
+                dots.entry(group).or_default().push([x, y, r]);
+            }
+        } else if let Some((s, _)) = strokes(name, line).filter(|(s, _)| is_symbol(name, line, s)) {
+            let [x0, y0, x1, y1] = around(&s);
+            dots.entry(group).or_default().push([(x0 + x1) / 2.0, (y0 + y1) / 2.0, (x1 - x0) / 2.0]);
+        }
+    }
+    // Each layer's dots, and how many of them are hidden.
+    let mut counts: HashMap<Result<usize, usize>, (usize, usize)> = HashMap::new();
+    for (group, dots) in &dots {
+        let side = dots.iter().map(|d| d[2]).fold(0.5, f64::max);
+        let cell = |d: &[f64; 3]| ((d[0] / side).floor() as i64, (d[1] / side).floor() as i64);
+        let mut near: HashMap<(i64, i64), Vec<&[f64; 3]>> = HashMap::new();
+        for d in dots {
+            near.entry(cell(d)).or_default().push(d);
+        }
+        let hidden = dots.iter().filter(|d| {
+            let (a, b) = cell(d);
+            // The dot itself is one of those found.
+            (-1..=1).flat_map(|i| (-1..=1).map(move |j| (a + i, b + j)))
+                .filter_map(|c| near.get(&c)).flatten()
+                .filter(|o| (o[0] - d[0]).hypot(o[1] - d[1]) < (o[2] + d[2]) / 2.0)
+                .nth(ON_ONE + 1).is_some()
+        }).count();
+        let count = counts.entry(layer_of(layers, *group)).or_default();
+        *count = (count.0 + dots.len(), count.1 + hidden);
+    }
+    counts.into_iter().filter(|(_, (all, hidden))| hidden * 2 > *all).map(|(layer, _)| layer).collect()
+}
+
 /// The pen each layer's shapes are outlined with, by the line its group opens on.
-fn nibs(lines: &[&str]) -> std::collections::HashMap<usize, f64> {
-    let mut thick: std::collections::HashMap<usize, Vec<(f64, f64)>> = std::collections::HashMap::new();
+fn nibs(lines: &[&str], layers: &Layers) -> std::collections::HashMap<usize, f64> {
+    let layer = |group: usize| layer_of(layers, group);
+    let mut thick: std::collections::HashMap<Result<usize, usize>, Vec<(f64, f64)>> = std::collections::HashMap::new();
+    let mut groups: Vec<usize> = Vec::new();
     for (group, line) in grouped(lines) {
         let name = name_of(line);
         if !["rect", "polygon", "path"].contains(&name) || attr(line, "fill").map_or(true, crate::color::paints_nothing) {
             continue;
         }
         if let Some((s, _)) = strokes(name, line).filter(|(s, _)| s.iter().any(|s| s.closed)) {
-            thick.entry(group).or_default().push(thickness(&s));
+            thick.entry(layer(group)).or_default().push(thickness(&s));
+            if groups.last() != Some(&group) {
+                groups.push(group);
+            }
         }
     }
-    thick.into_iter().map(|(group, mut t)| {
+    let pens: std::collections::HashMap<_, f64> = thick.into_iter().map(|(layer, mut t)| {
         // The middle by area, or a map's small islands would choose for its countries.
         t.sort_by(|a, b| a.0.total_cmp(&b.0));
         let half = t.iter().map(|t| t.1).sum::<f64>() / 2.0;
         let mut so_far = 0.0;
         let middle = t.iter().find(|t| { so_far += t.1; so_far >= half }).map_or(0.0, |t| t.0);
-        (group, NIBS.iter().find(|(least, _)| middle >= *least).map_or(0.0, |(_, nib)| *nib))
-    }).collect()
+        (layer, NIBS.iter().find(|(least, _)| middle >= *least).map_or(0.0, |(_, nib)| *nib))
+    }).collect();
+    groups.into_iter().map(|g| (g, pens[&layer(g)])).collect()
 }
 
 /// Which strokes are drawn in the color of a shape they stand on: a box's median and
@@ -817,6 +971,92 @@ mod tests {
     fn by_hand(marks: &str, paper: &Paper) -> Vec<String> {
         sketch(&format!("<svg>\n<g clip-path=\"url(#c)\">\n{marks}\n</g>\n</svg>"), paper)
             .lines().skip(2).take_while(|l| *l != "</g>").map(str::to_string).collect()
+    }
+
+    /// Dots of radius 4 on a square grid, `apart` pixels from one to the next.
+    fn dots(apart: f64, opacity: &str) -> String {
+        (0..100).map(|i| format!(
+            "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"4\" fill=\"steelblue\" fill-opacity=\"{opacity}\"/>",
+            100.0 + (i % 10) as f64 * apart, 100.0 + (i / 10) as f64 * apart)).collect::<Vec<_>>().join("\n")
+    }
+
+    #[test]
+    fn dots_that_hide_one_another_are_left_as_they_are() {
+        for (apart, outlined) in [(12.0, true), (1.0, false)] {
+            let drawn = by_hand(&dots(apart, "0.820"), &paper());
+            assert_eq!(drawn.len(), 100);
+            for dot in &drawn {
+                assert_eq!(attr(dot, "stroke").is_some(), outlined, "{apart} px apart: {dot}");
+                assert_eq!(attr(dot, "fill-opacity"), Some(if outlined { "1" } else { "0.820" }), "{dot}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_pale_dot_has_a_pale_outline_and_a_pale_bar_a_solid_one() {
+        let dot = &by_hand(&dots(12.0, "0.200"), &paper())[0];
+        assert_eq!((attr(dot, "fill-opacity"), attr(dot, "stroke-opacity")), (Some("0.200"), Some("0.2")), "{dot}");
+        let bar = &by_hand(r#"<rect x="100" y="100" width="60" height="200" fill="steelblue" fill-opacity="0.200"/>"#, &paper())[0];
+        assert_eq!((attr(bar, "fill-opacity"), attr(bar, "stroke-opacity")), (Some("0.200"), Some("1")), "{bar}");
+    }
+
+    #[test]
+    fn a_layer_has_one_pen_in_every_panel_and_every_frame() {
+        let bar = |w: f64| format!(r#"<rect x="100" y="100" width="{w}" height="200" fill="steelblue" fill-opacity="0.820"/>"#);
+        let layer = |clip: &str, w: f64| format!("<g clip-path=\"url(#{clip})\">\n{}\n</g>", bar(w));
+        let pens = |marks: &str| -> Vec<String> {
+            sketch(&format!("<svg width=\"800\" height=\"600\">\n{marks}\n</svg>"), &paper()).lines()
+                .filter(|l| l.starts_with("<path")).map(|l| attr(l, "stroke-width").unwrap_or("none").to_string()).collect()
+        };
+        // A bar 4 px wide has a thinner pen of its own, and here it has its layer's.
+        assert_eq!(pens(&layer("a", 4.0)), ["0.9"]);
+        assert_eq!(pens(&format!("{}\n{}", layer("a", 60.0), layer("b", 4.0)))[0], "2.6");
+        assert!(pens(&format!("{}\n{}", layer("a", 60.0), layer("b", 4.0)))[1].parse::<f64>().unwrap() > 1.4);
+        let frame = |w: f64| format!("<g display=\"none\">\n{}\n</g>", layer("a", w));
+        assert!(pens(&format!("{}\n{}", frame(60.0), frame(4.0)))[1].parse::<f64>().unwrap() > 1.4);
+        // Two layers in one panel are two, each with its own.
+        assert_eq!(pens(&format!("{}\n{}", layer("a", 60.0), layer("a", 4.0))), ["2.6", "0.9"]);
+        // The rows a brush dims are the same layer as those it keeps.
+        let dimmed = format!("<g opacity=\"0.150\">\n{}\n</g>\n{}", layer("a", 60.0), layer("a", 4.0));
+        assert!(pens(&dimmed)[1].parse::<f64>().unwrap() > 1.4);
+    }
+
+    #[test]
+    fn an_edge_that_returns_on_itself_is_not_drawn() {
+        // The band from one slot to its neighbor on a circle, as the renderer writes it.
+        let band = "M 335.05 461.79 A 147.22 147.22 0 0 1 283.08 455.11 Q 327.53 314.76 386.07 449.84 \
+                    A 147.22 147.22 0 0 1 335.05 461.79 Q 327.53 314.76 335.05 461.79 Z";
+        let s = path(band).unwrap();
+        // It ran up the middle of the band from the slots, and no corner is left there.
+        assert!(!s[0].at.iter().any(|p| (325.0..340.0).contains(&p.0) && (395.0..455.0).contains(&p.1)), "{:?}", s[0].at);
+        assert!(s[0].at.len() > 20);
+        // A line of the data that goes out and back is what the data say.
+        assert_eq!(path("M 0 0 L 50 0 L 0 0").unwrap()[0].at.len(), 3);
+    }
+
+    #[test]
+    fn a_word_is_carried_with_the_band_it_names() {
+        for (word, turn) in [("Asia", ""), ("Asia", " transform=\"rotate(90 300.00 200.00)\""), ("서울", ""),
+                             ("서울", " transform=\"rotate(90 300.00 200.00)\"")] {
+            let at = |x: f64, y: f64| {
+                let svg = format!("<svg width=\"800\" height=\"600\">\n<text x=\"{x:.2}\" y=\"{y:.2}\"{turn}>{word}</text>\n</svg>");
+                sketch(&svg, &paper()).lines().nth(1).unwrap().to_string()
+            };
+            let (dx, dy) = drift(300.0, 200.0);
+            let drawn = at(300.0, 200.0);
+            let moved = attr(&drawn, "transform").unwrap();
+            if word == "Asia" && turn.is_empty() {
+                assert!(moved.starts_with(&format!("translate({:.1} ", 300.0 + dx)), "{moved}");
+            } else {
+                assert!(moved.starts_with(&format!("translate({dx:.1} {dy:.1})")), "{moved}");
+            }
+            assert_eq!(moved.contains("rotate(90"), !turn.is_empty());
+            assert_eq!(drawn.matches("transform=").count(), 1, "{drawn}");
+            assert!(drawn.ends_with(if word == "Asia" { "/>" } else { "서울</text>" }), "{drawn}");
+        }
+        // At the image's edge it stays, or it would be cut.
+        assert_eq!(carried((0.0, 300.0), (800.0, 600.0)).0, 0.0);
+        assert_eq!(carried((800.0, 300.0), (800.0, 600.0)).0, 0.0);
     }
 
     /// The numbers of a drawn path, in pairs.

@@ -6183,8 +6183,8 @@ export declare function style(props: {
  *   line and outline bends a little and is drawn thicker, shapes are filled
  *   with solid color inside a black outline, and the words are written in
  *   handwritten capitals. An `opacity`, a `border_color` or a `font_size` that
- *   you set is kept. A title or a label with a letter outside the Latin
- *   alphabet, such as one in Korean, is written entirely in the reader's system
+ *   you set is kept. A title or a label with a character that has no
+ *   handwritten form, such as a Korean letter, is written entirely in the reader's system
  *   font. `theme("sketch")` sets it with no
  *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
@@ -6301,9 +6301,9 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
    * and is drawn thicker, shapes are filled with solid color inside a black
    * outline, and the words are written in handwritten capitals. An `opacity`, a
    * `border_color` or a `font_size` that you set is kept. A title or a label
-   * with a letter outside the Latin alphabet, such as one in Korean, is written
-   * entirely in the reader's system font. `theme("sketch")` sets it with no
-   * gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
+   * with a character that has no handwritten form, such as a Korean letter, is
+   * written entirely in the reader's system font. `theme("sketch")` sets it
+   * with no gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
    */
   sketch?: boolean;
   /**
@@ -6405,8 +6405,8 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  *   line and outline bends a little and is drawn thicker, shapes are filled
  *   with solid color inside a black outline, and the words are written in
  *   handwritten capitals. An `opacity`, a `border_color` or a `font_size` that
- *   you set is kept. A title or a label with a letter outside the Latin
- *   alphabet, such as one in Korean, is written entirely in the reader's system
+ *   you set is kept. A title or a label with a character that has no
+ *   handwritten form, such as a Korean letter, is written entirely in the reader's system
  *   font. `theme("sketch")` sets it with no
  *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
@@ -6531,9 +6531,9 @@ export declare function theme(options: {
    * and is drawn thicker, shapes are filled with solid color inside a black
    * outline, and the words are written in handwritten capitals. An `opacity`, a
    * `border_color` or a `font_size` that you set is kept. A title or a label
-   * with a letter outside the Latin alphabet, such as one in Korean, is written
-   * entirely in the reader's system font. `theme("sketch")` sets it with no
-   * gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
+   * with a character that has no handwritten form, such as a Korean letter, is
+   * written entirely in the reader's system font. `theme("sketch")` sets it
+   * with no gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
    */
   sketch?: boolean;
   /**
