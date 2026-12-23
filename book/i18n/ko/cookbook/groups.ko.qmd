@@ -165,21 +165,26 @@ peek(census_seoul)
 
 `order(age, desc = TRUE)`에서는 앞의 [어느 집단이 가장 클까요?](#which-group-is-biggest) 레시피에서 금메달 수로 막대를 정렬할 때 쓴 기본 단위를 이번에는 다르게 썼습니다. 그때는 `order()`에 값이 든 열인 `gold`를 적었습니다. 이렇게 값이 든 열을 적으면, 범주의 순서를 정해 두었더라도 범주는 그 값에 따라 정렬됩니다([범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories)). 여기서는 `order()`에 범주형 열 자체를 적었으므로, 범주는 그 열에 정해 둔 순서를 따라 가장 어린 연령대부터 놓입니다. gog는 `y`축에서 첫 범주를 맨 위에 놓습니다. 그래서 `order(age)`만 쓰면 연령대 0이 맨 위에 옵니다. population pyramid에서는 가장 어린 연령대가 맨 아래에 있습니다. `desc = TRUE`를 더하면 순서가 뒤집혀 연령대 0이 맨 아래에 놓입니다. 두 그래프에는 `order()`를 똑같이 적으십시오. 그래야 연령대마다 양쪽 막대가 같은 높이에 놓입니다.
 
-도시마다 막대 전체를 윤곽선 하나로 둘러싸려면, 두 그래프에 모두 `bar` 뒤에 `step`을 더하고 윤곽선의 색을 따로 정하십시오. 범주 축에 `step`을 쓰면, 막대와 막대를 나누는 선 없이 막대 전체의 윤곽선이 그려집니다([기준 축의 범주](../marks/step.qmd#a-category-on-the-domain)).
+pyramid에서는 한 연령대의 두 막대가 서로 반대 방향으로 뻗으므로, 둘 사이의 작은 차이가 잘 보이지 않습니다. 양쪽 그래프에서 모두 두 도시를 함께 보려면, 막대 위에 다른 도시의 윤곽선을 그리십시오. 다른 도시의 데이터를 적은 `data()`를 한 번 더 쓰고, 그다음에 `step`을 씁니다. 뒤에 오는 `data()`는 바로 뒤에 쓴 마크 하나에만 적용됩니다([그래프의 데이터와 레이어 하나의 데이터](../data.qmd#the-plots-table-and-a-layers-table)). 윤곽선은 막대와 같은 `x`와 `y`를 씁니다. 범주 축에 `step`을 쓰면, 막대와 막대를 나누는 선 없이 막대 전체의 윤곽선이 그려집니다([기준 축의 범주](../marks/step.qmd#a-category-on-the-domain)).
 
 ```{r}
-(data(census_busan) + y(age) +
-   x(population, reverse = TRUE) +
-   bar + style(color = "steelblue") + step + style(color = "black") +
-   order(age, desc = TRUE) + title("Busan")) |
+(data(census_busan) + y(age) + x(population, reverse = TRUE) +
+   bar + style(color = "steelblue") +
+   data(census_seoul) + step + style(color = "black") +
+   order(age, desc = TRUE) + title("Busan, with Seoul's outline")) |
   (data(census_seoul) + y(age) + x(population) +
-     bar + style(color = "darkorange") + step + style(color = "black") +
-     order(age, desc = TRUE) + title("Seoul"))
+     bar + style(color = "darkorange") +
+     data(census_busan) + step + style(color = "black") +
+     order(age, desc = TRUE) + title("Seoul, with Busan's outline"))
 ```
 
-*"census Busan에서: y는 age, x는 거꾸로 놓은 population, bar, steelblue 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: y는 age, x는 population, bar, darkorange 색으로 칠함, 그리고 또 step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬."*
+*"census Busan에서: y는 age, x는 거꾸로 놓은 population, bar, steelblue 색으로 칠함, 그리고 또 census Seoul에서: step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬; 그 옆에 census Seoul에서: y는 age, x는 population, bar, darkorange 색으로 칠함, 그리고 또 census Busan에서: step 윤곽선, black 색으로 칠함, age의 정해 둔 순서를 거꾸로 정렬."*
 
-`bar`를 빼면 윤곽선만 그려집니다. 안을 칠하지 않으면 pyramid 안쪽에도 눈금선(gridline)이 보여서, 인구가 몇 명인지 축에서 읽기가 더 쉽습니다.
+이제 Busan의 인구가 더 많은 연령대 15와 20을 쉽게 찾을 수 있습니다. 왼쪽 그래프에서 윤곽선 밖까지 뻗은 막대는 이 둘뿐입니다. 막대 끝과 윤곽선 사이의 간격은 두 도시의 인구 차이입니다. 차이가 가장 큰 연령대는 30이며, 여기서는 Seoul의 인구가 12,300명 더 많습니다. 오른쪽 그래프는 같은 차이를 Seoul의 막대를 기준으로 보여 줍니다.
+
+열이 같은 데이터라면, 같은 도시의 다른 해 인구를 두 번째 데이터로 쓸 수도 있습니다.
+
+첫 번째 pyramid에서 `bar` 대신 `step`을 쓰면 윤곽선만 그려집니다. 안을 칠하지 않으면 pyramid 안쪽에도 눈금선(gridline)이 보여서, 인구가 몇 명인지 축에서 읽기가 더 쉽습니다.
 
 ```{r}
 (data(census_busan) + step + y(age) +
