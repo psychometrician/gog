@@ -21,7 +21,9 @@ size(
   exponent = NULL,
   ticks = NULL,
   values = NULL,
-  outside = NULL
+  outside = NULL,
+  levels = NULL,
+  at = NULL
 )
 }
 \arguments{
@@ -92,6 +94,9 @@ to \code{palette()}, which names each category's color.}
 default, leaves it out. \code{"end"} keeps it, drawn at the size of the end it
 passed, and the legend writes "less than or equal to" or "greater than or
 equal to", as a sign, before that end's value. Only with \code{limits}.}
+
+\item{levels, at}{Not taken: only \code{color} is drawn in classes. gog refuses each
+of them here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

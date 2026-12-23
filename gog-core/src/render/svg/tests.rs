@@ -19760,6 +19760,20 @@ fn mark_shapes(svg: &str) -> usize {
     n
 }
 
+/// The lines of the clipped groups [`mark_shapes`] counts.
+fn panel_ink(svg: &str) -> String {
+    let (mut inside, mut depth, mut out) = (false, 0i32, String::new());
+    for line in svg.lines().map(str::trim_start) {
+        if !inside && line.starts_with("<g clip-path=") { (inside, depth) = (true, 0); }
+        if !inside { continue }
+        depth += line.matches("<g").count() as i32 - line.matches("</g>").count() as i32;
+        out.push_str(line);
+        out.push('\n');
+        inside = depth > 0;
+    }
+    out
+}
+
 /// What is drawn inside the panel, with a stroke counted by its corners, for asking
 /// whether two drawings hold the same rows: pieces of one width and color are joined
 /// into one stroke, so the number of strokes says nothing about the points.
@@ -20731,4 +20745,175 @@ fn equal_units_draw_one_unit_as_long_on_both_axes() {
     for words in ["`x` runs from -250 to 5250 and `y` from -1 to 21", "px tall, too thin to read", "`ratio = 1` is a square"] {
         assert!(said.message.contains(words), "{words}: {}", said.message);
     }
+}
+
+/// The words of a picture, in the order they are written.
+fn words_of(svg: &str) -> Vec<String> {
+    svg.split("<text").skip(1)
+        .filter_map(|t| t.split('>').nth(1).and_then(|t| t.split('<').next()).map(str::to_string)).collect()
+}
+
+/// **A color scale in classes paints its classes and nothing between them**, on
+/// every mark, transform and space that reads a number on `color` (spec §10, ruled
+/// 2026-12-23). The two classes are pure red and pure green, so any color holding
+/// both is one the legend does not have: a stroke's stretch between two rows was the
+/// place it could happen, since it averaged its two ends' colors.
+#[test]
+fn a_scale_in_classes_paints_no_color_between_two_classes() {
+    use crate::legality::{check, ALL_MARKS};
+    let n = 48usize;
+    let pick = |names: [&str; 3], every: usize| (0..n).map(|i| names[(i / every) % 3].to_string()).collect();
+    let wave = |a: f64, b: f64| (0..n).map(|i| 20.0 + ((i as f64) * a).sin() * 9.0 + (i % 7) as f64 * b).collect();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", pick(["p", "q", "r"], 1)).with_str("b", pick(["k", "l", "m"], 3))
+        .with_float("u", wave(0.7, 1.0)).with_float("w", wave(1.9, 0.5)).with_float("v", wave(3.1, 2.0)))]);
+    use Transform as T;
+    let chains: Vec<Vec<T>> = vec![
+        vec![], vec![T::Count], vec![T::Bin], vec![T::Density], vec![T::Contour], vec![T::Proportion], vec![T::Mean],
+        vec![T::Smooth], vec![T::Straight], vec![T::Bin, T::Mean], vec![T::Bin, T::Density],
+        vec![T::Bin, T::Cumulative], vec![T::Count, T::Stack], vec![T::Confidence], vec![T::SmoothBand],
+    ];
+    let spaces = [CoordSpace::Flat, CoordSpace::Polar(Default::default()),
+                  CoordSpace::Space(Default::default()), CoordSpace::Globe(Default::default()),
+                  CoordSpace::Map(Default::default())];
+    let places: [(&str, &str, &str); 9] = [
+        ("a", "", ""), ("u", "", ""), ("a", "v", ""), ("u", "v", ""), ("v", "a", ""), ("a", "b", ""),
+        ("u", "w", ""), ("a", "b", "v"), ("u", "w", "v")];
+    let hexes = |svg: &str| -> std::collections::BTreeSet<(u8, u8, u8)> {
+        svg.match_indices('#').filter_map(|(i, _)| svg.get(i + 1..i + 7))
+            .filter_map(|h| Some((u8::from_str_radix(h.get(..2)?, 16).ok()?, u8::from_str_radix(h.get(2..4)?, 16).ok()?,
+                                  u8::from_str_radix(h.get(4..)?, 16).ok()?))).collect()
+    };
+    let mut both: std::collections::BTreeSet<String> = Default::default();
+    let mut wrong: Vec<String> = Vec::new();
+    for mark in &ALL_MARKS {
+        for (chain, space) in chains.iter().flat_map(|c| spaces.iter().map(move |s| (c, s))) {
+            for (x, y, z) in places {
+                for field in ["count", "density", "proportion", "level", "cumulative", "v"] {
+                    for cut in [0.02, 3.0, 24.0] {
+                        let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform)
+                            .encode_def(Channel::Color, ChannelDef::field(field).with_cuts(&[cut]));
+                        let mut s = PlotSpec::new().data("t").coord(space.clone());
+                        if !x.is_empty() { s = s.x(x); }
+                        if !y.is_empty() { s = s.y(y); }
+                        if !z.is_empty() { s = s.z(z); }
+                        let mut s = s.layer(layer);
+                        s.palette = PaletteDef::Custom(vec!["#ff0000".into(), "#00ff00".into()]);
+                        if check(&s, &data).iter().any(|d| d.is_fatal()) { continue }
+                        let svg = SvgRenderer::default().render(&s, &data);
+                        if mark_shapes(&svg) == 0 { continue }
+                        let what = format!("{mark:?} * {chain:?} {space:?} x({x}) y({y}) z({z}) color({field}) at {cut}");
+                        let inks = hexes(&svg);
+                        // A face in the cube is a class's color in shade, which stays pure.
+                        if let Some(c) = inks.iter().find(|(r, g, b)| *r > 40 && *g > 40 && *b < 30) {
+                            wrong.push(format!("{what}: {c:?}"));
+                        }
+                        // The legend holds both classes whatever is drawn, so ask the panel.
+                        let of = hexes(&panel_ink(&svg));
+                        if of.iter().any(|c| c.0 > 40 && c.1 < 30 && c.2 < 30) && of.iter().any(|c| c.1 > 40 && c.0 < 30 && c.2 < 30) {
+                            both.insert(format!("{mark:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.iter().take(30).cloned().collect::<Vec<_>>().join("\n"));
+    for mark in ["Bar", "Point", "Line", "Path", "Step", "Zone", "Surface"] {
+        assert!(both.contains(mark), "no {mark} drew both classes: {both:?}");
+    }
+}
+
+/// **The legend of a scale in classes is a strip in steps**, with each cut's value at
+/// the height where the color changes and the marks painted the same colors (spec §10,
+/// ruled 2026-12-23).
+#[test]
+fn the_legend_of_a_scale_in_classes_prints_its_cuts_where_the_color_changes() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", (0..6).map(f64::from).collect())
+        .with_str("side", ["l", "l", "l", "r", "r", "r"].map(String::from).to_vec())
+        .with_float("v", vec![3.3, 9.9, 10.0, 18.0, 31.0, 49.6]))]);
+    let spec = |def: ChannelDef| PlotSpec::new().data("t").x("a").y("a")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Color, def));
+    let v = || ChannelDef::field("v");
+    let steps = |svg: &str| -> Vec<(f64, f64, String)> {
+        svg.lines().filter(|l| l.contains("<rect") && l.contains("fill-opacity") && !l.contains("rx=") && !l.contains("stroke"))
+            .map(|l| { let at = |k: &str| l.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().to_string();
+                (at("y").parse().unwrap(), at("height").parse().unwrap(), at("fill")) }).collect()
+    };
+    let fills = |svg: &str| -> Vec<String> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<circle"))
+            .filter_map(|l| l.split(" fill=\"").nth(1).and_then(|t| t.split('"').next()).map(str::to_string)).collect()
+    };
+    let label_y = |svg: &str, word: &str| -> f64 {
+        let l = svg.lines().rev().find(|l| l.contains(&format!(">{word}</text>"))).unwrap_or_else(|| panic!("no {word}"));
+        l.split(" y=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+    };
+
+    // `levels`: round cuts, and the round numbers the end classes reach to.
+    let svg = SvgRenderer::default().render(&spec(v().with_levels(5)), &data);
+    let strip = steps(&svg);
+    assert_eq!(strip.len(), 5);
+    let legend = |svg: &str| words_of(svg).into_iter().skip_while(|w| w != "V").skip(1).collect::<Vec<_>>();
+    assert_eq!(legend(&svg), ["50", "40", "30", "20", "10", "0"]);
+    let ink = fills(&svg);
+    assert_eq!(ink[0], ink[1]);
+    assert_ne!(ink[1], ink[2], "10 is in the class above the cut at 10");
+    assert_eq!((&ink[0], &ink[2], &ink[4], &ink[5]), (&strip[0].2, &strip[1].2, &strip[3].2, &strip[4].2));
+    // Each value is written level with its step's edge, half a letter below it.
+    let half = crate::render::text::estimate_cap_height(11.0) / 2.0;
+    for (i, word) in ["0", "10", "20", "30", "40"].iter().enumerate() {
+        let edge = strip[i].0 + strip[i].1;
+        assert!((label_y(&svg, word) - half - edge).abs() < 0.5, "{word} is at {} and its edge at {edge}", label_y(&svg, word));
+    }
+
+    // A step is as solid as the marks: a dot's 0.82, a heatmap's cell in full.
+    let solid = |svg: &str| -> std::collections::BTreeSet<String> {
+        svg.lines().filter(|l| l.contains("<rect") && l.contains("fill-opacity") && !l.contains("rx=") && !l.contains("stroke"))
+            .filter_map(|l| l.split("fill-opacity=\"").nth(1).and_then(|t| t.split('"').next()).map(str::to_string)).collect()
+    };
+    let set = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(solid(&svg), set(&["0.820"]));
+    let mut faint = spec(v().with_levels(5));
+    faint.layers[0].style.opacity = Some(0.4);
+    assert_eq!(solid(&SvgRenderer::default().render(&faint, &data)), set(&["0.400"]));
+    let cells = PlotSpec::new().data("t").x("side").y("a")
+        .layer(Layer::new(Mark::Zone).encode_def(Channel::Color, v().with_levels(5)));
+    let cells = SvgRenderer::default().render(&cells, &data);
+    assert!(cells.contains("fill-opacity=\"1.000\"") && !solid(&cells).contains("0.900"), "{:?}", solid(&cells));
+
+    // `at`: only the cuts are stated, so only they are written, in any order.
+    let cut = SvgRenderer::default().render(&spec(v().with_cuts(&[30.0, 10.0])), &data);
+    assert_eq!((steps(&cut).len(), legend(&cut)), (3, vec!["30".to_string(), "10".to_string()]));
+    assert_eq!(cut, SvgRenderer::default().render(&spec(v().with_cuts(&[10.0, 30.0])), &data));
+    // With `limits` the ends are stated too, and a passed end is marked.
+    let kept = SvgRenderer::default().render(&spec(v().with_cuts(&[20.0]).with_limits(Some(5.0), Some(40.0))
+        .with_outside(crate::ir::Outside::End)), &data);
+    assert_eq!(legend(&kept), ["≥ 40", "20", "≤ 5"]);
+    // A cut is written as the number it is, never abbreviated to another one.
+    let exact = SvgRenderer::default().render(&spec(v().with_cuts(&[12.345, 30.0])), &data);
+    assert_eq!(legend(&exact), ["30", "12.345"]);
+    let big = HashMap::from([("t".to_string(), DataFrame::new().with_float("a", vec![0.0, 1.0]).with_float("v", vec![1e4, 2e4]))]);
+    assert_eq!(legend(&SvgRenderer::default().render(&spec(v().with_cuts(&[17250.0, 15000.0])), &big)), ["17250", "15000"]);
+    assert_eq!(legend(&SvgRenderer::default().render(&spec(v().with_cuts(&[17500.0, 15000.0])), &big)), ["17.5K", "15K"]);
+
+    // Reversed, the strip and the marks turn together and the numbers do not.
+    let back = SvgRenderer::default().render(&spec(v().with_levels(5).with_reverse()), &data);
+    assert_eq!(legend(&back), legend(&svg));
+    assert_eq!(steps(&back).iter().map(|s| s.2.clone()).rev().collect::<Vec<_>>(),
+               strip.iter().map(|s| s.2.clone()).collect::<Vec<_>>());
+    // Laid across: the same steps side by side, smallest first.
+    let mut across = spec(v().with_levels(5));
+    across.theme.legend = Some("bottom".into());
+    let across = SvgRenderer::default().render(&across, &data);
+    assert_eq!(steps(&across).len(), 5);
+    assert_eq!(legend(&across), ["0", "10", "20", "30", "40", "50"]);
+
+    // One set of classes for the whole plot: a panel of high values is not cut again.
+    let panels = SvgRenderer::default().render(&spec(v().with_levels(5)).facet_col("side"), &data);
+    assert_eq!(fills(&panels), ink);
+    // One value has nothing to cut, and keeps the legend of one value.
+    let one = HashMap::from([("t".to_string(), DataFrame::new().with_float("a", vec![1.0]).with_float("v", vec![7.0]))]);
+    let flat = SvgRenderer::default().render(&spec(v().with_levels(5)), &one);
+    assert_eq!((steps(&flat).len(), legend(&flat)), (0, vec!["7".to_string()]));
 }

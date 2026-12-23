@@ -405,39 +405,12 @@ pub fn time_ticks_counted(
     min_s: f64, max_s: f64, unit: crate::time::TimeUnit, count: usize, window: (f64, f64),
 ) -> TickSpec {
     use crate::time::SECS_PER_DAY;
-    const YEAR: f64 = 365.2425 * SECS_PER_DAY;
     // A single moment, or no span at all: the default gives it one interval.
     let span = max_s - min_s;
     if !span.is_finite() || span.abs() < 1e-9 {
         return time_ticks(min_s, max_s, unit);
     }
-    // Coarsest first, which is sparsest first.
-    let mut strides: Vec<TimeInterval> = Vec::new();
-    let mut years = Vec::new();
-    let mut mag = 1i64;
-    'years: loop {
-        for m in [1, 2, 5] {
-            let k = m * mag;
-            years.push(TimeInterval::Years(k));
-            // A stride longer than the span puts at most two ticks on the axis;
-            // one past it is as sparse as the ladder needs to reach.
-            if k as f64 * YEAR > max_s - min_s {
-                break 'years;
-            }
-        }
-        match mag.checked_mul(10) {
-            Some(next) => mag = next,
-            None => break,
-        }
-    }
-    strides.extend(years.into_iter().rev());
-    strides.extend([6, 3, 2, 1].map(TimeInterval::Months));
-    strides.extend([14, 7, 2, 1].map(TimeInterval::Days));
-    if unit == crate::time::TimeUnit::Second {
-        strides.extend([12, 6, 3, 1].map(TimeInterval::Hours));
-        strides.extend([30, 15, 5, 1].map(TimeInterval::Minutes));
-        strides.extend([30, 15, 5, 1].map(TimeInterval::Seconds));
-    }
+    let strides = time_strides(span, unit);
     let sets: Vec<Vec<f64>> = strides.iter().map(|&s| time_tick_values(min_s, max_s, s)).collect();
     let inside: Vec<usize> = strides.iter().zip(&sets)
         .map(|(&s, v)| match v.last().is_some_and(|&l| l >= max_s) {
@@ -462,6 +435,75 @@ pub fn time_ticks_counted(
         drawn: stride_phrase(interval),
     });
     TickSpec { values, labels, step, widened }
+}
+
+/// The calendar strides a span can be cut by, sparsest first: 1, 2 and 5 years at
+/// every power of ten, then months, days and the clock's own.
+fn time_strides(span: f64, unit: crate::time::TimeUnit) -> Vec<TimeInterval> {
+    use crate::time::SECS_PER_DAY;
+    const YEAR: f64 = 365.2425 * SECS_PER_DAY;
+    let mut strides: Vec<TimeInterval> = Vec::new();
+    let mut years = Vec::new();
+    let mut mag = 1i64;
+    'years: loop {
+        for m in [1, 2, 5] {
+            let k = m * mag;
+            years.push(TimeInterval::Years(k));
+            // A stride longer than the span puts at most two ticks on the axis;
+            // one past it is as sparse as the ladder needs to reach.
+            if k as f64 * YEAR > span {
+                break 'years;
+            }
+        }
+        match mag.checked_mul(10) {
+            Some(next) => mag = next,
+            None => break,
+        }
+    }
+    strides.extend(years.into_iter().rev());
+    strides.extend([6, 3, 2, 1].map(TimeInterval::Months));
+    strides.extend([14, 7, 2, 1].map(TimeInterval::Days));
+    if unit == crate::time::TimeUnit::Second {
+        strides.extend([12, 6, 3, 1].map(TimeInterval::Hours));
+        strides.extend([30, 15, 5, 1].map(TimeInterval::Minutes));
+        strides.extend([30, 15, 5, 1].map(TimeInterval::Seconds));
+    }
+    strides
+}
+
+/// The calendar dates a color scale in classes can be cut at (`levels` on a column
+/// of dates): one ladder for each stride, from the date at or before `min_s` to the
+/// one at or after `max_s`. A stride too fine to cross the span in the 40 steps
+/// `time_tick_values` takes is left out.
+pub(crate) fn time_cut_sets(min_s: f64, max_s: f64, unit: crate::time::TimeUnit) -> Vec<Vec<f64>> {
+    time_strides(max_s - min_s, unit).into_iter()
+        .map(|s| time_tick_values(min_s, max_s, s))
+        .filter(|v| v.last().is_some_and(|&l| l >= max_s))
+        .collect()
+}
+
+/// The values a color scale in classes can be cut at on a log scale (`levels` with
+/// `scale = "log"`): every power of ten, every second power and so on, and each
+/// power filled with 1 and 3 or with 1, 2 and 5. Each ladder reaches past both ends.
+///
+/// Powers of ten whatever the scale's base, since the base never changes a color. The
+/// 1 and 3 fill is not among an axis's ticks: between one cut a power and three there
+/// is no other count, and `levels = 5` over two powers had 3 classes or 7 to choose from.
+pub(crate) fn log_cut_sets(lo: f64, hi: f64) -> Vec<Vec<f64>> {
+    let (first, last) = (lo.log10().floor() as i64, hi.log10().ceil() as i64);
+    let at = |m: f64, d: i64| {
+        if d >= 0 { m * 10f64.powi(d as i32) } else { m / 10f64.powi(-d as i32) }
+    };
+    let powers = |k: i64| -> Vec<f64> {
+        (first.div_euclid(k)..=last.div_euclid(k) + 1).map(|i| at(1.0, i * k)).collect()
+    };
+    let filled = |ms: &[f64]| -> Vec<f64> {
+        (first..=last).flat_map(|d| ms.iter().map(move |&m| at(m, d))).collect()
+    };
+    let mut sets: Vec<Vec<f64>> = (1..=(last - first).max(1)).rev().map(powers).collect();
+    sets.push(filled(&[1.0, 3.0]));
+    sets.push(filled(&[1.0, 2.0, 5.0]));
+    sets
 }
 
 /// A calendar stride's length in seconds, with the average month and year: for

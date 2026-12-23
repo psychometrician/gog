@@ -187,7 +187,7 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 
 *"iris flowers에서: box, x는 species, y는 petal length, 그 아래에 whisker를 range까지 그린 box, x는 species, y는 petal length, 그 아래에 range로 도출한 interval, 그리고 또 0.25부터 0.75까지의 range로 도출한 interval, 그리고 또 median으로 도출한 point, x는 species, y는 petal length."*
 
-상자는 양 끝에서 상자 길이의 1.5배만큼 떨어진 곳에 fence를 두고, whisker를 fence 안쪽의 가장 먼 꽃까지만 긋습니다. 그리고 fence 바깥에 있는 꽃 다섯 송이를 점으로 찍습니다. setosa는 네 송이인데 점은 세 개만 보입니다. 꽃잎 길이가 1.9cm인 꽃이 두 송이여서, 두 점이 한 자리에 겹치기 때문입니다. 나머지 한 송이는 3.0cm인 versicolor입니다. 그래서 맨 위 그래프에서 setosa의 whisker는 양쪽 끝 모두, versicolor의 whisker는 아래쪽 끝이 회색 범위보다 0.2~0.3cm 짧습니다. virginica에는 fence 바깥의 꽃이 없어서 whisker가 일치합니다. 가운데 그래프의 상자는 회색 범위처럼 whisker를 가장 짧은 꽃과 가장 긴 꽃까지 그리므로, whisker, 상자, 중앙값이 모두 레이어 세 개와 일치합니다.
+상자는 양 끝에서 상자 길이의 1.5배만큼 떨어진 곳에 fence를 두고, whisker를 fence 안쪽의 가장 먼 꽃까지만 긋습니다. 그리고 fence 바깥에 있는 꽃 다섯 송이를 점으로 찍습니다. setosa는 네 송이인데 점은 세 개만 보입니다. 꽃잎 길이가 1.9cm인 꽃이 두 송이여서, 두 점이 한 자리에 겹치기 때문입니다. 나머지 한 송이는 3.0cm인 versicolor입니다. 그래서 맨 위 그래프의 whisker를 맨 아래 그래프의 회색 선과 비교하면, setosa는 양쪽 끝이 모두 짧고 versicolor는 아래쪽 끝만 짧습니다. 차이는 모두 0.2~0.3cm입니다. virginica에는 fence 바깥의 꽃이 없어서 whisker가 일치합니다. 가운데 그래프의 상자는 회색 범위처럼 whisker를 가장 짧은 꽃과 가장 긴 꽃까지 그리므로, whisker, 상자, 중앙값이 모두 레이어 세 개와 일치합니다.
 
 ## 상자에 색칠하기 {#coloring-the-boxes}
 

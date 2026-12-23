@@ -21,7 +21,9 @@ label(
   exponent = NULL,
   ticks = NULL,
   values = NULL,
-  outside = NULL
+  outside = NULL,
+  levels = NULL,
+  at = NULL
 )
 }
 \arguments{
@@ -73,6 +75,9 @@ pattern for each category. gog refuses it here.}
 
 \item{outside}{Not taken: only a \code{color}, \code{size} or \code{opacity} that measures a
 number has a range for a value to be outside of. gog refuses it here.}
+
+\item{levels, at}{Not taken: only \code{color} is drawn in classes. gog refuses each
+of them here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

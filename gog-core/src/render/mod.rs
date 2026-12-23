@@ -5,6 +5,7 @@ pub(crate) mod ground;
 pub mod layout;
 pub(crate) mod page;
 pub(crate) mod pattern;
+pub(crate) mod classes;
 pub mod legend;
 pub mod palette;
 pub(crate) mod nest;
@@ -128,13 +129,18 @@ impl<'a> Whole<'a> {
             _ => field,
         };
         if let Some(j) = self.joined.and_then(|m| m.get(channel)).and_then(|m| m.get(column)) {
-            return crate::scale::ChannelScale::of(&j.vals, j.def.as_ref().or(def));
+            return crate::render::classes::scale(&j.vals, j.def.as_ref().or(def), self.time_unit(field));
         }
         let vals: Vec<f64> = self.shares.iter()
             .filter_map(|df| df.measured_col(field))
             .flat_map(|col| col.iter().copied())
             .collect();
-        crate::scale::ChannelScale::of(&vals, def)
+        crate::render::classes::scale(&vals, def, self.time_unit(field))
+    }
+
+    /// The unit of a column of dates, which decides where classes are cut.
+    fn time_unit(&self, field: &str) -> Option<crate::time::TimeUnit> {
+        self.shares.iter().find_map(|df| df.time_unit(field))
     }
 
     /// Whether any share holds a number in `field`, which is when

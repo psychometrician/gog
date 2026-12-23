@@ -21,7 +21,9 @@ color(
   exponent = NULL,
   ticks = NULL,
   values = NULL,
-  outside = NULL
+  outside = NULL,
+  levels = NULL,
+  at = NULL
 )
 }
 \arguments{
@@ -45,7 +47,8 @@ A row outside the limits is left out before any transform runs. A value a
 transform computes, such as a mean or a count, is compared with the limits
 after it is computed. Either way a message says how many are left out.
 Layers that map the same column share one scale, fitted over all of them,
-so their bindings give the same \code{limits}, \code{outside}, \code{scale} and \code{reverse}.}
+so their bindings give the same \code{limits}, \code{outside}, \code{scale}, \code{reverse},
+\code{levels} and \code{at}.}
 
 \item{tick_count}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis
 with ticks to count. gog refuses it here.}
@@ -96,6 +99,16 @@ gog refuses it here and points there.}
 default, leaves it out. \code{"end"} keeps it, painted in the color of the end it
 passed, and the legend writes "less than or equal to" or "greater than or
 equal to", as a sign, before that end's value. Only with \code{limits}.}
+
+\item{levels}{About how many classes to cut the color scale into, a whole
+number from 2 to 26: \code{levels = 5}. The cuts fall on round numbers, so there can
+be a few classes more or fewer. Every value in a class takes one color, and the
+legend is drawn in steps, with each value where the color changes. Only on a
+column of numbers or dates, and not together with \code{at}.}
+
+\item{at}{The values to cut the color scale at: \code{at = c(10, 15, 20, 30)} makes
+five classes. A value on a cut belongs to the class above it. On a column of
+dates, give dates. Not together with \code{levels}.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -111,4 +124,8 @@ p <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + color(Species)
 
 # A number: colors that run from low to high.
 q <- data(mtcars) + point + x(wt) + y(mpg) + color(hp)
+
+# The same numbers in classes, cut at round numbers or where you say.
+r <- data(mtcars) + point + x(wt) + y(mpg) + color(hp, levels = 4)
+s <- data(mtcars) + point + x(wt) + y(mpg) + color(hp, at = c(100, 200))
 }

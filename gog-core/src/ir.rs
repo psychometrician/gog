@@ -1840,6 +1840,22 @@ pub struct ChannelDef {
     /// the axis's end would show a value it does not have.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outside: Option<Outside>,
+    /// About how many classes a ramp is cut into, at round numbers —
+    /// `color(poverty, levels = 5)` (ruled 2026-12-23). Every value of a class
+    /// takes one color, so a reader can match a region to the legend, which draws
+    /// the ramp in steps with each cut's value where the color changes. `None`
+    /// keeps the smooth ramp.
+    ///
+    /// Only `color` accepts it, and only on numbers or dates. The word is
+    /// `density`'s and `contour`'s, and means there too *about how many levels*.
+    #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
+    pub levels: Option<usize>,
+    /// The values a ramp is cut at, in the column's own units —
+    /// `color(poverty, at = c(10, 15, 20, 30))` (ruled 2026-12-23). `n` cuts make
+    /// `n + 1` classes, and a value on a cut belongs to the class above it. Never
+    /// beside `levels`, as in [`ContourSpec::at`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Vec<f64>>,
     /// How many decimal places a number this channel prints is given —
     /// `label(life, decimals = 1)` prints the mean 70.72848 as `70.7`.
     ///
@@ -2048,6 +2064,8 @@ impl ChannelDef {
             axis: None,
             reverse: None,
             outside: None,
+            levels: None,
+            at: None,
             decimals: None,
             short: None,
             percent: None,
@@ -2108,6 +2126,18 @@ impl ChannelDef {
     /// `color(life, limits = c(50, 75), outside = "end")`.
     pub fn with_outside(mut self, outside: Outside) -> Self {
         self.outside = Some(outside);
+        self
+    }
+
+    /// Draw the ramp in about `levels` classes — `color(poverty, levels = 5)`.
+    pub fn with_levels(mut self, levels: usize) -> Self {
+        self.levels = Some(levels);
+        self
+    }
+
+    /// Cut the ramp at these values — `color(poverty, at = c(10, 15, 20, 30))`.
+    pub fn with_cuts(mut self, at: &[f64]) -> Self {
+        self.at = Some(at.to_vec());
         self
     }
 

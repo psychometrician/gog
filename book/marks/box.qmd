@@ -341,9 +341,10 @@ The box sets a fence 1.5 times the length of the box beyond each end, ends each
 whisker at the last flower inside it, and draws the five flowers past it as
 dots. Setosa has four of them but shows
 three dots, because two of its flowers are both 1.9 cm long and share one dot.
-Versicolor has one, at 3.0 cm. So in the top plot, setosa's
-whiskers are shorter than the gray range at both ends, and versicolor's at the
-bottom, by a few tenths of a centimeter. Virginica has no flower past a fence,
+Versicolor has one, at 3.0 cm. So setosa's whiskers in the top
+plot are shorter than the gray lines in the bottom plot, at both ends.
+Versicolor's are shorter at the lower end only. Each difference is a few tenths of
+a centimeter. Virginica has no flower past a fence,
 and its whiskers match. In the middle plot, each box runs its whiskers to the
 smallest and largest flower, as the gray range does, so all its parts match the three layers:
 the whiskers, the box and the median.

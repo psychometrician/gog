@@ -1537,6 +1537,27 @@ look alike, and so do all the cells with a mean above 75. Africa's mean rises fr
 color, so this plot does not show that rise. The section [`outside`: keeping the values outside the limits](../scales.qmd#outside-keeping-the-values-outside-the-limits)
 explains the argument.
 
+In which year did the mean life expectancy of each continent first reach 60? The smooth
+colors above do not show it, because the colors for 59, 60 and 61 years look almost the
+same. `at` cuts the color scale into **classes**, ranges of values that each have one
+color, at the values you name:
+
+```{r}
+data(gm_all) + zone * mean + x(year) + y(continent) +
+  color(life, at = c(50, 60, 70)) +
+  title("Mean life expectancy, cut at 50, 60 and 70")
+```
+
+*"Given all the gapminder years: zones derived by mean, x is year, y is
+continent, color by life, cut at 50, 60 and 70."*
+
+Each cell now has one of four colors. The two lighter ones are below 60, and the two
+darker ones are 60 or more. The Americas first reach 60 in 1967, and Asia in 1982.
+Europe and Oceania are above 60 in every year, and Africa is below 60 in every year.
+When you do not need a cut at a particular value, `levels` takes the number of classes
+instead, and gog cuts at round numbers ([`levels` and `at`: colors in
+classes](../scales.qmd#levels-and-at-colors-in-classes)).
+
 Some grids have cells that no row of the table fills. A column still owns
 slots when at least half of the evenly spaced values in its range appear in it.
 The `mpg` table holds 234 cars, with the miles per gallon of each in the city, `cty`,

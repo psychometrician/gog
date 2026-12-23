@@ -2864,6 +2864,35 @@ function checkOutside(outside) {
   return outside;
 }
 
+// `levels` and `at`, a color scale in classes (ruled 2026-12-23): about how many
+// classes, or the values the colors are cut at. `contour()` takes the same two
+// words. Every channel takes them and forwards them, as `reverse`, and the engine
+// refuses them where there is no color to cut. Only the shape is checked here.
+function checkClassLevels(levels) {
+  if (levels === undefined || levels === null) return null;
+  if (typeof levels !== "number" || !Number.isInteger(levels) || levels < 1) {
+    throw new GogError(
+      "gog: `levels` needs one positive whole number, about how many classes to cut the " +
+        "colors into, e.g. `color(col.poverty, { levels: 5 })`."
+    );
+  }
+  return levels;
+}
+function checkClassCuts(at) {
+  if (at === undefined || at === null) return null;
+  const values = Array.isArray(at) ? at : [at];
+  const cuts = values.map((v) =>
+    v instanceof Date && !Number.isNaN(v.getTime()) ? dateSeconds([v]).seconds[0] : v);
+  if (cuts.length === 0 || !cuts.every((v) => typeof v === "number" && Number.isFinite(v))) {
+    throw new GogError(
+      "gog: `at` needs one or more numbers, the values to cut the colors at, e.g. " +
+        "`color(col.poverty, { at: [10, 15, 20, 30] })`. On a column of dates use dates: " +
+        "`color(col.day, { at: new Date(2024, 2, 15) })`."
+    );
+  }
+  return cuts;
+}
+
 // Which glyph or pattern each category takes (spec §10), on `shape` and
 // `pattern`: an object or a `Map` from each category to its value, or an array
 // handed out in the column's order (ruled 2026-12-04). Which keys are categories,
@@ -2907,7 +2936,7 @@ function checkValues(values) {
 // words in all four bindings, where JavaScript would only say "has no `speed`".
 const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed", "free", "legend",
                       "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks",
-                      "values", "outside"];
+                      "values", "outside", "levels", "at"];
 
 // A channel takes one column. A second, as in `group(col.continent, col.country)`,
 // arrives where `scale` goes, and is answered as the column it is rather than as a
@@ -2935,7 +2964,7 @@ function checkSecondColumn(name, field, scale) {
 
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
-    decimals, short, percent, reverse, exponent, ticks, values, outside } = readArgs(raw, name, names);
+    decimals, short, percent, reverse, exponent, ticks, values, outside, levels, at } = readArgs(raw, name, names);
   checkSecondColumn(name, field, scale);
   return new Atom(kind, {
     field: columnName(field, name),
@@ -2955,6 +2984,8 @@ function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
     ticks: checkTicks(ticks),
     values: checkValues(values),
     outside: checkOutside(outside),
+    levels: checkClassLevels(levels),
+    at: checkClassCuts(at),
   });
 }
 
@@ -3045,6 +3076,10 @@ function positionAtom(kind, name, raw) {
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3155,6 +3190,10 @@ export function x(...raw) {
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3261,6 +3300,10 @@ export function y(...raw) {
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3747,7 +3790,7 @@ function checkSpeed(speed) {
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`,
- *   `outside`, `scale` and `reverse`.
+ *   `outside`, `scale`, `reverse`, `levels` and `at`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -3786,6 +3829,16 @@ function checkSpeed(speed) {
  *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, painted
  *   in the color of the end it passed, and the legend marks that end with
  *   ≤ or ≥. Only with `limits`.
+ * @param {number} [options.levels] About how many classes to cut the color scale
+ *   into, a whole number from 2 to 26: `{ levels: 5 }`. The cuts fall on round
+ *   numbers, so there can be a few classes more or fewer. Every value in a class
+ *   takes one color, and the legend is drawn in steps, with each value where the
+ *   color changes. Only on a column of numbers or dates, and not together with
+ *   `at`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] The values to cut the color
+ *   scale at: `{ at: [10, 15, 20, 30] }` makes five classes. A value on a cut
+ *   belongs to the class above it. On a column of dates, give dates. Not together
+ *   with `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3811,6 +3864,10 @@ function checkSpeed(speed) {
  *
  * // A number: colors that run from low to high.
  * const q = plot(data(cars), point, x(col.wt), y(col.mpg), color(col.hp));
+ *
+ * // The same numbers in classes, cut at round numbers or where you say.
+ * const r = plot(data(cars), point, x(col.wt), y(col.mpg), color(col.hp, { levels: 4 }));
+ * const s = plot(data(cars), point, x(col.wt), y(col.mpg), color(col.hp, { at: [100, 200] }));
  */
 export const color = scaledChannel("color");
 // The British spelling of `color()`, refused with direction. gog writes
@@ -3933,6 +3990,10 @@ export function colour() {
  *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
  *   at the size of the end it passed, and the legend marks that end with
  *   ≤ or ≥. Only with `limits`.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4016,6 +4077,10 @@ export const size = scaledChannel("size");
  *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
  *   at the opacity of the end it passed, and the legend marks that end with
  *   ≤ or ≥. Only with `limits`.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4087,6 +4152,10 @@ export const opacity = scaledChannel("opacity");
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4157,6 +4226,10 @@ export const group = plainChannel("group");
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4242,6 +4315,10 @@ export const shape = plainChannel("shape");
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4322,6 +4399,10 @@ export const pattern = plainChannel("pattern");
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4416,6 +4497,10 @@ export const label = plainChannel("label");
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
+ *   refuses it when the plot is drawn.
+ * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
+ *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4434,7 +4519,8 @@ export const label = plainChannel("label");
  */
 export const play = (...raw) => channelAtom("play", "play", raw,
   ["field", "speed", "scale", "base", "limits", "tick_count", "free", "legend", "axis",
-   "decimals", "short", "percent", "reverse", "exponent", "ticks", "values", "outside"]);
+   "decimals", "short", "percent", "reverse", "exponent", "ticks", "values", "outside",
+  "levels", "at"]);
 
 // What `at` was given, and which of the two readings it is. One option rather
 // than two, because the *value* answers the question the way a column answers it

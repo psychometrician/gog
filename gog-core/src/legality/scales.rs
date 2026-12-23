@@ -1244,6 +1244,144 @@ pub(super) fn check_outside(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &H
     out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
 }
 
+/// `levels` and `at`, a color scale in classes (ruled 2026-12-23).
+///
+/// A class is a stretch of a measured scale that takes one color, so there has to be
+/// a scale, and its legend has to be able to show the classes. That is `color` on
+/// numbers or dates. On an axis there is nothing to cut, since each mark stands at
+/// its own value, and `bin` is the word for putting values in intervals there. A
+/// `size` and an `opacity` do measure, so classes are lawful on them; their legends
+/// draw three sample marks and have no way to show a cut, so they are refused as not
+/// drawn rather than as wrong.
+pub(super) fn check_classes(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
+    use crate::render::ticks::MAX_TICKS as MOST;
+    let kind = |layer: Option<&Layer>, field: &str| {
+        layer.and_then(|l| l.data.as_ref()).or(spec.data.as_ref())
+            .and_then(|name| data.get(name))
+            .and_then(|df| actual_type(df, field))
+    };
+    let plot = [(Channel::X, &spec.x), (Channel::Y, &spec.y), (Channel::Z, &spec.z)];
+    let written = plot.iter().filter_map(|(c, d)| d.as_ref().map(|d| (None, c, d)))
+        .chain(spec.layers.iter().flat_map(|l| l.encodings.iter().map(move |(c, d)| (Some(l), c, d))));
+    let mut found: Vec<(DiagnosticKind, String)> = Vec::new();
+    for (layer, channel, def) in written {
+        let word = match (def.levels, &def.at) {
+            (None, None) => continue,
+            (Some(_), _) => "levels",
+            (None, Some(_)) => "at",
+        };
+        let (c, field) = (channel_name(channel), &def.field);
+        let message = if matches!(channel, Channel::X | Channel::Y | Channel::Z) {
+            format!(
+                "gog: `{word}` on `{c}({field})`: an axis places each value where it is, so \
+                 there is no color to cut into classes. `{word}` belongs on a `color` that \
+                 measures a number. Drop `{word}`. To group the values of `{field}` along the \
+                 axis, use `bin`, as in `bar * bin`."
+            )
+        } else if matches!(channel, Channel::Size | Channel::Opacity) {
+            found.push((DiagnosticKind::Unsupported, format!(
+                "gog: `{word}` on `{c}({field})` is valid grammar, but only `color` is drawn in \
+                 classes, because its legend can show where they are cut. Drop `{word}`, or map \
+                 `{field}` to `color` instead."
+            )));
+            continue;
+        } else if !reads_a_scale(channel) {
+            let (why, instead) = why_no_scale(c, channel);
+            format!(
+                "gog: `{word}` on `{c}({field})`: {why}, so there is no range along it to cut \
+                 into classes. Drop `{word}`.{instead}"
+            )
+        } else if kind(layer, field) == Some(VarType::Discrete) {
+            format!(
+                "gog: `{word}` on `{c}({field})`: `{field}` is text, and each category already \
+                 has a color of its own, so there is no range to cut into classes. Drop `{word}`."
+            )
+        } else if def.levels.is_some() && def.at.is_some() {
+            format!(
+                "gog: `{c}({field})` takes `levels` or `at`, not both: `at` names the values to \
+                 cut the colors at, so it already says how many classes there are. Keep one of \
+                 the two."
+            )
+        } else if let Some(n) = def.levels {
+            if n < 2 {
+                format!(
+                    "gog: `{c}({field}, levels = {n})` asks for {}, and it takes two or more \
+                     classes to tell one value from another. Write `levels = 2` or more, or leave \
+                     `levels` out for a smooth ramp.",
+                    if n == 0 { "no class" } else { "one class" }
+                )
+            } else if n > MOST {
+                format!(
+                    "gog: `{c}({field}, levels = {n})` asks for {n} classes, and a legend shows at \
+                     most {MOST}. Ask for fewer, or leave `levels` out for a smooth ramp."
+                )
+            } else {
+                continue;
+            }
+        } else {
+            let mut at = def.at.clone().unwrap_or_default();
+            at.sort_by(|a, b| a.total_cmp(b));
+            let (lo, hi) = crate::scale::domain_of(Some(def));
+            // A cut on a column of dates is named as the date it is.
+            let unit = layer.and_then(|l| l.data.as_ref()).or(spec.data.as_ref())
+                .and_then(|name| data.get(name)).and_then(|df| df.time_unit(field));
+            let num = |v: f64| match unit {
+                Some(unit) => crate::time::fmt_moment(v, unit),
+                None => crate::render::number::fmt_label_num(v),
+            };
+            let past = at.iter().copied()
+                .find(|&v| lo.is_some_and(|l| v <= l) || hi.is_some_and(|h| v >= h));
+            if at.is_empty() {
+                format!(
+                    "gog: `{c}({field}, at = …)` names no value. Give one or more values of \
+                     `{field}` to cut the colors at, or write `levels` for cuts at round numbers."
+                )
+            } else if at.iter().any(|v| !v.is_finite()) {
+                format!(
+                    "gog: `{c}({field}, at = …)` names a value that is not a number. Give numbers \
+                     in the units of `{field}`."
+                )
+            } else if at.len() >= MOST {
+                format!(
+                    "gog: `{c}({field}, at = …)` cuts the colors into {} classes, and a legend \
+                     shows at most {MOST}. Name fewer values.",
+                    at.len() + 1
+                )
+            } else if let Some(w) = at.windows(2).find(|w| w[0] == w[1]) {
+                format!(
+                    "gog: `{c}({field}, at = …)` names {} twice. The colors are cut once at each \
+                     value, so name it once.",
+                    num(w[0])
+                )
+            } else if matches!(crate::scale::warp_of(Some(def)), Some(crate::scale::Warp::Log(_))) && at[0] <= 0.0 {
+                format!(
+                    "gog: `{c}({field}, scale = \"log\", at = …)` cuts the colors at {}, and a \
+                     logarithm is undefined at zero and below, so no value can be under that cut. \
+                     Leave it out.",
+                    num(at[0])
+                )
+            } else if let Some(v) = past {
+                let (side, end, below) = match lo {
+                    Some(l) if v <= l => ("low", l, "below"),
+                    _ => ("high", hi.unwrap_or(f64::NAN), "above"),
+                };
+                format!(
+                    "gog: `{c}({field}, at = …)` cuts the colors at {}, and the {side} end of \
+                     `limits` is {}, so the class {below} that cut can hold no value. Move the cut \
+                     inside the limits, or leave it out.",
+                    num(v), num(end)
+                )
+            } else {
+                continue;
+            }
+        };
+        found.push((DiagnosticKind::Illegal, message));
+    }
+    found.sort_by(|a, b| a.1.cmp(&b.1));
+    found.dedup_by(|a, b| a.1 == b.1);
+    out.extend(found.into_iter().map(|(kind, message)| Diagnostic { kind, message }));
+}
+
 pub(super) fn check_limits(
     out: &mut Vec<Diagnostic>,
     def: &ChannelDef,

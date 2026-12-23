@@ -21,7 +21,9 @@ y(
   exponent = NULL,
   ticks = NULL,
   values = NULL,
-  outside = NULL
+  outside = NULL,
+  levels = NULL,
+  at = NULL
 )
 }
 \arguments{
@@ -103,6 +105,9 @@ to \code{palette()}, which names each category's color.}
 \item{outside}{Not taken: a mark drawn at the end of an axis would show a
 value it does not have. gog refuses it here; it belongs on a \code{color},
 \code{size} or \code{opacity} that measures a number.}
+
+\item{levels, at}{Not taken: only \code{color} is drawn in classes. gog refuses each
+of them here. To group the values along an axis, use \code{\link[=bin]{bin()}}.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

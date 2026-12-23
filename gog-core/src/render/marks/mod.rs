@@ -917,15 +917,14 @@ impl<'a> StrokeRamp<'a> {
         })
     }
 
-    /// The color of the segment joining two rows: the ramp at the **mean** of
-    /// their two fractions. A segment spans two values and has to show one
+    /// The color of the segment joining two rows: the ramp at the **middle** of
+    /// the two ([`ChannelScale::between`](crate::scale::ChannelScale::between)). A segment spans two values and has to show one
     /// color, and the midpoint is the only choice that treats its two ends
     /// alike — the same rule, and the same reason, as the mean depth that sorts
     /// a segment in 3-D.
     pub(crate) fn segment(&self, i: usize, j: usize) -> String {
-        let f = |k: usize| self.scale.fraction(self.vals.get(k).copied().unwrap_or(f64::NAN));
-        let t = (f(i) + f(j)) / 2.0;
-        crate::render::palette::ramp_at(&self.stops, t)
+        let v = |k: usize| self.vals.get(k).copied().unwrap_or(f64::NAN);
+        crate::render::palette::ramp_at(&self.stops, self.scale.between(v(i), v(j)))
     }
 }
 

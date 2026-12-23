@@ -1732,7 +1732,7 @@ channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
                         tick_count = NULL, speed = NULL, free = NULL, legend = NULL,
                         axis = NULL, decimals = NULL, short = NULL, percent = NULL,
                         reverse = NULL, exponent = NULL, ticks = NULL,
-                        values = NULL, outside = NULL) {
+                        values = NULL, outside = NULL, levels = NULL, at = NULL) {
   out <- list(field = field, scale = scale, base = base,
               limits = if (is.null(limits)) NULL else I(limits),
               tick_count = tick_count, speed = speed, free = free, legend = legend,
@@ -1751,6 +1751,10 @@ channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
   if (!is.null(values)) out$values <- values
   # `outside`, what becomes of a value past `limits`, by the same rule.
   if (!is.null(outside)) out$outside <- outside
+  # `levels` and `at`, a color scale in classes, by the same rule. One cut is still
+  # a list of cuts, so `I()` keeps it an array.
+  if (!is.null(levels)) out$levels <- levels
+  if (!is.null(at)) out$at <- I(at)
   out
 }
 
@@ -1776,7 +1780,8 @@ set_position <- function(gog, ch, rhs) {
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent,
                     reverse = rhs$reverse, exponent = rhs$exponent,
-                    ticks = rhs$ticks, values = rhs$values, outside = rhs$outside)
+                    ticks = rhs$ticks, values = rhs$values, outside = rhs$outside,
+                    levels = rhs$levels, at = rhs$at)
   if (is.null(gog$current_layer)) {
     channel_free(gog, ch, gog$spec[[ch]], rhs$field)
     gog$spec[[ch]] <- cd                    # written before any mark → the plot's
@@ -1807,7 +1812,8 @@ set_channel <- function(gog, ch, rhs) {
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent,
                     reverse = rhs$reverse, exponent = rhs$exponent,
-                    ticks = rhs$ticks, values = rhs$values, outside = rhs$outside)
+                    ticks = rhs$ticks, values = rhs$values, outside = rhs$outside,
+                    levels = rhs$levels, at = rhs$at)
   if (is.null(gog$current_layer)) {
     channel_free(gog, ch, gog$spec$channels[[ch]], rhs$field)
     gog$spec$channels[[ch]] <- cd   # written before any mark → plot-scoped

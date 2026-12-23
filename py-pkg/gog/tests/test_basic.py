@@ -5586,6 +5586,39 @@ for _call, _words in [
 ok("a value past the limits takes the end it passed, and the legend says so")
 
 
+# --- A color scale in classes -------------------------------------------------------------
+# `levels` and `at` cut it, and the legend is a strip in steps with each cut's value where
+# the color changes. Only `color` takes them, on numbers or dates. The same block runs in
+# all four bindings.
+import datetime as _dt
+_t = data({"a": [1, 2, 3, 4, 5, 6], "v": [3.3, 9.9, 10.0, 18.0, 31.0, 49.6],
+           "day": [_dt.date(2024, 1, 10) + _dt.timedelta(days=d) for d in (0, 20, 40, 60, 80, 100)]}, name="cl")
+_cut = _t + point + x(col.a) + y(col.a)
+_ink = lambda svg: re.findall(r'<circle[^>]*fill="(#[0-9a-f]{6})"', svg)
+_key = lambda svg: re.findall(r">([^<>]+)</text>", svg)
+_round = render_svg(_cut + color(col.v, levels=5))
+_inks = _ink(_round)
+assert len(set(_inks)) == 4 and _inks[0] == _inks[1] != _inks[2] == _inks[3], _inks
+assert _key(_round)[-6:] == ["50", "40", "30", "20", "10", "0"], _key(_round)
+assert "linearGradient" not in _round
+assert _key(render_svg(_cut + color(col.v, at=[10, 30])))[-3:] == ["V", "30", "10"]
+assert len(set(_ink(render_svg(_cut + color(col.v, at=10))))) == 2
+assert _key(render_svg(_cut + color(col.day, at=_dt.date(2024, 3, 1))))[-1] == "2024-03-01"
+for _call, _words in [
+        (lambda: render_svg(_cut + color(col.v, levels=3, at=10)), "takes `levels` or `at`, not both"),
+        (lambda: render_svg(_cut + size(col.v, levels=3)), "only `color` is drawn in classes"),
+        (lambda: render_svg(_t + point + x(col.a, levels=3) + y(col.a)), "no color to cut into classes"),
+        (lambda: render_svg(_cut + play(col.a, at=3)), "no range along it to cut into classes"),
+        (lambda: color(col.v, levels=2.5), "one positive whole number"),
+        (lambda: color(col.v, at="ten"), "one or more numbers")]:
+    try:
+        _call()
+        raise AssertionError(f"should be refused: {_words}")
+    except GogError as refusal:
+        assert _words in str(refusal), refusal
+ok("a color scale in classes prints its cuts where the color changes")
+
+
 # --- A banded crater leaves its middle to the bands below ------------------------------
 # Each level is one region with its rings under even-odd, so a crater's middle is not
 # painted as its highest band. The same block runs in all four bindings.

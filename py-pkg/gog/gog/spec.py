@@ -1558,6 +1558,11 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     # What becomes of a value past `limits`, by the same rule.
     if atom.fields.get("outside") is not None:
         out["outside"] = atom.fields["outside"]
+    # A color scale in classes, about how many or where it is cut, by the same rule.
+    if atom.fields.get("levels") is not None:
+        out["levels"] = atom.fields["levels"]
+    if atom.fields.get("at") is not None:
+        out["at"] = atom.fields["at"]
     return out
 
 

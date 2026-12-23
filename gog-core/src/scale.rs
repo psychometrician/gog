@@ -391,6 +391,54 @@ pub struct ChannelScale {
     /// Whether any value the scale was fitted to passed the low end, and the high
     /// one: what the legend marks `≤` and `≥`.
     passed: [bool; 2],
+    /// The classes the ramp is cut into, when the binding asks for them
+    /// (`levels` or `at`, ruled 2026-12-23). Held here for the reason `ends` is:
+    /// every mark reads the channel through [`fraction`](Self::fraction), so all of
+    /// them draw the same classes.
+    classes: Option<Classes>,
+}
+
+/// A ramp cut into classes: where it is cut, and the values its two ends show.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Classes {
+    /// Ascending, in the data's own units. `n` cuts make `n + 1` classes.
+    cuts: Vec<f64>,
+    /// The value at the low end and at the high end, as the legend prints them.
+    /// `None` where the last class has no stated end: `at = c(10, 20)` says where
+    /// two cuts are, and nothing about how far the classes beyond them reach.
+    ends: (Option<f64>, Option<f64>),
+}
+
+impl Classes {
+    /// Classes cut at `cuts`, in any order. `None` when there is no cut, since one
+    /// class is one color and decodes nothing.
+    pub fn new(mut cuts: Vec<f64>, ends: (Option<f64>, Option<f64>)) -> Option<Self> {
+        cuts.sort_by(|a, b| a.total_cmp(b));
+        (!cuts.is_empty()).then_some(Classes { cuts, ends })
+    }
+
+    pub fn count(&self) -> usize { self.cuts.len() + 1 }
+
+    /// How far along the ramp class `i` takes its color. The classes are spread
+    /// evenly, whatever their widths: the first takes the ramp's first color and
+    /// the last its last, so every step between two classes is as easy to see.
+    pub fn place(&self, i: usize) -> f64 { i as f64 / self.cuts.len() as f64 }
+
+    /// The class `v` falls in. **A value on a cut belongs to the class above it**,
+    /// so a class holds the value its lower label prints. Compared a rounding
+    /// short of the cut, as a stated end is ([`loosened`]): a mean of 70 can be
+    /// computed as 69.99999999999999.
+    fn class_of(&self, v: f64) -> usize {
+        self.cuts.iter().filter(|&&c| v >= c - 1e-9 * c.abs()).count()
+    }
+
+    /// Every boundary from the low end to the high one, the ends included.
+    pub fn bounds(&self) -> Vec<Option<f64>> {
+        std::iter::once(self.ends.0)
+            .chain(self.cuts.iter().map(|&c| Some(c)))
+            .chain(std::iter::once(self.ends.1))
+            .collect()
+    }
 }
 
 impl ChannelScale {
@@ -472,13 +520,28 @@ impl ChannelScale {
             let h = to_scale(h);
             if h.is_finite() { hi = h }
         }
-        Self { lo, hi, warp, reversed: false, ends: (None, None), passed: [false; 2] }
+        Self { lo, hi, warp, reversed: false, ends: (None, None), passed: [false; 2], classes: None }
     }
 
     /// A scale for a channel that is not bound — everything sits at the bottom.
     pub fn unbound() -> Self {
-        Self { lo: 0.0, hi: 1.0, warp: None, reversed: false, ends: (None, None), passed: [false; 2] }
+        Self {
+            lo: 0.0, hi: 1.0, warp: None, reversed: false,
+            ends: (None, None), passed: [false; 2], classes: None,
+        }
     }
+
+    /// The same scale, drawn in classes.
+    pub fn in_classes(mut self, classes: Option<Classes>) -> Self {
+        self.classes = classes;
+        self
+    }
+
+    /// The classes this scale is drawn in, or `None` for a smooth one.
+    pub fn classes(&self) -> Option<&Classes> { self.classes.as_ref() }
+
+    /// How the scale spaces its values, for whoever chooses its cuts.
+    pub fn warp(&self) -> Option<Warp> { self.warp }
 
     /// Where `v` sits along the channel as drawn: 0 at the ramp's first color,
     /// the smallest radius, the faintest opacity. That is the low end of the
@@ -491,7 +554,32 @@ impl ChannelScale {
             Some(w) => w.to(v),
             None => v,
         };
+        if let Some(classes) = &self.classes {
+            if !x.is_finite() { return f64::NAN }
+            return self.turn(classes.place(classes.class_of(v)));
+        }
         self.turn((x - self.lo) / (self.hi - self.lo).max(1e-12))
+    }
+
+    /// Where the stretch joining two values is drawn: a stroke's segment spans two
+    /// rows and shows one color, the ramp at the middle of the two.
+    ///
+    /// In classes it is the class of the middle *value*. Averaging the two classes'
+    /// own places would land between two classes, a color the legend does not have.
+    pub fn between(&self, a: f64, b: f64) -> f64 {
+        if self.classes.is_none() {
+            return (self.fraction(a) + self.fraction(b)) / 2.0;
+        }
+        let clamped = |v: f64| {
+            let v = self.ends.0.map_or(v, |l| if v < l { l } else { v });
+            self.ends.1.map_or(v, |h| if v > h { h } else { v })
+        };
+        let (a, b) = (clamped(a), clamped(b));
+        let middle = match self.warp {
+            Some(w) => w.from((w.to(a) + w.to(b)) / 2.0),
+            None => (a + b) / 2.0,
+        };
+        self.fraction(middle)
     }
 
     /// A fraction in the values' own order, as the channel draws it: itself, or

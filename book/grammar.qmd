@@ -579,8 +579,10 @@ axis or a legend are written.
 One more, `reverse`, runs a scale from its high end to its low end, on a position
 or on `color`, `size` or `opacity`. On those three channels, `outside = "end"` keeps
 the values outside the `limits` and draws each one as if it were equal to the nearer
-limit. With `limits = c(50, 75)`, a value of 80 is drawn like 75. The
-[Scales](scales.qmd) chapter explains all of these arguments. The binding of `shape` or `pattern` also takes `values`, which chooses the glyph or
+limit. With `limits = c(50, 75)`, a value of 80 is drawn like 75. On `color` alone,
+`levels` and `at` cut the scale into classes, ranges of values that each have one color.
+`levels = 5` asks for about five of them, and `at = c(10, 20)` cuts at 10 and 20, which
+makes three. The [Scales](scales.qmd) chapter explains all of these arguments. The binding of `shape` or `pattern` also takes `values`, which chooses the glyph or
 the texture each category takes ([Choosing the
 glyphs](channels.qmd#choosing-the-glyphs)).
 

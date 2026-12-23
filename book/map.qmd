@@ -1127,6 +1127,57 @@ McKinley County in New Mexico had 34.3%, and Apache County in Arizona had 29.6%.
 Large parts of both counties are in the Navajo Nation, the largest reservation
 in the United States.
 
+### County rates in classes {#county-rates-in-classes}
+
+In which counties is the rate 20% or more? The map above cannot tell you exactly,
+because its colors change little by little. `levels` cuts the color scale into
+**classes**, ranges of values that each have one color ([`levels` and `at`: colors in
+classes](scales.qmd#levels-and-at-colors-in-classes)). The map below asks for five:
+
+```{r}
+data(us_counties) + zone + x(lon) + y(lat) + group(county) +
+  color(poverty, levels = 5) +
+  palette(c("seashell", "sandybrown", "chocolate", "saddlebrown")) +
+  map() + title("Poverty rate by county, in five classes")
+```
+
+*"Given the US counties: zones, x is lon, y is lat, grouped by county, color by
+poverty in about 5 classes, with a palette of seashell, sandybrown, chocolate and
+saddlebrown, in the map space."*
+
+Each class is 10 percentage points wide, and the legend writes the rates where each class
+starts and ends. The counties with a rate of 20% or more are the ones in the three darkest
+colors. There are 449 of them.
+
+Most of this map has one color, because 2,045 of the 3,109 counties have a rate
+between 10% and 20%. The darkest color has only four counties. To see differences among
+the 2,045, divide the range from 10% to 20% into smaller classes. `at` takes the
+**cuts**, the rates where one class ends and the next begins:
+
+```{r}
+data(us_counties) + zone + x(lon) + y(lat) + group(county) +
+  color(poverty, at = c(10, 12, 15, 20)) +
+  palette(c("seashell", "sandybrown", "chocolate", "saddlebrown")) +
+  map() + title("The same rates, cut at 10, 12, 15 and 20")
+```
+
+*"Given the US counties: zones, x is lon, y is lat, grouped by county, color by
+poverty, cut at 10, 12, 15 and 20, with a palette of seashell, sandybrown, chocolate
+and saddlebrown, in the map space."*
+
+Now each class holds between 449 and 762 counties, and you can see differences that
+the first map hides. Compare Kansas, in the middle of the country, with Tennessee, east
+of the Mississippi River. In both states, most counties have a rate between 10% and 20%:
+87 of 105 in Kansas and 73 of 95 in Tennessee. So the first map gives most of both
+states one color. On the second map, Tennessee is darker. It has 53 counties with a rate
+of 15% or more, and Kansas has 12.
+
+The two maps draw the same rates, and the second looks much darker. The darkest
+color starts at 40% on the first map and at 20% on the second. So the cuts you choose
+change what a map seems to say. Tell your reader why you chose them, and read the
+legends before you compare two maps. To give two maps the same classes, write the same
+`at` in both.
+
 ## One state over three elections {#one-state-over-three-elections}
 
 The poverty map above shows one year. To compare the same places from one

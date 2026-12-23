@@ -501,6 +501,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_legend_columns(&mut out, spec, data);
     check_legend_scales(&mut out, spec, data);
     check_outside(&mut out, spec, data);
+    check_classes(&mut out, spec, data);
     // And the name written on each legend, which needs that legend drawn: read
     // once scopes are resolved, since a name written after a mark names the
     // legend of the column that layer maps (ruled 2026-12-12).

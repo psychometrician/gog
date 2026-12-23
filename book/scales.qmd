@@ -1186,6 +1186,80 @@ shows a value that its row does not have:
 data(gapminder_2007) + point + x(gdp, limits = c(0, 20000), outside = "end") + y(life)
 ```
 
+### `levels` and `at`: colors in classes {#levels-and-at-colors-in-classes}
+
+On a ramp, two values that are close together have almost the same color, so a color
+tells you only roughly how large its value is. You can cut the scale into **classes**
+instead. A class is a range of values that all have one color, such as every
+population from 10 million to 100 million. `levels` is the number of classes you want,
+and gog draws about that many:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population, scale = "log", levels = 5) +
+  x_label("GDP per person") + title("Population in five classes")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+population on a log scale, in about 5 classes."*
+
+The legend now has steps, one for each class. A number between two steps is a **cut**,
+the value where one class ends and the next begins. The numbers at the top and the
+bottom, 10 billion and 100,000, are the ends of the scale. The darkest step, from 1 to
+10 billion, holds only China and India. A value equal to a cut belongs to the class
+above it, so exactly 10 million belongs to the class from 10 to 100 million.
+
+gog cuts the scale at round numbers. On this log scale, each cut is a power of ten. On a
+linear scale, the difference between two neighboring cuts is always the same. For
+example, `color(life, levels = 5)` on this table cuts at every tenth year from 40 to 80.
+That makes six classes and not five, because the cuts have to be round numbers.
+
+To choose the cuts yourself, name them in `at`. The two cuts below make three classes:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population, at = c(1e7, 1e8)) +
+  x_label("GDP per person") + title("Cut at 10 million and 100 million")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+population, cut at 1e7 and 1e8."*
+
+Ten countries have more than 100 million people. Of the others, 66 have fewer than 10
+million, and 66 have between 10 and 100 million. The legend writes the two cuts and no
+other number, because the sentence says nothing about where the lowest class starts or
+where the highest one ends.
+
+Three classes take the lightest, the middle and the darkest color of the ramp, whatever
+values you cut at. So the three colors are clearly different without a log scale,
+although two countries are far larger than all the others.
+
+Classes hide the differences inside them. China has more than four times as many people
+as the United States, and here both points have the same color. Hungary has 9.96 million
+people and Serbia 10.15 million, and their points have different colors, because the cut
+at 10 million is between them. Use classes when a reader has to match a mark to the
+legend, as on a map or a heatmap, and keep the smooth ramp to show small differences.
+
+The classes that `levels` makes usually hold different numbers of rows. In the first
+plot, the darkest class has two countries, and the class from 10 to 100 million has 66.
+To put about the same number of rows in each class, compute the three quartiles of the
+column first and write them in `at`. They make four classes. The
+[Map](map.qmd#county-rates-in-classes) chapter shows what changes when the cuts are
+moved.
+
+`levels` and `at` work on a column of dates too, where `at` takes dates. With `limits`,
+the first class starts at the low limit and the last class ends at the high one, and the
+legend writes both numbers. Write `levels` or `at`, not both. Only `color` takes them.
+gog refuses them on a position and on every other channel, such as `size`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(population, levels = 5)
+```
+
+The message says why, and asks you to drop `levels` or to map `population` to `color`.
+
 ## The column's type picks the axis {#the-columns-type-picks-the-axis}
 
 The time section showed that a column of dates gets a calendar axis without
@@ -1809,12 +1883,12 @@ The message asks you to keep one of the two: drop `x_label()`, or set
 
 ## In short {#in-short}
 
-This chapter was about how a number becomes a position. A scale is written
+A scale is written
 inside its channel, beside the column, so it cannot land on the wrong axis. A log
 or a power scale spreads values that crowd one end, and a date column gets a
 calendar axis. A scale moves where a value is drawn, never the
 value itself, and a statistic is computed on the axis as drawn. `limits` states
-the range yourself. `tick_count` sets a target number of ticks, and `ticks` lists
+the range yourself. On `color`, `levels` and `at` cut the scale into classes, each with one color. `tick_count` sets a target number of ticks, and `ticks` lists
 their exact places. `percent`, `short` and `decimals` change how the numbers are
 written, `reverse = TRUE` runs an axis from high to low, and `axis = FALSE`
 leaves an axis out.

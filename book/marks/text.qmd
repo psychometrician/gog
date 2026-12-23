@@ -1509,9 +1509,7 @@ On a `text` layer, `group` splits the rows in three cases: a statistic
 summarizes them, `dodge` sets them side by side ([Labels on dodged
 bars](#labels-on-dodged-bars)), or `stack` piles them up ([Labels on stacked
 bars](#labels-on-stacked-bars)). A `text` layer with none of these draws one
-label for each row, so `group` has nothing to split. A map and a globe are the
-exceptions: there `group` says which rows are one region, and `text` writes one label in each
-([A name in each country](../map.qmd#a-name-in-each-country)). A scatter has no
+label for each row, so `group` has nothing to split. A scatter has no
 categorical axis, so it has no bars for the labels to be printed on, and gog
 suggests `color` instead:
 
@@ -1519,6 +1517,10 @@ suggests `color` instead:
 #| error: true
 data(medals) + text + x(gold) + y(silver) + label(country) + group(country)
 ```
+
+On a map or a globe, `group` does something else. It says which rows are the outline of
+one region, and `text` writes one label in each region ([A name in each
+country](../map.qmd#a-name-in-each-country)).
 
 ## In short {#in-short}
 

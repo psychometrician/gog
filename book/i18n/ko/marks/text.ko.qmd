@@ -927,12 +927,14 @@ data(medals) + text + x(gold) + y(silver) + label(country) +
   style(pattern = "hatch")
 ```
 
-`text` 레이어에서 `group`이 행을 나누는 경우는 세 가지입니다. 통계값을 계산하는 변환이 행을 요약할 때, `dodge`가 행을 나란히 놓을 때([나란히 놓은 막대 위의 레이블](#labels-on-dodged-bars)), `stack`이 행을 쌓을 때([쌓은 막대 위의 레이블](#labels-on-stacked-bars))입니다. 이 세 가지가 모두 없으면 `text` 레이어에는 행마다 레이블이 하나씩 그려지므로, `group`으로 나눌 것이 없습니다. 지도와 지구본은 예외입니다. 여기서는 `group`이 어느 행들이 한 지역인지를 정하고, `text`는 지역마다 레이블을 하나씩 적습니다([나라마다 이름 적기](../map.qmd#a-name-in-each-country)). scatter plot에는 범주 축이 없으므로 레이블을 적을 막대도 없습니다. 메시지에는 대신 `color`를 쓰라는 안내가 나옵니다.
+`text` 레이어에서 `group`이 행을 나누는 경우는 세 가지입니다. 통계값을 계산하는 변환이 행을 요약할 때, `dodge`가 행을 나란히 놓을 때([나란히 놓은 막대 위의 레이블](#labels-on-dodged-bars)), `stack`이 행을 쌓을 때([쌓은 막대 위의 레이블](#labels-on-stacked-bars))입니다. 이 세 가지가 모두 없으면 `text` 레이어에는 행마다 레이블이 하나씩 그려지므로, `group`으로 나눌 것이 없습니다. scatter plot에는 범주 축이 없으므로 레이블을 적을 막대도 없습니다. 메시지에는 대신 `color`를 쓰라는 안내가 나옵니다.
 
 ```{r}
 #| error: true
 data(medals) + text + x(gold) + y(silver) + label(country) + group(country)
 ```
+
+지도와 지구본에서는 `group`의 역할이 다릅니다. 어느 행들이 한 지역의 윤곽선인지를 정하며, `text`는 지역마다 레이블을 하나씩 적습니다([나라마다 이름 적기](../map.qmd#a-name-in-each-country)).
 
 ## 정리 {#in-short}
 

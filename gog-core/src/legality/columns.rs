@@ -970,14 +970,18 @@ pub(super) fn check_legend_columns(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
 /// **One column on one legend channel is read on one scale, so its bindings state
 /// that scale alike** (ruled 2026-12-10). A number column that two layers read
 /// through `color`, `size` or `opacity` is fitted over both, because the plot draws
-/// one legend for the channel. Its stated `limits`, `scale`, `reverse` and `outside` are that
+/// one legend for the channel. Its stated `limits`, `scale`, `reverse`, `outside`, `levels` and `at` are that
 /// one scale's, and a binding that states them differently from another asks for a
 /// second scale the plot cannot key: `color(v, limits = …)` in one layer and
 /// `color(v)` in another drew two scales under the first one's legend. Refused, and
 /// pointed at stating the same in each binding, or in none.
 pub(super) fn check_legend_scales(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
-    fn stated(def: &ChannelDef) -> (Option<crate::scale::Warp>, (Option<f64>, Option<f64>), bool, bool) {
-        (crate::scale::warp_of(Some(def)), crate::scale::domain_of(Some(def)), def.reverses(), def.keeps_outside())
+    type Stated = (Option<crate::scale::Warp>, (Option<f64>, Option<f64>), bool, bool, Option<usize>, Option<Vec<f64>>);
+    fn stated(def: &ChannelDef) -> Stated {
+        // The cuts are compared as a set: `at` means the same in any order.
+        let at = def.at.clone().map(|mut at| { at.sort_by(|a, b| a.total_cmp(b)); at });
+        (crate::scale::warp_of(Some(def)), crate::scale::domain_of(Some(def)), def.reverses(), def.keeps_outside(),
+         def.levels, at)
     }
     fn written(c: &str, def: &ChannelDef) -> String {
         let mut args = vec![format!("`{c}({}", def.field)];
@@ -985,6 +989,8 @@ pub(super) fn check_legend_scales(out: &mut Vec<Diagnostic>, spec: &PlotSpec, da
         if def.scale.is_some() { args.push("scale = …".into()); }
         if def.reverse.is_some() { args.push("reverse = …".into()); }
         if def.outside.is_some() { args.push("outside = …".into()); }
+        if def.levels.is_some() { args.push("levels = …".into()); }
+        if def.at.is_some() { args.push("at = …".into()); }
         format!("{})`", args.join(", "))
     }
     for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
@@ -1006,7 +1012,7 @@ pub(super) fn check_legend_scales(out: &mut Vec<Diagnostic>, spec: &PlotSpec, da
                 continue;
             }
             let differs: Vec<&str> = [("limits", a.1 != b.1), ("scale", a.0 != b.0), ("reverse", a.2 != b.2),
-                                     ("outside", a.3 != b.3)]
+                                     ("outside", a.3 != b.3), ("levels", a.4 != b.4), ("at", a.5 != b.5)]
                 .into_iter().filter(|(_, d)| *d).map(|(n, _)| n).collect();
             let them = if differs.len() > 1 { "them" } else { "it" };
             let differs = differs.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(" and ");

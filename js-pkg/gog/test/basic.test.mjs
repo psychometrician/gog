@@ -5355,6 +5355,34 @@ test("a value past the limits takes the end it passed, and the legend says so", 
   refuses(() => color(col.v, { limits: [1, 2], outside: "clip" }), /is "end" or "drop"/);
 });
 
+// `levels` and `at` cut a color scale into classes, and the legend is a strip in steps
+// with each cut's value where the color changes. Only `color` takes them, on numbers or
+// dates. The same block runs in all four bindings.
+test("a color scale in classes prints its cuts where the color changes", () => {
+  const t = data({ a: [1, 2, 3, 4, 5, 6], v: [3.3, 9.9, 10, 18, 31, 49.6],
+    day: [0, 20, 40, 60, 80, 100].map((d) => new Date(2024, 0, 10 + d)) });
+  const drawn = (...atoms) => render_svg(plot(t, point, x(col.a), y(col.a), ...atoms));
+  const inks = (svg) => [...svg.matchAll(/<circle[^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+  const key = (svg) => [...svg.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]);
+  const round = drawn(color(col.v, { levels: 5 }));
+  const ink = inks(round);
+  assert.equal(new Set(ink).size, 4);
+  assert.equal(ink[0], ink[1]);
+  assert.notEqual(ink[1], ink[2]);
+  assert.equal(ink[2], ink[3]);
+  assert.deepEqual(key(round).slice(-6), ["50", "40", "30", "20", "10", "0"]);
+  assert.ok(!round.includes("linearGradient"));
+  assert.deepEqual(key(drawn(color(col.v, { at: [10, 30] }))).slice(-3), ["V", "30", "10"]);
+  assert.equal(new Set(inks(drawn(color(col.v, { at: 10 })))).size, 2);
+  assert.equal(key(drawn(color(col.day, { at: new Date(2024, 2, 1) }))).at(-1), "2024-03-01");
+  refuses(() => drawn(color(col.v, { levels: 3, at: 10 })), /takes `levels` or `at`, not both/);
+  refuses(() => drawn(size(col.v, { levels: 3 })), /only `color` is drawn in classes/);
+  refuses(() => render_svg(plot(t, point, x(col.a, { levels: 3 }), y(col.a))), /no color to cut into classes/);
+  refuses(() => drawn(play(col.a, { at: 3 })), /no range along it to cut into classes/);
+  refuses(() => color(col.v, { levels: 2.5 }), /one positive whole number/);
+  refuses(() => color(col.v, { at: "ten" }), /one or more numbers/);
+});
+
 // A banded crater leaves its middle to the bands below: each level is one region
 // with its rings under even-odd, so a crater's middle is not painted as its highest
 // band. The same block runs in all four bindings.

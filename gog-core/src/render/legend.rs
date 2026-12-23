@@ -111,6 +111,10 @@ pub(crate) const LEGEND_ROW_H: f64 = 20.0;
 /// labels still print at row centers, so they stay on the strip's ends and
 /// middle whatever this value is.
 pub(crate) const LEGEND_RAMP_ROW_H: f64 = LEGEND_ROW_H * 2.5;
+/// One class's height in a strip drawn in steps, and so the distance between the two
+/// cut values printed at its ends: enough to see its color as a color and no more,
+/// since a strip of seven classes has seven of them where a ramp has two rows.
+pub(crate) const LEGEND_STEP_H: f64 = 24.0;
 pub(crate) const LEGEND_PLOT_GAP: f64 = 24.0;
 pub(crate) const LEGEND_PADDING: f64 = 10.0;
 pub(crate) const LEGEND_BOX_GAP: f64 = 12.0;
@@ -300,7 +304,10 @@ pub(crate) struct LegendBox {
     ///
     /// The `rows` are still built, and still carry the min/mid/max labels and
     /// the widths the box is sized from; only the swatch column is replaced.
-    pub(crate) gradient: Option<Vec<String>>,
+    ///
+    /// A ramp cut into classes (`color(v, levels = 5)`) is the same strip drawn in
+    /// steps, and its rows are the values at the steps' boundaries.
+    pub(crate) gradient: Option<Strip>,
     /// Whether some region the plot drew has no value to color it. A strip of colors
     /// then has one key more, under it or after it; among swatches it is one of the rows.
     pub(crate) no_data: bool,
@@ -315,6 +322,74 @@ pub(crate) struct LegendBox {
     /// it off (`color(country)`). A key carrying two channels names the first;
     /// `legend` set to false on either leaves the key out ([`keyed`]).
     pub(crate) key_of: Option<(Channel, String)>,
+}
+
+/// How the strip of a continuous color is drawn.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Strip {
+    /// A smooth ramp, by its stops from the low end up.
+    Ramp(Vec<String>),
+    /// One flat color for each class, from the low end up (ruled 2026-12-23). `n`
+    /// classes have `n + 1` boundaries, so the legend has `n + 1` rows, and a row
+    /// with no words is an end whose value nothing states.
+    /// Its colors from the smallest class up, and how solid they are drawn.
+    Steps(Vec<String>, f64),
+}
+
+impl Strip {
+    /// The height of one of the rows the strip spans.
+    fn row_h(&self) -> f64 {
+        match self {
+            Strip::Ramp(_) => LEGEND_RAMP_ROW_H,
+            Strip::Steps(..) => LEGEND_STEP_H,
+        }
+    }
+
+    /// Draw the strip in a rectangle, its low end at the bottom, or on the left when
+    /// it is laid across.
+    fn write(&self, svg: &mut String, (x, y, w, h): (f64, f64, f64, f64), across: bool) {
+        let fill = match self {
+            Strip::Ramp(stops) => {
+                let gid = ramp_id(stops);
+                let axis = if across { r#"x1="0" y1="0" x2="1" y2="0""# } else { r#"x1="0" y1="1" x2="0" y2="0""# };
+                writeln!(svg, r#"    <defs><linearGradient id="{gid}" {axis}>"#).unwrap();
+                let last = stops.len().saturating_sub(1).max(1) as f64;
+                for (i, c) in stops.iter().enumerate() {
+                    writeln!(svg, r#"      <stop offset="{o:.4}" stop-color="{c}"/>"#, o = i as f64 / last).unwrap();
+                }
+                writeln!(svg, r#"    </linearGradient></defs>"#).unwrap();
+                format!("url(#{gid})")
+            }
+            Strip::Steps(colors, opacity) => {
+                let n = colors.len().max(1) as f64;
+                let (sw, sh) = if across { (w / n, h) } else { (w, h / n) };
+                for (i, c) in colors.iter().enumerate() {
+                    let (sx, sy) = if across { (x + i as f64 * sw, y) } else { (x, y + h - (i + 1) as f64 * sh) };
+                    writeln!(svg,
+                        r#"    <rect x="{sx:.2}" y="{sy:.2}" width="{sw:.2}" height="{sh:.2}" fill="{c}" fill-opacity="{opacity:.3}"/>"#
+                    ).unwrap();
+                }
+                // A hairline of the card's white at each cut, so two neighbors close in
+                // color still read as two.
+                for i in 1..colors.len() {
+                    let (x1, y1, x2, y2) = match across {
+                        true => (x + i as f64 * sw, y, x + i as f64 * sw, y + h),
+                        false => (x, y + i as f64 * sh, x + w, y + i as f64 * sh),
+                    };
+                    writeln!(svg,
+                        r#"    <line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" stroke="white" stroke-width="1"/>"#
+                    ).unwrap();
+                }
+                writeln!(svg,
+                    r##"    <rect x="{x:.2}" y="{y:.2}" width="{w:.2}" height="{h:.2}" fill="none" stroke="#d2d2da" stroke-width="0.5"/>"##
+                ).unwrap();
+                return;
+            }
+        };
+        writeln!(svg,
+            r##"    <rect x="{x:.2}" y="{y:.2}" width="{w:.2}" height="{h:.2}" fill="{fill}" fill-opacity="0.9" stroke="#d2d2da" stroke-width="0.5" rx="2"/>"##
+        ).unwrap();
+    }
 }
 
 /// What a region with no value is called in the legend.
@@ -389,8 +464,7 @@ impl LegendBox {
         let rows_h: f64 = self.rows.iter().map(|r| match r.swatch {
             LegendSwatch::SizeCircle(_) | LegendSwatch::SizeOpacityCircle(..)
                 | LegendSwatch::SizeText(_) => r.swatch.row_h(),
-            _ if self.gradient.is_some() => LEGEND_RAMP_ROW_H,
-            _ => LEGEND_ROW_H,
+            _ => self.gradient.as_ref().map_or(LEGEND_ROW_H, Strip::row_h),
         }).sum();
         let rows_h = rows_h + if self.no_data { LEGEND_ROW_H } else { 0.0 };
         LEGEND_PADDING + self.head_h(font_md) + rows_h + LEGEND_PADDING
@@ -694,7 +768,7 @@ pub(crate) fn collect_legends(
             keyed_color.push(column.to_string());
             continue;
         }
-        let sc = drawn_scale(wholes.get(i), &Channel::Color, col, field, def);
+        let sc = drawn_scale(wholes.get(i), &Channel::Color, df, col, field, def);
         let ramp = &ramps[i];
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         // Largest at the top, so the strip runs the way the axis does.
@@ -711,6 +785,7 @@ pub(crate) fn collect_legends(
         // radius, where `y(depth, limits = …)` hollows out the middle.
         if layer.transforms.contains(&crate::ir::Transform::Partition)
             && field == crate::transform::NODE_DEPTH
+            && sc.classes().is_none()
         {
             let mut rings: Vec<f64> = col.iter().copied().filter(|v| v.is_finite()).collect();
             rings.sort_by(|a, b| a.total_cmp(b));
@@ -728,13 +803,37 @@ pub(crate) fn collect_legends(
             continue;
         }
         let format = key_format(spec, &Channel::Color, field);
-        let at = key_stops(&sc, col, [1.0, 0.5, 0.0]);
-        let one_value = at.len() == 1;
-        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
-        let rows = at.into_iter().map(|(v, f, past)| LegendRow {
-            label: format!("{past}{}", continuous_label(df, field, v, &format, largest)),
-            swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
-        }).collect();
+        let (rows, strip) = match sc.classes() {
+            // In classes: the strip in steps, with each cut's value where the color
+            // changes, largest at the top as in the smooth strip.
+            Some(classes) => {
+                let colors: Vec<String> = (0..classes.count())
+                    .map(|c| ramp_at(&stops, sc.turn(classes.place(c)))).collect();
+                let rows = class_labels(df, field, &sc, classes, &format).into_iter().rev()
+                    .map(|label| LegendRow { label, swatch: LegendSwatch::ColorRect(String::new()) })
+                    .collect();
+                (rows, Some(Strip::Steps(colors, step_opacity(layer))))
+            }
+            None => {
+                let at = key_stops(&sc, col, [1.0, 0.5, 0.0]);
+                let one_value = at.len() == 1;
+                let largest = largest_of(at.iter().map(|&(v, _, _)| v));
+                let rows = at.into_iter().map(|(v, f, past)| LegendRow {
+                    label: format!("{past}{}", continuous_label(df, field, v, &format, largest)),
+                    swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
+                }).collect();
+                // The strip runs from the smallest value at the bottom to the largest
+                // at the top, as its labels do; on a reversed scale its colors run
+                // the other way, so it is read upside down.
+                // One value has one color, so no strip runs beside it.
+                let strip = (!one_value).then(|| {
+                    let mut strip = crate::render::palette::strip_stops(&stops);
+                    if sc.turn(0.0) > 0.5 { strip.reverse() }
+                    Strip::Ramp(strip)
+                });
+                (rows, strip)
+            }
+        };
         // A mark that measures by color carries its share here, where a bar carries
         // it on its axis (F2): `zone * sum * proportion + color(n)` is read as
         // shares, and the key said N over them.
@@ -749,17 +848,7 @@ pub(crate) fn collect_legends(
             title,
             heading: None, key_of: None,
             rows,
-            // The strip runs from the smallest value at the bottom to the largest
-            // at the top, as its labels do; on a reversed scale its colors run
-            // the other way, so it is read upside down.
-            // One value has one color, so no strip runs beside it.
-            gradient: if one_value {
-                None
-            } else {
-                let mut strip = crate::render::palette::strip_stops(&stops);
-                if sc.turn(0.0) > 0.5 { strip.reverse() }
-                Some(strip)
-            },
+            gradient: strip,
             no_data,
             opacity: None,
         });
@@ -882,7 +971,7 @@ pub(crate) fn collect_legends(
             continue;
         }
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Size, &def.field) else { continue };
-        let sc = drawn_scale(wholes.get(i), &Channel::Size, col, &def.field, Some(def));
+        let sc = drawn_scale(wholes.get(i), &Channel::Size, df, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(ctx, &Channel::Size, &def.field);
@@ -913,7 +1002,7 @@ pub(crate) fn collect_legends(
         }
         keyed_opacity.push(def.field.clone());
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Opacity, &def.field) else { continue };
-        let sc = drawn_scale(wholes.get(i), &Channel::Opacity, col, &def.field, Some(def));
+        let sc = drawn_scale(wholes.get(i), &Channel::Opacity, df, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(ctx, &Channel::Opacity, &def.field);
         let at = key_stops(&sc, col, [0.0, 0.5, 1.0]);
@@ -1046,12 +1135,65 @@ fn key_stops(sc: &ChannelScale, col: &[f64], fracs: [f64; 3]) -> Vec<(f64, f64, 
 }
 
 fn drawn_scale(
-    whole: Option<&Whole<'_>>, channel: &Channel, col: &[f64], field: &str, def: Option<&ChannelDef>,
+    whole: Option<&Whole<'_>>, channel: &Channel, df: &DataFrame, col: &[f64], field: &str,
+    def: Option<&ChannelDef>,
 ) -> ChannelScale {
     match whole {
         Some(w) if w.has_numbers(field) => w.scale(channel, field, def),
-        _ => ChannelScale::of(col, def),
+        _ => crate::render::classes::scale(col, def, df.time_unit(field)),
     }
+}
+
+/// The value at each boundary of a scale in classes, from the low end up, as the
+/// legend prints it: nothing at an end no one stated, and `≤` or `≥` before an end
+/// that a value passed (`outside = "end"`), as in a smooth key.
+///
+/// **A cut is printed as the number it is.** A key abbreviates its values to a few
+/// digits, which is right for the ends of a ramp and wrong here: 17250 printed as
+/// 17.2K would name a cut 50 below the one the colors change at. So when any of them
+/// would lose a digit, all of them are written out in full. A format the author
+/// states is theirs, and is used as stated.
+fn class_labels(
+    df: &DataFrame, field: &str, sc: &ChannelScale, classes: &crate::scale::Classes, format: &NumberFormat,
+) -> Vec<String> {
+    let bounds = classes.bounds();
+    let largest = largest_of(bounds.iter().flatten().copied());
+    let abridged = df.time_unit(field).is_none() && !format.is_stated()
+        && bounds.iter().flatten().any(|&v| !prints_whole(&fmt_value(v, largest), v));
+    let [low, high] = sc.passed();
+    let last = bounds.len() - 1;
+    bounds.iter().enumerate().map(|(i, bound)| {
+        let Some(v) = *bound else { return String::new() };
+        let past = if low && i == 0 { "≤ " } else if high && i == last { "≥ " } else { "" };
+        let value = match abridged {
+            true => crate::render::number::fmt_label_num(v),
+            false => continuous_label(df, field, v, format, largest),
+        };
+        format!("{past}{value}")
+    }).collect()
+}
+
+/// Whether a key's text for a number, as [`fmt_value`] writes it, still says exactly
+/// that number.
+fn prints_whole(text: &str, v: f64) -> bool {
+    let (digits, times) = match text.char_indices().last() {
+        Some((at, 'K')) => (&text[..at], 1e3),
+        Some((at, 'M')) => (&text[..at], 1e6),
+        Some((at, 'B')) => (&text[..at], 1e9),
+        Some((at, 'T')) => (&text[..at], 1e12),
+        _ => (text, 1.0),
+    };
+    digits.parse::<f64>().is_ok_and(|d| (d * times - v).abs() <= 1e-9 * v.abs())
+}
+
+/// How solid a legend's step is: as solid as the marks it decodes. A reader finds a
+/// class by matching its color exactly, and a map's regions and a heatmap's cells are
+/// drawn solid, so a step at a swatch's own opacity is paler than the cells it names.
+fn step_opacity(layer: &Layer) -> f64 {
+    layer.style.opacity.unwrap_or(match layer.mark {
+        Mark::Point | Mark::Bar | Mark::Box | Mark::Area | Mark::Ribbon | Mark::Edge => OPACITY_DEFAULT,
+        _ => 1.0,
+    })
 }
 
 /// A filled swatch's opacity as written: the decoded layer's set opacity, or the
@@ -1264,7 +1406,7 @@ pub(crate) fn write_legends(
             let head = lb.head_h(font_md);
             let overhead = LEGEND_PADDING + head + LEGEND_PADDING;
             let natural_rows = (lb.height(font_md) - overhead).max(1.0);
-            let ramp_row_h = LEGEND_RAMP_ROW_H * squeeze;
+            let strip_row_h = lb.gradient.as_ref().map_or(0.0, Strip::row_h) * squeeze;
             let box_h = overhead + natural_rows * squeeze;
 
             // Box background + border
@@ -1303,28 +1445,16 @@ pub(crate) fn write_legends(
             // label rows, so the reader sees the scale itself rather than three
             // points on it. The labels below still print at their row centers,
             // which lines them up with the strip's ends and middle.
-            if let Some(stops) = &lb.gradient {
+            if let Some(strip) = &lb.gradient {
                 // Span center-of-first-row to center-of-last-row, so the strip's
                 // ends line up with the labels that name them: the top of the
                 // strip *is* the maximum, not half a row above it.
                 let n = lb.rows.len().max(2) as f64;
-                let strip_y = row_y + ramp_row_h / 2.0;
-                let strip_h = ramp_row_h * (n - 1.0);
+                let strip_y = row_y + strip_row_h / 2.0;
+                let strip_h = strip_row_h * (n - 1.0);
                 let strip_w = LEGEND_SWATCH_W;
                 let strip_x = swatch_cx - strip_w / 2.0;
-                let gid = ramp_id(stops);
-                writeln!(svg, r#"    <defs><linearGradient id="{gid}" x1="0" y1="1" x2="0" y2="0">"#).unwrap();
-                let last = stops.len().saturating_sub(1).max(1) as f64;
-                for (i, c) in stops.iter().enumerate() {
-                    writeln!(svg,
-                        r#"      <stop offset="{o:.4}" stop-color="{c}"/>"#,
-                        o = i as f64 / last
-                    ).unwrap();
-                }
-                writeln!(svg, r#"    </linearGradient></defs>"#).unwrap();
-                writeln!(svg,
-                    r##"    <rect x="{strip_x:.2}" y="{strip_y:.2}" width="{strip_w:.2}" height="{strip_h:.2}" fill="url(#{gid})" fill-opacity="0.9" stroke="#d2d2da" stroke-width="0.5" rx="2"/>"##
-                ).unwrap();
+                strip.write(svg, (strip_x, strip_y, strip_w, strip_h), false);
             }
 
             // Dedups any repeated (texture, color) tile across this box's swatches.
@@ -1332,10 +1462,12 @@ pub(crate) fn write_legends(
             for row in &lb.rows {
                 // The strip already drew the swatch column for this box.
                 if lb.gradient.is_some() {
-                    let text_y = row_y + ramp_row_h / 2.0 + estimate_cap_height(font_sm) / 2.0;
-                    writeln!(svg, r#"    <text x="{text_x:.2}" y="{text_y:.2}">{label}</text>"#,
-                        label = esc(&row.label)).unwrap();
-                    row_y += ramp_row_h;
+                    let text_y = row_y + strip_row_h / 2.0 + estimate_cap_height(font_sm) / 2.0;
+                    if !row.label.is_empty() {
+                        writeln!(svg, r#"    <text x="{text_x:.2}" y="{text_y:.2}">{label}</text>"#,
+                            label = esc(&row.label)).unwrap();
+                    }
+                    row_y += strip_row_h;
                     continue;
                 }
                 let row_h = row.swatch.row_h();
@@ -1533,7 +1665,7 @@ impl LegendBox {
     pub(crate) fn across(&self, fonts: (f64, f64), room: f64) -> Across {
         let (font_sm, font_md) = fonts;
         let head = self.head_across(font_md);
-        if self.gradient.is_some() {
+        if let Some(strip) = &self.gradient {
             // Read left to right, smallest first: the rows run from the top of an
             // upright strip, which is its largest value, down.
             let widths: Vec<f64> = self.rows.iter().rev()
@@ -1542,7 +1674,7 @@ impl LegendBox {
             let widest = widths.iter().copied().fold(0.0_f64, f64::max);
             // As long as an upright strip, and long enough that no two of the
             // labels centered along it meet.
-            let len = (LEGEND_RAMP_ROW_H * (n - 1.0)).max((n - 1.0) * (widest + LEGEND_KEY_GAP));
+            let len = (strip.row_h() * (n - 1.0)).max((n - 1.0) * (widest + LEGEND_KEY_GAP));
             let over_l = widths.first().copied().unwrap_or(0.0) / 2.0;
             let over_r = widths.last().copied().unwrap_or(0.0) / 2.0;
             let line = LEGEND_RAMP_ACROSS_H + 4.0 + estimate_cap_height(font_sm) + 4.0;
@@ -1694,27 +1826,14 @@ fn write_card_across(
         r##"  <g font-family="system-ui,sans-serif" font-size="{}" fill="#3c3c46">"##,
         font_sm
     ).unwrap();
-    if let (Some(stops), Some((len, over_l))) = (&lb.gradient, card.ramp) {
-        let gid = ramp_id(stops);
-        writeln!(svg, r#"    <defs><linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="0">"#).unwrap();
-        let last = stops.len().saturating_sub(1).max(1) as f64;
-        for (i, c) in stops.iter().enumerate() {
-            writeln!(svg,
-                r#"      <stop offset="{o:.4}" stop-color="{c}"/>"#,
-                o = i as f64 / last
-            ).unwrap();
-        }
-        writeln!(svg, r#"    </linearGradient></defs>"#).unwrap();
+    if let (Some(strip), Some((len, over_l))) = (&lb.gradient, card.ramp) {
         let strip_x = keys_x + over_l;
         let strip_y = y + LEGEND_PADDING;
-        writeln!(svg,
-            r##"    <rect x="{strip_x:.2}" y="{strip_y:.2}" width="{len:.2}" height="{h:.2}" fill="url(#{gid})" fill-opacity="0.9" stroke="#d2d2da" stroke-width="0.5" rx="2"/>"##,
-            h = LEGEND_RAMP_ACROSS_H,
-        ).unwrap();
+        strip.write(svg, (strip_x, strip_y, len, LEGEND_RAMP_ACROSS_H), true);
         // Each number centered under the value it names, smallest on the left.
         let n = lb.rows.len().max(2) as f64;
         let text_y = strip_y + LEGEND_RAMP_ACROSS_H + 4.0 + estimate_cap_height(font_sm);
-        for (i, row) in lb.rows.iter().rev().enumerate() {
+        for (i, row) in lb.rows.iter().rev().enumerate().filter(|(_, r)| !r.label.is_empty()) {
             writeln!(svg,
                 r#"    <text x="{tx:.2}" y="{text_y:.2}" text-anchor="middle">{label}</text>"#,
                 tx = strip_x + len * i as f64 / (n - 1.0), label = esc(&row.label)

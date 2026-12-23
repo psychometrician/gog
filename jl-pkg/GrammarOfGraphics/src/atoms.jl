@@ -2568,6 +2568,31 @@ function check_outside(word)
     String(word)
 end
 
+# `levels` and `at`, a color scale in classes (ruled 2026-12-23): about how many
+# classes, or the values the colors are cut at. `contour` takes the same two words.
+# Every channel takes them and forwards them, as `reverse`, and the engine refuses
+# them where there is no color to cut. Only the shape is checked here.
+function check_class_levels(levels)
+    levels === nothing && return nothing
+    (levels isa Real && !(levels isa Bool) && isfinite(levels) && isinteger(levels) && levels >= 1) ||
+        throw(GogError("gog: `levels = ` needs one positive whole number, about how many " *
+                       "classes to cut the colors into, e.g. `color(:poverty, levels = 5)`."))
+    as_count(levels)
+end
+function check_class_cuts(at)
+    at === nothing && return nothing
+    values = at isa Union{Real,Dates.TimeType} ? [at] :
+        (at isa Union{AbstractVector,Tuple} ? collect(at) : Any[])
+    seconds(v) = v isa Dates.DateTime ? Dates.datetime2unix(v) :
+        v isa Dates.Date ? Dates.datetime2unix(Dates.DateTime(v)) : v
+    cuts = Any[seconds(v) for v in values]
+    (!isempty(cuts) && all(v -> v isa Real && !(v isa Bool) && isfinite(v), cuts)) ||
+        throw(GogError("gog: `at = ` needs one or more numbers, the values to cut the colors " *
+                       "at, e.g. `color(:poverty, at = [10, 15, 20, 30])`. On a column of dates " *
+                       "use dates: `color(:day, at = Date(2024, 3, 15))`."))
+    Float64[Float64(v) for v in cuts]
+end
+
 # Which glyph or pattern each category takes (spec §10), on `shape` and `pattern`:
 # pairs from each category to its value, or a vector handed out in the column's
 # order (ruled 2026-12-04). Which names are categories, and which values fit the
@@ -2602,9 +2627,11 @@ end
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
               decimals = nothing, short = nothing, percent = nothing, reverse = nothing,
-              exponent = nothing, ticks = nothing, values = nothing, outside = nothing) =
+              exponent = nothing, ticks = nothing, values = nothing, outside = nothing,
+              levels = nothing, at = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent, reverse, exponent, ticks, values, outside)
+                 decimals, short, percent, reverse, exponent, ticks, values, outside,
+                 levels, at)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2613,7 +2640,7 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
              percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-             values = nothing, outside = nothing) =
+             values = nothing, outside = nothing, levels = nothing, at = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
@@ -2630,7 +2657,9 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :exponent => check_exponent(exponent),
                                 :ticks => check_ticks(ticks),
                                 :values => check_values(values),
-                                :outside => check_outside(outside)))
+                                :outside => check_outside(outside),
+                                :levels => check_class_levels(levels),
+                                :at => check_class_cuts(at)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
@@ -2727,6 +2756,22 @@ const HELP_OUTSIDE_MEASURE = """
   leaves it out. `"end"` keeps it, drawn at the color, the size or the opacity of
   the end it passed, and the legend marks that end with ≤ or ≥. Only with
   `limits`."""
+const HELP_NO_CLASSES = """
+- `levels`, `at`: not taken. Only `color` is drawn in classes. gog refuses each of
+  them when the plot is drawn."""
+const HELP_CLASSES_AXIS = """
+- `levels`, `at`: not taken. Only `color` is drawn in classes. gog refuses each of
+  them when the plot is drawn. To group the values along an axis, use
+  [`bin`](@ref)."""
+const HELP_CLASSES = """
+- `levels`: about how many classes to cut the color scale into, a whole number
+  from 2 to 26: `levels = 5`. The cuts fall on round numbers, so there can be a
+  few classes more or fewer. Every value in a class takes one color, and the
+  legend is drawn in steps, with each value where the color changes. Only on a
+  column of numbers or dates, and not together with `at`.
+- `at`: the values to cut the color scale at: `at = [10, 15, 20, 30]` makes five
+  classes. A value on a cut belongs to the class above it. On a column of dates,
+  give dates. Not together with `levels`."""
 const HELP_LEGEND_NUMBERS = """
 - `decimals`: how many decimal places each number in the legend is printed
   with, a whole number from 0 to 10.
@@ -2796,12 +2841,13 @@ $HELP_BASE
 $HELP_NO_SPEED
 $HELP_NO_VALUES
 $HELP_OUTSIDE_AXIS
+$HELP_CLASSES_AXIS
 
 $HELP_POSITION_RETURNS"""
 
 """
     x(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values, outside)
+      decimals, short, percent, reverse, speed, values, outside, levels, at)
 
 Bind the x axis to a column.
 
@@ -2829,14 +2875,15 @@ w = data(cars) + point + x(:hp, scale = "power", exponent = 0.5) + y(:mpg)
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing, outside = nothing) =
+  values = nothing, outside = nothing, levels = nothing, at = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside,
+                 levels, at)
 x(field, args...; kwargs...) = check_second_column("x", field, args)
 
 """
     y(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values, outside)
+      decimals, short, percent, reverse, speed, values, outside, levels, at)
 
 Bind the y axis to a column.
 
@@ -2860,14 +2907,15 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing, outside = nothing) =
+  values = nothing, outside = nothing, levels = nothing, at = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside,
+                 levels, at)
 y(field, args...; kwargs...) = check_second_column("y", field, args)
 
 """
     z(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed, values, outside)
+      decimals, short, percent, reverse, speed, values, outside, levels, at)
 
 Bind the z axis to a column.
 
@@ -2894,9 +2942,10 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
   short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
-  values = nothing, outside = nothing) =
+  values = nothing, outside = nothing, levels = nothing, at = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values, outside,
+                 levels, at)
 z(field, args...; kwargs...) = check_second_column("z", field, args)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
@@ -3357,7 +3406,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
 
 """
     color(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values, outside)
+          decimals, short, percent, reverse, values, outside, levels, at)
 
 Map the fill and stroke color to a column.
 
@@ -3382,7 +3431,8 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale`, `reverse`, `levels`
+  and `at`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3394,6 +3444,7 @@ $HELP_LEGEND_NUMBERS
   each category's color, as `palette("Asia" => "tomato", "Europe" => "steelblue")`.
   gog refuses it when the plot is drawn and points there.
 $HELP_OUTSIDE_MEASURE
+$HELP_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3413,6 +3464,10 @@ p = data(flowers) + point + x(:sepal_length) + y(:petal_length) + color(:species
 
 # A number: colors that run from low to high.
 q = data(cars) + point + x(:wt) + y(:mpg) + color(:hp)
+
+# The same numbers in classes, cut at round numbers or where you say.
+r = data(cars) + point + x(:wt) + y(:mpg) + color(:hp, levels = 4)
+s = data(cars) + point + x(:wt) + y(:mpg) + color(:hp, at = [100, 200])
 ```
 """
 const color = scaled_channel(:color, "color")
@@ -3468,7 +3523,7 @@ colour(args...; kwargs...) = throw(GogError(
 
 """
     size(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-         decimals, short, percent, reverse, values, outside)
+         decimals, short, percent, reverse, values, outside, levels, at)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
 
@@ -3504,6 +3559,7 @@ $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
 $HELP_OUTSIDE_MEASURE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3523,7 +3579,7 @@ const size = scaled_channel(:size, "size")
 
 """
     opacity(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse, values, outside)
+            decimals, short, percent, reverse, values, outside, levels, at)
 
 Map the opacity of each mark to a column of numbers.
 
@@ -3552,6 +3608,7 @@ $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
 $HELP_OUTSIDE_MEASURE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3569,7 +3626,7 @@ const opacity = scaled_channel(:opacity, "opacity")
 
 """
     group(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values, outside)
+          decimals, short, percent, reverse, values, outside, levels, at)
 
 Split a layer into groups without coloring them.
 
@@ -3598,6 +3655,7 @@ $HELP_NO_REVERSE
 $HELP_NO_NUMBERS
 $HELP_NO_VALUES
 $HELP_NO_OUTSIDE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3615,7 +3673,7 @@ const group = plain_channel(:group, "group")
 
 """
     shape(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values, outside)
+          decimals, short, percent, reverse, values, outside, levels, at)
 
 Map a categorical column to the shape of each point.
 
@@ -3641,6 +3699,7 @@ $HELP_NO_NUMBERS
   `"diamond"`, `"cross"`, `"star"` and `"wye"`. Once names are given, every
   category drawn needs one, and two categories may share a glyph.
 $HELP_NO_OUTSIDE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3665,7 +3724,7 @@ const shape = plain_channel(:shape, "shape")
 
 """
     pattern(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse, values, outside)
+            decimals, short, percent, reverse, values, outside, levels, at)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
 maps the shape of each point.
@@ -3700,6 +3759,7 @@ $HELP_NO_NUMBERS
   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category drawn
   needs one, and two categories may share a pattern.
 $HELP_NO_OUTSIDE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3723,7 +3783,7 @@ const pattern = plain_channel(:pattern, "pattern")
 
 """
     label(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse, values, outside)
+          decimals, short, percent, reverse, values, outside, levels, at)
 
 Draw a column's values as text: the content of the `text` mark.
 
@@ -3761,6 +3821,7 @@ $HELP_NO_REVERSE
   gives the places after the point. Not together with `short`.
 $HELP_NO_VALUES
 $HELP_NO_OUTSIDE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3798,7 +3859,7 @@ end
 
 """
     play(field; speed, scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-         decimals, short, percent, values, outside)
+         decimals, short, percent, values, outside, levels, at)
 
 Cut the plot into frames and play them, one after another: the time dimension.
 
@@ -3843,6 +3904,7 @@ $HELP_NO_REVERSE
   plot is drawn.
 $HELP_NO_VALUES
 $HELP_NO_OUTSIDE
+$HELP_NO_CLASSES
 
 $HELP_CHANNEL_RETURNS
 

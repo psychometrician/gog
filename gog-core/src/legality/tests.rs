@@ -17957,3 +17957,64 @@ fn equal_units_are_refused_where_the_axes_share_no_unit() {
     (both.theme.panel_width, both.theme.panel_height) = (Some(300.0), Some(200.0));
     refused(&both, "Keep two of the three");
 }
+
+/// `levels` and `at` cut a color scale into classes, so they belong on a `color` that
+/// measures (ruled 2026-12-23). On `size` and `opacity` classes are lawful and not
+/// drawn; everywhere else there is no color or no range to cut.
+#[test]
+fn classes_belong_on_a_color_that_measures() {
+    let found = |spec: &PlotSpec| -> Vec<Diagnostic> { check(spec, &data()).into_iter().filter(|d| d.is_fatal()).collect() };
+    let point = |channel: Channel, def: ChannelDef| PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Point).encode_def(channel, def));
+    let gdp = || ChannelDef::field("gdp");
+    for (word, def) in [("levels", gdp().with_levels(3)), ("at", gdp().with_cuts(&[2.0]))] {
+        assert!(found(&point(Channel::Color, def.clone())).is_empty(), "{word}: {:?}", found(&point(Channel::Color, def.clone())));
+        for channel in [Channel::Size, Channel::Opacity] {
+            let d = found(&point(channel.clone(), def.clone()));
+            assert!(d.len() == 1 && d[0].kind == DiagnosticKind::Unsupported
+                && d[0].message.contains(&format!("`{word}` on `{}(gdp)` is valid grammar, but only `color` is drawn in classes", channel_name(&channel))),
+                "{word}: {d:?}");
+        }
+        for on_y in [false, true] {
+            let mut s = PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Point));
+            if on_y { s.y = Some(def.clone()) } else { s.x = Some(def.clone()) }
+            assert!(found(&s).iter().any(|d| d.kind == DiagnosticKind::Illegal
+                && d.message.contains("there is no color to cut into classes") && d.message.contains("`bar * bin`")), "{:?}", found(&s));
+        }
+        for channel in [Channel::Shape, Channel::Group, Channel::Label] {
+            let mut def = def.clone();
+            def.field = "region".into();
+            assert!(found(&point(channel.clone(), def)).iter()
+                .any(|d| d.message.contains("no range along it to cut into classes")), "{word} {channel:?}");
+        }
+        let mut text = def.clone();
+        text.field = "region".into();
+        let d = found(&point(Channel::Color, text));
+        assert!(d.len() == 1 && d[0].message.contains("each category already has a color"), "{d:?}");
+    }
+
+    let said = |def: ChannelDef, words: &str| {
+        let d = found(&point(Channel::Color, def));
+        assert!(d.len() == 1 && d[0].message.contains(words), "{words}: {d:?}");
+    };
+    said(gdp().with_levels(3).with_cuts(&[2.0]), "takes `levels` or `at`, not both");
+    said(gdp().with_levels(0), "asks for no class");
+    said(gdp().with_levels(1), "asks for one class");
+    said(gdp().with_levels(27), "a legend shows at most 26");
+    said(gdp().with_cuts(&[]), "names no value");
+    said(gdp().with_cuts(&[2.0, 1.5, 2.0]), "names 2 twice");
+    said(gdp().with_cuts(&(0..26).map(f64::from).collect::<Vec<_>>()), "into 27 classes");
+    said(gdp().with_cuts(&[0.0, 2.0]).with_scale(ScaleType::Log), "a logarithm is undefined at zero");
+    said(gdp().with_cuts(&[0.5, 2.0]).with_limits(Some(0.5), Some(9.0)), "the class below that cut can hold no value");
+    said(gdp().with_cuts(&[2.0, 9.0]).with_limits(Some(0.5), Some(9.0)), "the class above that cut can hold no value");
+    // A cut past the data is allowed: the same classes can then be used on two plots.
+    assert!(found(&point(Channel::Color, gdp().with_cuts(&[2.0, 900.0]))).is_empty());
+
+    // One legend, one set of classes, in whatever order the cuts are written.
+    let two = |a: ChannelDef, b: ChannelDef| found(&PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Color, a))
+        .layer(Layer::new(Mark::Line).encode_def(Channel::Color, b)));
+    assert!(two(gdp().with_levels(3), gdp()).iter().any(|d| d.message.contains("the same `levels`")));
+    assert!(two(gdp().with_cuts(&[1.5, 2.0]), gdp().with_cuts(&[2.0])).iter().any(|d| d.message.contains("the same `at`")));
+    assert!(two(gdp().with_cuts(&[1.5, 2.0]), gdp().with_cuts(&[2.0, 1.5])).is_empty());
+}

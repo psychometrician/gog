@@ -2246,6 +2246,29 @@ check_outside <- function(outside) {
   outside
 }
 
+# `levels` and `at`, a color scale in classes (ruled 2026-12-23): about how many
+# classes, or the values the colors are cut at. `contour()` takes the same two
+# words. Every binding takes them and forwards them, as `reverse`, and the engine
+# refuses them where there is no color to cut. Only the shape is checked here.
+check_class_levels <- function(levels) {
+  if (is.null(levels)) return(NULL)
+  if (!is_whole(levels) || levels < 1) {
+    stop("gog: `levels = ` needs one positive whole number, about how many classes to cut ",
+         "the colors into, e.g. `color(poverty, levels = 5)`.", call. = FALSE)
+  }
+  as_count(levels)
+}
+check_class_cuts <- function(at) {
+  if (is.null(at)) return(NULL)
+  at <- epoch_seconds(at)
+  if (!is.numeric(at) || !length(at) || any(!is.finite(at))) {
+    stop("gog: `at = ` needs one or more numbers, the values to cut the colors at, e.g. ",
+         "`color(poverty, at = c(10, 15, 20, 30))`. On a column of dates use dates: ",
+         "`color(day, at = as.Date(\"2024-03-15\"))`.", call. = FALSE)
+  }
+  as.numeric(at)
+}
+
 # A date or a moment as the engine's one temporal unit, seconds since 1970, read on
 # the value's own clock; anything else unchanged. Shared by `limits` and `ticks`,
 # which are written in dates on a date axis, by the rule `df_to_wire` converts the
@@ -2485,6 +2508,8 @@ check_values <- function(values) {
 #' @param outside  Not taken: a mark drawn at the end of an axis would show a
 #'   value it does not have. gog refuses it here; it belongs on a `color`,
 #'   `size` or `opacity` that measures a number.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here. To group the values along an axis, use [bin()].
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
@@ -2502,7 +2527,8 @@ check_values <- function(values) {
 x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "coord_x", field = column_name(substitute(field), "x"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2512,7 +2538,8 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -2560,6 +2587,8 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @param outside  Not taken: a mark drawn at the end of an axis would show a
 #'   value it does not have. gog refuses it here; it belongs on a `color`,
 #'   `size` or `opacity` that measures a number.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here. To group the values along an axis, use [bin()].
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
@@ -2573,7 +2602,8 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "coord_y", field = column_name(substitute(field), "y"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2583,7 +2613,8 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -2630,6 +2661,8 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @param outside  Not taken: a mark drawn at the end of an axis would show a
 #'   value it does not have. gog refuses it here; it belongs on a `color`,
 #'   `size` or `opacity` that measures a number.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here. To group the values along an axis, use [bin()].
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # A third position puts the plot in a cube, which can be turned on a web page.
@@ -2639,7 +2672,8 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "coord_z", field = column_name(substitute(field), "z"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2649,7 +2683,8 @@ z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -2962,7 +2997,8 @@ map <- function(preserve = "area") {
 #'   transform computes, such as a mean or a count, is compared with the limits
 #'   after it is computed. Either way a message says how many are left out.
 #'   Layers that map the same column share one scale, fitted over all of them,
-#'   so their bindings give the same `limits`, `outside`, `scale` and `reverse`.
+#'   so their bindings give the same `limits`, `outside`, `scale`, `reverse`,
+#'   `levels` and `at`.
 #' @param field  Column to bind (bare name).  Text picks colors from the
 #'   palette; a number runs along a sequential ramp.
 #' @inheritParams x
@@ -3012,6 +3048,14 @@ map <- function(preserve = "area") {
 #'   default, leaves it out. `"end"` keeps it, painted in the color of the end it
 #'   passed, and the legend writes "less than or equal to" or "greater than or
 #'   equal to", as a sign, before that end's value. Only with `limits`.
+#' @param levels  About how many classes to cut the color scale into, a whole
+#'   number from 2 to 26: `levels = 5`. The cuts fall on round numbers, so there can
+#'   be a few classes more or fewer. Every value in a class takes one color, and the
+#'   legend is drawn in steps, with each value where the color changes. Only on a
+#'   column of numbers or dates, and not together with `at`.
+#' @param at  The values to cut the color scale at: `at = c(10, 15, 20, 30)` makes
+#'   five classes. A value on a cut belongs to the class above it. On a column of
+#'   dates, give dates. Not together with `levels`.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # A category: one color for each species, and a legend.
@@ -3019,11 +3063,16 @@ map <- function(preserve = "area") {
 #'
 #' # A number: colors that run from low to high.
 #' q <- data(mtcars) + point + x(wt) + y(mpg) + color(hp)
+#'
+#' # The same numbers in classes, cut at round numbers or where you say.
+#' r <- data(mtcars) + point + x(wt) + y(mpg) + color(hp, levels = 4)
+#' s <- data(mtcars) + point + x(wt) + y(mpg) + color(hp, at = c(100, 200))
 #' @export
 color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "color", field = column_name(substitute(field), "color", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3033,7 +3082,8 @@ color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3090,6 +3140,8 @@ colour <- function(...) {
 #'   pattern for each category. gog refuses it here.
 #' @param outside  Not taken: only a `color`, `size` or `opacity` that measures a
 #'   number has a range for a value to be outside of. gog refuses it here.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -3106,7 +3158,8 @@ colour <- function(...) {
 group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "group", field = column_name(substitute(field), "group"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3116,7 +3169,8 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3180,6 +3234,8 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   default, leaves it out. `"end"` keeps it, drawn at the size of the end it
 #'   passed, and the legend writes "less than or equal to" or "greater than or
 #'   equal to", as a sign, before that end's value. Only with `limits`.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # Cars with more horsepower are drawn larger.
@@ -3188,7 +3244,8 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                  speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "size", field = column_name(substitute(field), "size", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3198,7 +3255,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3227,6 +3285,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #'   write it on a position.
 #' @param outside  Not taken: only a `color`, `size` or `opacity` that measures a
 #'   number has a range for a value to be outside of. gog refuses it here.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -3254,7 +3314,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "shape", field = column_name(substitute(field), "shape", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3264,7 +3325,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3302,6 +3364,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   write it on a position.
 #' @param outside  Not taken: only a `color`, `size` or `opacity` that measures a
 #'   number has a range for a value to be outside of. gog refuses it here.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -3331,7 +3395,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "pattern", field = column_name(substitute(field), "pattern", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3341,7 +3406,8 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3400,6 +3466,8 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   default, leaves it out. `"end"` keeps it, drawn at the opacity of the end it
 #'   passed, and the legend writes "less than or equal to" or "greater than or
 #'   equal to", as a sign, before that end's value. Only with `limits`.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # Cars with more horsepower are drawn more opaque.
@@ -3408,7 +3476,8 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "opacity", field = column_name(substitute(field), "opacity", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3418,7 +3487,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3449,6 +3519,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   pattern for each category. gog refuses it here.
 #' @param outside  Not taken: only a `color`, `size` or `opacity` that measures a
 #'   number has a range for a value to be outside of. gog refuses it here.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -3474,7 +3546,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "label", field = column_name(substitute(field), "label"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -3484,7 +3557,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 
@@ -3527,6 +3601,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   pattern for each category. gog refuses it here.
 #' @param outside  Not taken: only a `color`, `size` or `opacity` that measures a
 #'   number has a range for a value to be outside of. gog refuses it here.
+#' @param levels,at  Not taken: only `color` is drawn in classes. gog refuses each
+#'   of them here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -3543,7 +3619,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  tick_count = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL, outside = NULL,
+                  levels = NULL, at = NULL) {
   structure(list(type = "play", field = column_name(substitute(field), "play"),
                  speed = check_speed(speed), scale = check_scale(scale),
                  base = check_base(base), limits = check_limits(limits),
@@ -3553,7 +3630,8 @@ play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
                  ticks = check_ticks(ticks), values = check_values(values),
-                 outside = check_outside(outside)),
+                 outside = check_outside(outside),
+                 levels = check_class_levels(levels), at = check_class_cuts(at)),
             class = "gog_atom")
 }
 

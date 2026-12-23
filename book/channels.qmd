@@ -1200,6 +1200,12 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 The message says to drop it.
 
+You can also cut the scale into **classes**, ranges of values that each have one color.
+`color(population, at = c(1e7, 1e8))` makes three: below 10 million, from 10 to 100
+million, and 100 million or more. Their colors are clearly different even on a skewed
+column ([`levels` and `at`: colors in
+classes](scales.qmd#levels-and-at-colors-in-classes)).
+
 ### Custom colors {#custom-colors}
 
 Often the colors are decided before you begin: a journal asks for them, or an

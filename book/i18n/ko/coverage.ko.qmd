@@ -123,6 +123,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 등고선 | geom 네 개. 잰 값에는 `geom_contour()`와 `geom_contour_filled()`, 밀도에는 `geom_density_2d()`와 `geom_density_2d_filled()` | 변환 두 개. 잰 값에는 `contour`, 밀도에는 `density`를 쓰고, 둘 다 마크 세 개와 함께 씁니다. `path`는 선을 긋고, `zone`은 선과 선 사이를 칠하며, `surface`는 그 부분을 평평한 윗면으로 올립니다([`contour`: 측정값의 등고선](counting.qmd#contour-lines-of-a-measured-value)) |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
 | 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
+| 단계로 나눈 색 척도 | `scale_color_steps(breaks = c(…))`, ColorBrewer 팔레트에는 `scale_color_fermenter()` | 채널의 괄호 안에 적는 `color(poverty, levels = 5)`나 `at = c(10, 20)`. 앞의 것은 딱 맞아떨어지는 수에서, 뒤의 것은 적은 값에서 나눕니다([척도](scales.qmd#levels-and-at-colors-in-classes)) |
 | 눈금을 놓을 자리 정하기 | 척도 함수인 `scale_x_continuous(breaks = c(…))` | 채널의 괄호 안에 적는 `x(year, ticks = c(1952, 1972, 1992, 2007))`. 자리만 정하고, 눈금 글씨는 축이 적습니다. 축 밖의 눈금은 경고 없이 빼지 않고 거부합니다([척도](scales.qmd#ticks-ticks-where-you-choose)) |
 | 로그 축에 놓인 0 이하인 값 | 경고를 내고 뺍니다 | 문장을 거부하고, 어떻게 고치면 되는지가 메시지에 나옵니다 |
 | 로그 축에 그리는 평균 | 기하평균(geometric mean) | 데이터의 단위 그대로 계산한 평균 |

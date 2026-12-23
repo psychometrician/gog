@@ -8342,6 +8342,40 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# `levels` and `at` cut a color scale into classes, and the legend is a strip in
+# steps with each cut's value where the color changes. Only `color` takes them, on
+# numbers or dates. The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(a = 1:6, v = c(3.3, 9.9, 10, 18, 31, 49.6),
+                  day = as.Date("2024-01-10") + c(0, 20, 40, 60, 80, 100))
+  p <- data(t) + point + x(a) + y(a)
+  inks <- function(svg) sub('.*fill="', "", regmatches(svg, gregexpr('<circle[^>]*fill="#[0-9a-f]{6}', svg))[[1]])
+  key <- function(svg) sub(">$", "", sub("^>", "", regmatches(svg, gregexpr(">[^<>]+(?=</text>)", svg, perl = TRUE))[[1]]))
+  round_cuts <- render_svg(p + color(v, levels = 5))
+  ink <- inks(round_cuts)
+  if (length(unique(ink)) != 4 || ink[1] != ink[2] || ink[2] == ink[3] || ink[3] != ink[4])
+    stop("FAIL: five classes of 10, with 3.3 and 9.9 in the first, got ", paste(ink, collapse = " "))
+  if (!identical(utils::tail(key(round_cuts), 6), c("50", "40", "30", "20", "10", "0")))
+    stop("FAIL: the legend should print the cuts, got ", paste(utils::tail(key(round_cuts), 6), collapse = " "))
+  if (grepl("linearGradient", round_cuts, fixed = TRUE)) stop("FAIL: a scale in classes has no smooth strip")
+  if (!identical(utils::tail(key(render_svg(p + color(v, at = c(10, 30)))), 3), c("V", "30", "10")))
+    stop("FAIL: `at` should print the values it names and no others")
+  if (length(unique(inks(render_svg(p + color(v, at = 10))))) != 2) stop("FAIL: one cut makes two classes")
+  if (!identical(utils::tail(key(render_svg(p + color(day, at = as.Date("2024-03-01")))), 1), "2024-03-01"))
+    stop("FAIL: a cut on a column of dates is a date")
+  why <- function(e) tryCatch({ e; "" }, error = conditionMessage)
+  if (!grepl("takes `levels` or `at`, not both", why(render_svg(p + color(v, levels = 3, at = 10))), fixed = TRUE) ||
+      !grepl("only `color` is drawn in classes", why(render_svg(p + size(v, levels = 3))), fixed = TRUE) ||
+      !grepl("no color to cut into classes", why(render_svg(data(t) + point + x(a, levels = 3) + y(a))), fixed = TRUE) ||
+      !grepl("no range along it to cut into classes", why(render_svg(p + play(a, at = 3))), fixed = TRUE) ||
+      !grepl("one positive whole number", why(color(v, levels = 2.5)), fixed = TRUE) ||
+      !grepl("one or more numbers", why(color(v, at = "ten")), fixed = TRUE))
+    stop("FAIL: `levels` and `at` should be refused together, off `color`, and in another shape")
+  cat("PASS: a color scale in classes prints its cuts where the color changes\n")
+})
+
+# ---------------------------------------------------------------------------
 # A banded density draws each level as one region with its rings under
 # even-odd, so a crater's middle is not painted as its highest band. The same
 # block runs in all four bindings.

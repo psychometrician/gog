@@ -4848,6 +4848,35 @@ end
                    refusal_of(() -> color(:v, limits = (1, 2), outside = "clip")))
 end
 
+# `levels` and `at` cut a color scale into classes, and the legend is a strip in steps
+# with each cut's value where the color changes. Only `color` takes them, on numbers or
+# dates. The same block runs in all four bindings.
+@testset "a color scale in classes prints its cuts where the color changes" begin
+    t = (a = [1, 2, 3, 4, 5, 6], v = [3.3, 9.9, 10.0, 18.0, 31.0, 49.6],
+         day = [Dates.Date(2024, 1, 10) + Dates.Day(20i) for i in 0:5])
+    p = data(t) + point + x(:a) + y(:a)
+    inks(svg) = [m[1] for m in eachmatch(r"<circle[^>]*fill=\"(#[0-9a-f]{6})\"", svg)]
+    key(svg) = [m[1] for m in eachmatch(r">([^<>]+)</text>", svg)]
+    round_cuts = render_svg(p + color(:v, levels = 5))
+    ink = inks(round_cuts)
+    @test length(unique(ink)) == 4 && ink[1] == ink[2] && ink[2] != ink[3] && ink[3] == ink[4]
+    @test key(round_cuts)[end-5:end] == ["50", "40", "30", "20", "10", "0"]
+    @test !occursin("linearGradient", round_cuts)
+    @test key(render_svg(p + color(:v, at = [10, 30])))[end-2:end] == ["V", "30", "10"]
+    @test length(unique(inks(render_svg(p + color(:v, at = 10))))) == 2
+    @test key(render_svg(p + color(:day, at = Dates.Date(2024, 3, 1))))[end] == "2024-03-01"
+    @test occursin("takes `levels` or `at`, not both",
+                   refusal_of(() -> render_svg(p + color(:v, levels = 3, at = 10))))
+    @test occursin("only `color` is drawn in classes",
+                   refusal_of(() -> render_svg(p + GrammarOfGraphics.size(:v, levels = 3))))
+    @test occursin("no color to cut into classes",
+                   refusal_of(() -> render_svg(data(t) + point + x(:a, levels = 3) + y(:a))))
+    @test occursin("no range along it to cut into classes",
+                   refusal_of(() -> render_svg(p + play(:a, at = 3))))
+    @test occursin("one positive whole number", refusal_of(() -> color(:v, levels = 2.5)))
+    @test occursin("one or more numbers", refusal_of(() -> color(:v, at = "ten")))
+end
+
 # A banded crater leaves its middle to the bands below: each level is one region
 # with its rings under even-odd, so a crater's middle is not painted as its highest
 # band. The same block runs in all four bindings.

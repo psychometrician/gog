@@ -8,6 +8,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`levels` and `at` cut a color scale into classes.** `color(poverty, levels = 5)`
+  draws about five classes, each with one color, cut at round numbers, and
+  `color(poverty, at = c(10, 20))` cuts at the values you name. The legend is a strip
+  in steps, with each cut's value where the color changes. They work on every mark
+  that takes a column of numbers on `color`, on dates, on a log scale, and with
+  `limits`, `outside` and `reverse`. A value equal to a cut belongs to the class
+  above it. They are refused together, on a column of text, and on every channel
+  other than `color`.
 - **`text` writes one name in each region of a map.** On a `map()` or a
   `globe()`, `text + group(country) + label(country)` on a table of boundaries
   writes each country's name once, where the country is widest. A name that would
