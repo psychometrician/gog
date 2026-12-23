@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: fc9f14ed}
+gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: ad439f46}
 ---
 
 # JavaScript

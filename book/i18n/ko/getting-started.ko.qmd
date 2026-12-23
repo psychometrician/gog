@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: getting-started.qmd, commit: 4dec18e5}
+gog-translation: {lang: ko, source: getting-started.qmd, commit: 5221dd96}
 ---
 
 # 시작하기 {.unnumbered}
@@ -332,4 +332,4 @@ Python과 Julia에서는 `style(` 안에서 바로 앞 마크에 쓸 수 있는 
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-이제 여러분의 컴퓨터에서 첫 그래프를 그려 보았습니다. [첫 그래프](first-plot.qmd) 장에서는 바로 이 그래프로 이 책의 설명을 시작하며, 그 문장을 단어 하나하나 읽어 봅니다. 영상으로 배우고 싶다면 [gog YouTube](https://www.youtube.com/@gogmanager)에서 강의 영상과, 요령을 알려 주는 짧은 영상을 볼 수 있습니다.
+이제 여러분의 컴퓨터에서 첫 그래프를 그려 보았습니다. [첫 그래프](first-plot.qmd) 장에서는 바로 이 그래프로 이 책의 설명을 시작하며, 그 문장을 단어 하나하나 읽어 봅니다. 영상으로 배우고 싶다면 [gog YouTube](https://www.youtube.com/@gogmanager)에서 강의 영상과, 요령을 알려 주는 짧은 영상을 볼 수 있습니다. 영상은 영어로 되어 있으며, 자막을 켜고 볼 수 있습니다.

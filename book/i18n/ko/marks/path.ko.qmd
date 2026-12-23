@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/path.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: marks/path.qmd, commit: e07b1fca}
 ---
 
 # 행의 순서대로 잇는 선(path)

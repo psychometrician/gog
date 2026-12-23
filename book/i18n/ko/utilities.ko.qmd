@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: utilities.qmd, commit: f7e081d1}
+gog-translation: {lang: ko, source: utilities.qmd, commit: e07b1fca}
 ---
 
 # 도우미 함수

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: style.qmd, commit: a95fba32}
+gog-translation: {lang: ko, source: style.qmd, commit: 5221dd96}
 ---
 
 # 설정과 매핑

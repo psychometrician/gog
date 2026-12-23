@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: map.qmd, commit: 5a311ea9}
+gog-translation: {lang: ko, source: map.qmd, commit: 3b10e314}
 ---
 
 # 지도(map)
