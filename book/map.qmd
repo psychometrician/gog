@@ -1142,17 +1142,17 @@ is lighter than these three regions. Along the border with Mexico, the six
 counties from Maverick County southeast to Cameron County had between 22% and
 31%. That is still higher than nine counties in ten.
 
-In South Dakota, the darkest counties lie on reservations, areas of land
-reserved for Native American nations. Ziebach County had 46.2%, and Oglala
-Lakota County had 37.1%. South Dakota also had the lowest rate of all: 3.3% in
-Lincoln County, which holds the southern part of the city of Sioux Falls. A map
-with one color for each state gives all of South Dakota one color, and shows
-neither Ziebach County's rate nor Lincoln County's.
+In South Dakota, Ziebach County had 46.2%, and Oglala Lakota County had 37.1%.
+South Dakota also had the lowest rate of all: 3.3% in Lincoln County, which
+holds the southern part of the city of Sioux Falls. A map with one color for
+each state gives all of South Dakota one color, and shows neither Ziebach
+County's rate nor Lincoln County's.
 
 A smaller dark area lies in the Southwest, where Arizona meets New Mexico.
 McKinley County in New Mexico had 34.3%, and Apache County in Arizona had 29.6%.
 Large parts of both counties are in the Navajo Nation, the largest reservation
-in the United States.
+in the United States. A reservation is an area of land reserved for a Native
+American nation.
 
 ### County rates in classes {#county-rates-in-classes}
 
