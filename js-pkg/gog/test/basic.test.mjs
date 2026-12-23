@@ -7896,3 +7896,18 @@ test("a line breaks at a value the limits leave out, and a fitted curve is cut t
   assert.equal(lone.n, 2);
   assert.match(lone.said, /1 value here has no neighbor/);
 });
+
+// `theme({ ratio: "units" })` draws one unit on x as long as one unit on y, so 20
+// units up are twice 10 units across, whatever shape the image is. The same block
+// runs in all four bindings.
+test("equal units draw one unit as long on both axes", () => {
+  const t = data({ u: [0, 10, 0], v: [0, 0, 20], k: ["a", "b", "c"] });
+  const svg = render_svg(plot(t, point, x(col.u), y(col.v), theme({ ratio: "units" })));
+  const at = [...svg.matchAll(/<circle cx="([^"]*)" cy="([^"]*)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const across = at[1][0] - at[0][0];
+  const up = at[0][1] - at[2][1];
+  assert.ok(across > 20 && Math.abs(up / across - 2) < 0.01, `${across} across, ${up} up`);
+  refuses(() => render_svg(plot(t, point, x(col.k), y(col.v), theme({ ratio: "units" }))),
+    /holds categories, which have no unit/);
+  refuses(() => theme({ ratio: "equal" }), /or `"units"`/);
+});

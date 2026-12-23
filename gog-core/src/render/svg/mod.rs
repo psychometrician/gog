@@ -3780,13 +3780,22 @@ impl SvgRenderer {
         // matters: a ratio is a statement about a panel, and here the panel is not
         // the caller's to shape. The refusal is in `legality`, where a reader is
         // told, rather than here, where they would only see the number ignored.
-        let map_ratio = match &spec.coord {
-            CoordSpace::Map(_) => {
-                let (w, h) = (xs.1 - xs.0, ys.1 - ys.0);
-                (w.is_finite() && h.is_finite() && h.abs() > 1e-12).then(|| (w / h).abs())
-            }
-            _ => None,
-        };
+        //
+        // **`theme(ratio = "units")` asks the plane for the same thing** (ruled
+        // 2026-12-22): the panel is as many times wider than tall as its `x` axis
+        // covers more units than its `y`, so one unit is one length on both and
+        // y = x runs at 45 degrees. The axes keep the ranges the data gave them, and
+        // the panel gives way, as it does to a number. On two log axes the unit is
+        // the factor: a tenfold step is one length on both, whatever base each
+        // labels its ticks in.
+        let equal_units = spec.theme.resolved().equal_units();
+        let axes_ratio = (matches!(spec.coord, CoordSpace::Map(_)) || equal_units).then(|| {
+            let steps = |(lo, hi): (f64, f64), warp: Option<scale::Warp>| {
+                (hi - lo).abs() * warp.and_then(scale::Warp::log_base).map_or(1.0, f64::ln)
+            };
+            (steps(xs, x_warp_of), steps(ys, y_warp_of))
+        }).filter(|(w, h)| w.is_finite() && h.is_finite() && *w > 1e-12 && *h > 1e-12)
+            .map(|(w, h)| w / h);
 
         // A closure because crowded category names can ask for the layout twice
         // more (below): once turned, once thinned. Everything but the two tick
@@ -3807,7 +3816,7 @@ impl SvgRenderer {
                 // states its own level when it writes itself out, which is after
                 // this. One short list of level names per facet, copied once.
                 col_values.clone(), row_values.clone(),
-                map_ratio.or(spec.theme.resolved().ratio),
+                axes_ratio.or(spec.theme.resolved().shape()),
                 angle,
                 x_lean.get(),
                 Self::axis_label_beside_theme(&spec.theme.resolved()),
@@ -5550,6 +5559,36 @@ impl SvgRenderer {
         // **A path with one position draws nothing** (`series.rs`): refused when the
         // whole plot would be empty, and said when a series is left out.
         remarks.extend(one_position(spec, &series_tally));
+        // **Equal units can leave a panel too thin to read** (ruled 2026-12-22). The
+        // axes set the shape, so 50,000 dollars beside 44 years is a panel half a
+        // pixel tall. Refused with both ranges, since they are the reason.
+        if let Some(r) = grid.panels.iter().map(|p| &p.rect).find(|r| equal_units
+            && r.w().min(r.h()) < crate::legality::MIN_PANEL_SIZE)
+        {
+            // Each end to about a hundredth of the range, since the padding round the
+            // data puts it at no value of the reader's own: 51800, not 51811.172.
+            let covers = |ends: (f64, f64), warp: Option<scale::Warp>, time: Option<crate::time::TimeUnit>| {
+                let at = |v: f64| warp.map_or(v, |w| w.from(v));
+                let (lo, hi) = (at(ends.0.min(ends.1)), at(ends.0.max(ends.1)));
+                let step = 10f64.powf((hi - lo).log10().floor() - 2.0);
+                let say = |v: f64| match time {
+                    Some(unit) => crate::time::fmt_moment(v, unit),
+                    None => crate::render::number::fmt_label_num((v / step).round() * step),
+                };
+                format!("{} to {}", say(lo), say(hi))
+            };
+            let (thin, size) = if r.w() < r.h() { ("wide", r.w()) } else { ("tall", r.h()) };
+            remarks.push(Diagnostic {
+                kind: crate::legality::DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `theme(ratio = \"units\")` draws one unit on `x` as long as one unit \
+                     on `y`. Here `x` runs from {} and `y` from {}, so the panel would be \
+                     {size:.0} px {thin}, too thin to read. Give `ratio` a number, the panel's \
+                     width divided by its height: `ratio = 1` is a square.",
+                    covers(xs, x_warp_of, x_time), covers(ys, y_warp_of, y_time),
+                ),
+            });
+        }
         // **A panel with no room to draw in is refused** (ruled 2026-09-29). The
         // margins are measured from what sits beside the panel, its axes' numbers
         // and names, a title, a legend, so only the drawing knows when they take
@@ -5557,7 +5596,7 @@ impl SvgRenderer {
         // wide drew a panel -9 px wide, off its own edge, with no message. A
         // legend is already left out when it will not fit, so what is left here is
         // the plot's own frame.
-        if let Some(r) = grid.panels.iter().map(|p| &p.rect).find(|r| r.w() < 1.0 || r.h() < 1.0) {
+        else if let Some(r) = grid.panels.iter().map(|p| &p.rect).find(|r| r.w() < 1.0 || r.h() < 1.0) {
             let (arg, dim, size, panel) = if r.w() < 1.0 {
                 ("width", "wide", self.width, r.w())
             } else {

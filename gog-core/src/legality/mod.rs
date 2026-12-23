@@ -89,6 +89,7 @@ use self::columns::*;
 pub use self::columns::names_a_written_column;
 pub use self::page::*;
 use self::theme::*;
+pub(crate) use self::theme::MIN_PANEL_SIZE;
 use self::spaces::*;
 pub(crate) use self::spaces::{bar_is_spike, network_in_space};
 pub use self::brush::*;
@@ -1851,6 +1852,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_network(&mut out, spec);
     check_node_tables(&mut out, spec, data);
     check_theme(&mut out, spec);
+    check_equal_units(&mut out, spec, data);
 
     // A stroke or an outline through several rows at one `x`, joined in x order:
     // a note about how a layer draws, so only when the plot draws at all. Asked

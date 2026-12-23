@@ -139,6 +139,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `theme(panel.widths = unit(…), panel.heights = unit(…))` | `theme(panel_width = 300, panel_height = 200)`. 단위는 픽셀입니다. 패널마다 이 크기로 그려지며, 패널 둘레의 축과 범례가 들어가도록 그래프 전체의 크기가 커지거나 작아집니다([크기를 정한 패널](composition.qmd#a-panel-of-a-stated-size)) |
 | `+ list(theme_bw(), scale_color_brewer())`. 구성 요소 여러 개를 리스트 하나에 담아 둡니다 | 블록(block)을 씁니다. `house <- theme("bw") + palette("okabe")`처럼 기본 단위(atom)를 변수에 담아 두고, 그래프에 `+ house`로 더합니다. 그러면 블록에 든 기본 단위를 그 자리에 직접 적었을 때와 같은 그래프가 그려지는데, 다른 점이 하나 있습니다. 블록의 첫 마크보다 앞에 쓴 팔레트는 그래프 전체의 색을 정합니다. 블록에는 데이터와 패싯을 넣을 수 없고, 첫 마크보다 앞에는 채널이나 `style()`을 넣을 수 없습니다([모든 그림에 같은 스타일](style.qmd#one-style-for-every-figure)) |
 | `theme(aspect.ratio = 0.5)` | `theme(ratio = 2)`. gog의 `ratio`는 패널의 너비를 높이로 나눈 값이고, ggplot2의 `aspect.ratio`는 높이를 너비로 나눈 값입니다. `aspect.ratio`를 `ratio`로 바꾸려면 1을 그 값으로 나눕니다. 0.5는 2가 되고, 2는 0.5가 됩니다. 화면의 모양을 너비부터 부르므로 gog도 너비를 먼저 두며, 그래서 16:9 화면은 `ratio = 16/9`입니다([`theme`: 어느 마크에도 딸리지 않은 설정](style.qmd#theme-settings-that-belong-to-no-mark)). 지도의 모양은 투영법이 정하므로, 지도를 그리는 문장에 `ratio`를 쓰면 gog가 문장을 거부합니다 |
+| `coord_fixed()`, `coord_equal()` | `theme(ratio = "units")`. `x`의 한 단위를 `y`의 한 단위와 같은 길이로 그립니다([두 축에서 한 단위의 길이를 같게 그리기](style.qmd#equal-units-on-both-axes)). 두 축 모두 숫자이거나 모두 날짜여야 합니다. 범주형 축이 둘일 때 칸을 정사각형으로 그리려면, `ratio`에 열의 개수를 행의 개수로 나눈 값을 적습니다 |
 | `ggsave("plot.svg")` | `save_svg(p, "plot.svg")`. gog는 그래프를 모두 SVG로 그리므로, 파일의 확장자는 `.svg`여야 합니다. 이 함수를 쓰는 법은 어느 언어에서나 똑같으며, [도우미 함수](utilities.qmd#save_svg)에서 볼 수 있습니다. |
 
 ## 알아 둘 여섯 가지 차이 {#six-differences-to-expect}

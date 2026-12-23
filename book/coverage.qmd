@@ -302,7 +302,7 @@ They are an argument, not a decision.
 | `after_scale()`, `stage()` | one channel's value computed from another's after the scale has turned it into a color, such as a border drawn darker than the bar's own color |
 | `geom_label()` | text in a box, rather than bare `text` |
 | `geom_curve()` | a curved connector between two points; `path` joins them straight |
-| `coord_fixed()`, `coord_equal()` | one unit on `y` drawn as long as one unit on `x`. `theme(ratio = )` sets the panel's shape, its width divided by its height, but not the length of a unit. |
+| `coord_fixed(ratio = 2)` | one unit on `y` drawn 2 times as long as one unit on `x`, or by another factor you choose. `theme(ratio = "units")` draws the two at the same length, as `coord_fixed()` does by default ([Equal units on both axes](style.qmd#equal-units-on-both-axes)). |
 | `aes(angle = )` on `geom_text()`, and ggplot2's polar text generally | a separate angle for each label, read from a column. `style(angle = )` turns every label in a layer by the same angle. gog turns labels by itself in two places. In a [sunburst](polar.qmd#naming-the-nodes), a name too wide for its sector turns along the sector's radius or its arc, and one that still does not fit is drawn smaller. In a [flow](flow.qmd#the-chord-diagram), the names of the places turn: upright along the arc diagram's axis, and along the radius around a chord diagram. Other labels, such as names around a rose, take one angle for the whole layer. |
 
 ## What the extensions add {#what-the-extensions-add}

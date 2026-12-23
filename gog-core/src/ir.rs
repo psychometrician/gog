@@ -3105,8 +3105,12 @@ pub struct ThemeSpec {
     /// every circle round, which is a statement about panels. The image keeps
     /// the size it was given and the panels are shrunk and centered inside their
     /// cells, so a ratio never changes what the plot costs to place on a page.
+    ///
+    /// `"units"` takes the shape from the axes instead (ruled 2026-12-22): one unit
+    /// on `x` is drawn as long as one unit on `y`. Ask [`ThemeSpec::shape`] for a
+    /// number and [`ThemeSpec::equal_units`] for the word.
     #[serde(default)]
-    pub ratio: Option<f64>,
+    pub ratio: Option<Ratio>,
     /// Where an axis's *name* sits relative to its axis: `end` (at the axis's
     /// far end, horizontal) or `beside` (centered along it, so the y name turns
     /// through 90 degrees).
@@ -3274,7 +3278,37 @@ pub const THEME_PRESETS: &[&str] = &["gog", "minimal", "bw", "sketch"];
 /// white; `"bw"` is the preset that takes it the rest of the way.
 pub const THEME_FRAME_COLOR: &str = "#5a5a64";
 
+/// What sets a panel's shape: a number, its width divided by its height, or the word
+/// `"units"`, which draws one unit on `x` as long as one on `y` (ruled 2026-12-22).
+/// Any other word is kept as written, so the refusal can quote it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Ratio {
+    Of(f64),
+    Named(String),
+}
+
+/// The one word `theme(ratio = )` takes.
+pub const RATIO_UNITS: &str = "units";
+
+impl From<f64> for Ratio {
+    fn from(r: f64) -> Ratio { Ratio::Of(r) }
+}
+
 impl ThemeSpec {
+    /// The panel's width ÷ height, where the sentence gives it as a number.
+    pub fn shape(&self) -> Option<f64> {
+        match self.ratio {
+            Some(Ratio::Of(r)) => Some(r),
+            _ => None,
+        }
+    }
+
+    /// Whether the panel takes its shape from its axes, `theme(ratio = "units")`.
+    pub fn equal_units(&self) -> bool {
+        matches!(&self.ratio, Some(Ratio::Named(w)) if w == RATIO_UNITS)
+    }
+
     /// The effective theme: the caller's own values over the preset's.
     ///
     /// A preset a caller cannot adjust sends them back to asking for knobs, which

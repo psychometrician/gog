@@ -36,7 +36,10 @@ gridlines: \code{sketch = TRUE}, \code{grid = "none"} and \code{background = "wh
 named by the \emph{axis} whose ticks they mark — so the setting means the same
 in \code{polar()}, where the y axis's gridlines are rings.}
 
-\item{ratio}{The panel's width divided by its height. \code{1} is a square.}
+\item{ratio}{The panel's width divided by its height. \code{1} is a square.
+\code{"units"} takes the shape from the axes instead: one unit on \code{x} is drawn as
+long as one unit on \code{y}, so the line y = x runs at 45 degrees. Both axes must
+hold numbers, or both dates, and a panel too thin to read is refused.}
 
 \item{tick_angle}{Degrees to turn the x tick labels through, between -90 and
 90. Category names that do not fit side by side are turned to 90 without

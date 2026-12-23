@@ -277,12 +277,13 @@ fn hundredths(v: f64) -> f64 {
 }
 
 /// The panel width and height a plot states, each side it leaves out taken from
-/// the panel's fixed shape (`ratio`, or a map's projection as `drawn` measured
-/// it) when the other side is stated.
+/// the panel's fixed shape (`ratio`, or as `drawn` measured it, a map's projection
+/// or the axes of equal units) when the other side is stated.
 fn panel_target(spec: &PlotSpec, drawn: &Drawn) -> (Option<f64>, Option<f64>) {
     let theme = spec.theme.resolved();
-    let shaped = theme.ratio.or_else(|| {
-        matches!(spec.coord, crate::ir::CoordSpace::Map(_)).then(|| {
+    let from_axes = matches!(spec.coord, crate::ir::CoordSpace::Map(_)) || theme.equal_units();
+    let shaped = theme.shape().or_else(|| {
+        from_axes.then(|| {
             let (w, h) = drawn.panel_size;
             if h > 0.0 { w / h } else { 1.0 }
         })
@@ -684,10 +685,23 @@ mod tests {
                 "each of the three facet panels is 150 square, got {got:?}");
 
         let mut shaped = sized(base().layer(Layer::new(Mark::Point)), Some(300.0), None);
-        shaped.theme.ratio = Some(0.5);
+        shaped.theme.ratio = Some(0.5.into());
         let got = panels(&draws(&shaped));
         assert!(!got.is_empty() && got.iter().all(|&p| near(p, (300.0, 600.0))),
                 "ratio 0.5 makes a 300-wide panel 600 tall, got {got:?}");
+
+        // Equal units give a shape the axes set, so one stated side sets the other,
+        // whichever is stated (ruled 2026-12-22).
+        let units = |w: Option<f64>, h: Option<f64>| {
+            let table = DataFrame::new().with_float("u", vec![0.0, 10.0]).with_float("v", vec![0.0, 20.0]);
+            let mut spec = sized(PlotSpec::new().data("s").x("u").y("v").layer(Layer::new(Mark::Point)), w, h);
+            spec.theme.ratio = Some(crate::ir::Ratio::Named("units".into()));
+            panels(&render_with(&spec, &HashMap::from([("s".to_string(), table)]), Strictness::Strict)
+                .expect("equal units draw").svg)[0]
+        };
+        let (wide, tall) = (units(Some(300.0), None), units(None, Some(300.0)));
+        assert!((wide.0 - 300.0).abs() < 0.5 && (tall.1 - 300.0).abs() < 0.5, "{wide:?} {tall:?}");
+        assert!((wide.1 - 600.0).abs() < 0.5 && (tall.0 - 150.0).abs() < 0.5, "one shape: {wide:?} {tall:?}");
 
         let page = Figure::Page(PageSpec {
             arrange: Arrange::Beside,
@@ -711,7 +725,7 @@ mod tests {
         twice.theme.width = Some(500.0);
         refused(&twice, "cannot keep both");
         let mut three = plain.clone();
-        three.theme.ratio = Some(1.0);
+        three.theme.ratio = Some(1.0.into());
         refused(&three, "Keep two of the three");
         refused(&sized(base().layer(Layer::new(Mark::Point)), Some(10.0), None),
                 "at least 20");

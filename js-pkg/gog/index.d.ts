@@ -6112,8 +6112,11 @@ export declare function style(props: {
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
  *   `polar()`, where the y axis's gridlines are rings.
- * @param {number} [options.ratio] The panel's width divided by its height, one
- *   positive number. `1` is a square.
+ * @param {number|"units"} [options.ratio] The panel's width divided by its
+ *   height, one positive number. `1` is a square. `"units"` takes the shape
+ *   from the axes instead: one unit on `x` is drawn as long as one unit on `y`,
+ *   so the line y = x runs at 45 degrees. Both axes must hold numbers, or both
+ *   dates, and a panel too thin to read is refused.
  * @param {number} [options.tick_angle] Degrees to turn the x tick labels through,
  *   from -90 to 90. Category names that do not fit side by side are turned to
  *   90 without it, and some are left out when even that is not enough, so set
@@ -6202,9 +6205,12 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
   grid?: "both" | "x" | "y" | "none";
   /**
    * The panel's width divided by its height, one positive number. `1` is a
-   * square.
+   * square. `"units"` takes the shape from the axes instead: one unit on `x` is
+   * drawn as long as one unit on `y`, so the line y = x runs at 45 degrees.
+   * Both axes must hold numbers, or both dates, and a panel too thin to read is
+   * refused.
    */
-  ratio?: number;
+  ratio?: number | "units";
   /**
    * Degrees to turn the x tick labels through, from -90 to 90. Category names
    * that do not fit side by side are turned to 90 without it, and some are left
@@ -6319,8 +6325,11 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
  *   `polar()`, where the y axis's gridlines are rings.
- * @param {number} [options.ratio] The panel's width divided by its height, one
- *   positive number. `1` is a square.
+ * @param {number|"units"} [options.ratio] The panel's width divided by its
+ *   height, one positive number. `1` is a square. `"units"` takes the shape
+ *   from the axes instead: one unit on `x` is drawn as long as one unit on `y`,
+ *   so the line y = x runs at 45 degrees. Both axes must hold numbers, or both
+ *   dates, and a panel too thin to read is refused.
  * @param {number} [options.tick_angle] Degrees to turn the x tick labels through,
  *   from -90 to 90. Category names that do not fit side by side are turned to
  *   90 without it, and some are left out when even that is not enough, so set
@@ -6417,9 +6426,12 @@ export declare function theme(options: {
   grid?: "both" | "x" | "y" | "none";
   /**
    * The panel's width divided by its height, one positive number. `1` is a
-   * square.
+   * square. `"units"` takes the shape from the axes instead: one unit on `x` is
+   * drawn as long as one unit on `y`, so the line y = x runs at 45 degrees.
+   * Both axes must hold numbers, or both dates, and a panel too thin to read is
+   * refused.
    */
-  ratio?: number;
+  ratio?: number | "units";
   /**
    * Degrees to turn the x tick labels through, from -90 to 90. Category names
    * that do not fit side by side are turned to 90 without it, and some are left

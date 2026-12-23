@@ -203,7 +203,7 @@ None of these has a decision in either direction.
 | In matplotlib or seaborn | What is missing here |
 |---|---|
 | `ax.set_xticklabels()`, `FuncFormatter` | tick text of your own. `ticks` places the ticks, and `percent`, `short` and `decimals` choose how the numbers are written |
-| `ax.set_aspect("equal")` | one unit on `y` drawn as long as one unit on `x`. `theme(ratio=)` sets the panel's shape, its width divided by its height, but not the length of a unit |
+| `ax.set_aspect(2)` | one unit on `y` drawn 2 times as long as one unit on `x`, or by another factor you choose. `theme(ratio="units")` draws the two at the same length, as `ax.set_aspect("equal")` does ([Equal units on both axes](style.qmd#equal-units-on-both-axes)) |
 | `ax.set_xscale("symlog")`, `"logit"`, `"asinh"` or `"function"` | scales other than `log` and `power`. `symlog` and `asinh` also take 0 and negative numbers, which gog refuses on a log axis |
 | `sns.boxenplot()` | the letter-value plot, a box plot with more boxes for more quantiles. `box` draws the box plot, and `ribbon * density` the whole distribution |
 | `ax.boxplot(notch=True)` | a notch around each median, which shows the median's confidence interval |

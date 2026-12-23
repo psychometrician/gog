@@ -11195,3 +11195,29 @@ local({
     stop("FAIL: a value alone between two breaks should be said: ", said)
   cat("PASS: a line breaks at a value the limits leave out, and a fitted curve is cut there\n")
 })
+
+# ---------------------------------------------------------------------------
+# `theme(ratio = "units")` draws one unit on x as long as one unit on y, so 20
+# units up are twice 10 units across, whatever shape the image is. The same block
+# runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(u = c(0, 10, 0), v = c(0, 0, 20), k = c("a", "b", "c"))
+  marks <- function(svg) {
+    found <- regmatches(svg, gregexpr('<circle cx="[^"]*" cy="[^"]*"', svg))[[1]]
+    list(x = as.numeric(sub('.*cx="([^"]*)".*', "\\1", found)),
+         y = as.numeric(sub('.*cy="([^"]*)".*', "\\1", found)))
+  }
+  at <- marks(render_svg(data(t) + point + x(u) + y(v) + theme(ratio = "units")))
+  across <- at$x[2] - at$x[1]
+  up <- at$y[1] - at$y[3]
+  if (!(across > 20 && abs(up / across - 2) < 0.01))
+    stop("FAIL: 20 units up should be twice 10 units across: ", up, " and ", across)
+  said <- function(expr) tryCatch({ expr; "" }, error = conditionMessage)
+  if (!grepl("holds categories, which have no unit",
+             said(render_svg(data(t) + point + x(k) + y(v) + theme(ratio = "units"))), fixed = TRUE))
+    stop("FAIL: equal units need a unit on both axes")
+  if (!grepl('or `"units"`', said(theme(ratio = "equal")), fixed = TRUE))
+    stop("FAIL: another word for the ratio should be told the one gog has")
+  cat("PASS: equal units draw one unit as long on both axes\n")
+})

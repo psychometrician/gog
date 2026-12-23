@@ -8,6 +8,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`theme(ratio = "units")` draws equal units on both axes.** One unit on `x`
+  is drawn as long as one unit on `y`, so a circle in the data is drawn round and
+  the line y = x runs at 45 degrees. The panel takes the shape the two axes need,
+  and each axis keeps its range. It works on numbers, on dates and on two log
+  axes, in every panel of a facet, and with one of `panel_width` and
+  `panel_height`. It is refused when the two axes have no unit in common, such as
+  a category or a date beside a number, and when the panel would be too thin to
+  read. A number still sets the panel's width divided by its height.
 - **`outside = "end"` keeps the values past the limits.** On `color`, `size`
   and `opacity`, `color(life, limits = c(50, 75), outside = "end")` paints a
   value above 75 in the color of 75 and a value below 50 in the color of 50,

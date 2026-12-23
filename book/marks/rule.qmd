@@ -162,7 +162,9 @@ firebrick, with pattern dashed."*
 Every flower lies below the line, so every petal is shorter than its sepal. The
 line runs only between its two end points, so choose them near the ends of the
 axes. An end point outside the data stretches the axis, which is why the petal
-axis here reaches 8. For a slope `b` through the point (`x0`, `y0`), the height
+axis here reaches 8. To draw y = x at 45 degrees, add `theme(ratio = "units")`,
+which draws one centimeter of sepal as long as one centimeter of petal ([Equal
+units on both axes](../style.qmd#equal-units-on-both-axes)). For a slope `b` through the point (`x0`, `y0`), the height
 at an end `x1` is `y0 + b * (x1 - x0)`.
 
 ## Horizontal or vertical {#horizontal-or-vertical}

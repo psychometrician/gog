@@ -155,6 +155,7 @@ the sentence that changes.
 | `ax.set_facecolor("white")` | `data(df) + point + x(col.gdp) + y(col.life) + theme(background="white")` |
 | `fig, axs = plt.subplots(1, 2)`, one plot on each Axes | `(data(df) + point + x(col.gdp) + y(col.life)) | (data(df) + bar * bin + x(col.life))`. With `/` in place of `|`, the second plot goes below the first ([Composition](composition.qmd)) |
 | `plt.subplots(2, 3)`, and a loop that draws one continent on each Axes | `data(df) + point + x(col.gdp) + y(col.life) | facet(col.continent, wrap=3)`. The panels share both axes, as `sharex=True, sharey=True` does in matplotlib. `y(col.life, free=True)` gives each panel its own `y` |
+| `ax.set_aspect("equal")` | `theme(ratio="units")`, which draws one unit on `x` as long as one unit on `y` ([Equal units on both axes](style.qmd#equal-units-on-both-axes)) |
 | `figsize=(8, 4)` | `theme(width=800, height=400)`. gog measures in pixels. In pixels, a matplotlib figure is `figsize` times `dpi`: 640 by 480 by default. A gog plot is 800 by 600 |
 | `subplot_kw={"projection": "polar"}` | `data(df) + bar * count + x(col.continent) + polar()` ([Polar](polar.qmd)) |
 | `subplot_kw={"projection": "3d"}`, then `ax.scatter(x, y, z)` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + z(col.population, scale="log")` ([Space](space.qmd)) |

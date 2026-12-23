@@ -5008,8 +5008,11 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
  *   `polar()`, where the y axis's gridlines are rings.
- * @param {number} [options.ratio] The panel's width divided by its height, one
- *   positive number. `1` is a square.
+ * @param {number|"units"} [options.ratio] The panel's width divided by its
+ *   height, one positive number. `1` is a square. `"units"` takes the shape
+ *   from the axes instead: one unit on `x` is drawn as long as one unit on `y`,
+ *   so the line y = x runs at 45 degrees. Both axes must hold numbers, or both
+ *   dates, and a panel too thin to read is refused.
  * @param {number} [options.tick_angle] Degrees to turn the x tick labels through,
  *   from -90 to 90. Category names that do not fit side by side are turned to
  *   90 without it, and some are left out when even that is not enough, so set
@@ -5142,10 +5145,12 @@ export function theme(...raw) {
         `${GRID_VALUES.slice(0, -1).map((v) => `"${v}"`).join(", ")} or "${GRID_VALUES.at(-1)}".`
     );
   }
-  if (ratio !== undefined && (typeof ratio !== "number" || !Number.isFinite(ratio) || ratio <= 0)) {
+  if (ratio !== undefined && ratio !== "units" &&
+      (typeof ratio !== "number" || !Number.isFinite(ratio) || ratio <= 0)) {
     throw new GogError(
-      "gog: `theme({ ratio: … })` is the panel's width divided by its height, so it " +
-        "needs one positive number. `ratio: 1` is a square."
+      "gog: `theme({ ratio: … })` is the panel's width divided by its height, one " +
+        'positive number, or `"units"`, which draws one unit on `x` as long as one ' +
+        "unit on `y`. `ratio: 1` is a square."
     );
   }
   if (tick_angle !== undefined &&

@@ -7292,3 +7292,16 @@ end
     n, said = strokes([10, 20, 90, 30, 90, 20, 10], line)
     @test n == 2 && occursin("1 value here has no neighbor", said)
 end
+
+# `theme(ratio = "units")` draws one unit on x as long as one unit on y, so 20 units
+# up are twice 10 units across, whatever shape the image is. The same block runs in
+# all four bindings.
+@testset "equal units draw one unit as long on both axes" begin
+    t = (u = [0, 10, 0], v = [0, 0, 20], k = ["a", "b", "c"])
+    svg = render_svg(data(t) + point + x(:u) + y(:v) + theme(ratio = "units"))
+    at = [parse.(Float64, (m[1], m[2])) for m in eachmatch(r"<circle cx=\"([^\"]*)\" cy=\"([^\"]*)\"", svg)]
+    across, up = at[2][1] - at[1][1], at[1][2] - at[3][2]
+    @test across > 20 && abs(up / across - 2) < 0.01
+    @refuses render_svg(data(t) + point + x(:k) + y(:v) + theme(ratio = "units")) "holds categories, which have no unit"
+    @refuses theme(ratio = "equal") "or `\"units\"`"
+end

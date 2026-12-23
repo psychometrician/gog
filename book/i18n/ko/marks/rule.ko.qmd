@@ -113,7 +113,7 @@ data(iris_flowers) + point + x(sepal_length) + y(petal_length) +
 
 *"iris flowers에서: point, x는 sepal length, y는 petal length; 그다음 sepal length가 4와 8, petal length가 4와 8인 행 두 개에서: line, firebrick 색으로 칠하고 pattern은 dashed."*
 
-모든 꽃이 이 선보다 아래에 있으므로, 모든 꽃잎이 꽃받침보다 짧습니다. 선은 두 끝점 사이에만 그어지므로, 끝점은 축의 양 끝 가까이로 정합니다. 끝점이 데이터 밖에 있으면 축이 그만큼 늘어나는데, 그래서 이 그래프의 꽃잎 축은 8까지 이어집니다. 점 (`x0`, `y0`)을 지나고 기울기가 `b`인 선이라면, 끝 `x1`에서의 높이는 `y0 + b * (x1 - x0)`입니다.
+모든 꽃이 이 선보다 아래에 있으므로, 모든 꽃잎이 꽃받침보다 짧습니다. 선은 두 끝점 사이에만 그어지므로, 끝점은 축의 양 끝 가까이로 정합니다. 끝점이 데이터 밖에 있으면 축이 그만큼 늘어나는데, 그래서 이 그래프의 꽃잎 축은 8까지 이어집니다. y = x 선을 45도로 그으려면 `theme(ratio = "units")`를 더하십시오. 그러면 꽃받침 1센티미터를 꽃잎 1센티미터와 같은 길이로 그립니다([두 축에서 한 단위의 길이를 같게 그리기](../style.qmd#equal-units-on-both-axes)). 점 (`x0`, `y0`)을 지나고 기울기가 `b`인 선이라면, 끝 `x1`에서의 높이는 `y0 + b * (x1 - x0)`입니다.
 
 ## 가로선과 세로선 {#horizontal-or-vertical}
 

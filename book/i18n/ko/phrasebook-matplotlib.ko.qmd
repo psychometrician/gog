@@ -132,6 +132,7 @@ AI 어시스턴트에게 Python으로 쓴 gog 코드를 부탁해도 matplotlib 
 | `ax.set_facecolor("white")` | `data(df) + point + x(col.gdp) + y(col.life) + theme(background="white")` |
 | `fig, axs = plt.subplots(1, 2)`. Axes마다 그래프를 하나씩 그립니다 | `(data(df) + point + x(col.gdp) + y(col.life)) | (data(df) + bar * bin + x(col.life))`. `|` 대신 `/`를 쓰면 두 번째 그래프가 첫 번째 그래프 아래에 놓입니다([합성](composition.qmd)) |
 | `plt.subplots(2, 3)`과, Axes마다 대륙을 하나씩 그리는 반복문 | `data(df) + point + x(col.gdp) + y(col.life) | facet(col.continent, wrap=3)`. matplotlib에서 `sharex=True, sharey=True`를 쓴 것처럼, 모든 패널이 같은 x축과 같은 y축을 씁니다. `y(col.life, free=True)`라고 쓰면 패널마다 `y` 축을 따로 맞춥니다 |
+| `ax.set_aspect("equal")` | `theme(ratio="units")`. `x`의 한 단위를 `y`의 한 단위와 같은 길이로 그립니다([두 축에서 한 단위의 길이를 같게 그리기](style.qmd#equal-units-on-both-axes)) |
 | `figsize=(8, 4)` | `theme(width=800, height=400)`. gog는 픽셀 단위로 잽니다. matplotlib의 Figure 크기를 픽셀로 나타내면 `figsize`에 `dpi`를 곱한 값이며, 따로 정하지 않으면 640 × 480입니다. gog 그래프는 따로 정하지 않으면 800 × 600입니다 |
 | `subplot_kw={"projection": "polar"}` | `data(df) + bar * count + x(col.continent) + polar()`([극좌표(polar)](polar.qmd)) |
 | `subplot_kw={"projection": "3d"}`를 쓴 뒤 `ax.scatter(x, y, z)` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + z(col.population, scale="log")`([정육면체(space)](space.qmd)) |

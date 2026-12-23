@@ -937,6 +937,16 @@ is. To give the panel a size in pixels, write `theme(panel_width = )` or
 a stated size](composition.qmd#a-panel-of-a-stated-size)). With `ratio`, write
 only one of the two.
 
+`ratio` also takes the word `"units"`, which draws one unit on `x` as long as one
+unit on `y`. The ranges of the two axes then give the panel its shape ([Equal
+units on both axes](#equal-units-on-both-axes)).
+
+`"units"` is the only word `ratio` takes. A number sets the shape directly, so
+`ratio = 1` is a square for any data. With `"units"`, the shape changes when the
+ranges of the axes change. `ratio = "equal"` is refused, because "equal" has two
+possible meanings. For a panel with equal sides, write `ratio = 1`. For equal
+units on the two axes, write `ratio = "units"`.
+
 `tick_angle` turns the x tick labels to the angle you give, in degrees. You do
 not need it to keep names apart. When category names do not fit side by side,
 gog turns them 90 degrees by itself, to read upward.
@@ -1100,6 +1110,84 @@ and so is a second preset:
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
   theme("minimal", ratio = 1) + theme(ratio = 0.5)
 ```
+
+## Equal units on both axes {#equal-units-on-both-axes}
+
+Some plots measure both axes in the same unit, such as meters east and meters
+north. On such a plot, 100 meters east and 100 meters north are the same
+distance, so you may want to draw them at the same length.
+`theme(ratio = "units")` does this: it draws one unit on `x` as long as one unit
+on `y`.
+
+The `thermals` table records two gliders circling in one thermal, a rising
+column of warm air. Each row is one glider at one moment. `east` and `north` say
+how many meters it is from the center of its circle, and a negative number means
+west or south:
+
+```{r}
+#| echo: false
+peek(thermals)
+```
+
+```{r}
+(data(thermals) + path + x(east) + y(north) + color(glider) +
+   title("No ratio")) |
+  (data(thermals) + path + x(east) + y(north) + color(glider) +
+     theme(ratio = "units") + title("Equal units"))
+```
+
+*"Given the thermals: paths, x is east, y is north, color by glider, beside the
+same with equal units on both axes."*
+
+Both gliders fly in circles. On the left, 200 meters north is drawn longer than
+200 meters east, so each circle becomes a tall oval. On the right, the two
+distances have the same length, and the circles are round. The axes cover the
+same ranges in both plots. Only the panel changes, as with a number.
+
+The panel on the right is square because its two axes cover equal ranges. With
+other ranges, equal units give another shape. The `iris_flowers` table, shown in
+the section [A palette for each column](#a-palette-for-each-column), measures sepals and
+petals in centimeters:
+
+```{r}
+data(iris_flowers) + point + x(sepal_length) + y(petal_length) +
+  data(data.frame(sepal_length = c(4, 8), petal_length = c(4, 8)),
+       name = "same_length") +
+  line + style(color = "firebrick", pattern = "dashed") +
+  x_label("Sepal length (cm)") + y_label("Petal length (cm)") +
+  theme(ratio = "units")
+```
+
+*"Given the iris flowers: points, x is sepal length, y is petal length; then
+given two rows with sepal length 4 and 8 and petal length 4 and 8: a line colored
+firebrick, with pattern dashed, with equal units on both axes."*
+
+The petal axis covers more centimeters than the sepal axis, so the panel is
+taller than it is wide. The dashed line is y = x, where a petal is as long as its
+sepal, and with equal units it runs at 45 degrees. The section [A line at a
+threshold](marks/rule.qmd#a-line-at-a-threshold) shows how to write such a line.
+It is useful in the same way when one axis holds a predicted value and the other
+the observed one.
+
+On two log axes, equal factors have equal lengths: a rise from 100 to 1,000 on
+`x` is drawn as long as the same rise on `y`.
+
+Use `"units"` when both axes measure in the same unit. gog cannot check this,
+because a column of numbers does not say what its unit is. It refuses `"units"`
+when an axis holds categories, when one axis holds dates and the other numbers,
+and when only one axis is on a log scale. It also refuses a `power` scale, an
+axis with `free = TRUE`, and every space that is not flat. A panel too thin to
+read is refused too. Income in dollars and life expectancy in years make such a
+panel:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + theme(ratio = "units")
+```
+
+The x axis covers more than 50,000 dollars and the y axis about 47 years, so
+equal units leave a panel 1 pixel tall. When the two axes measure different
+things, leave `ratio` out or give it a number.
 
 ## Axes, legends, gridlines and the frame {#axes-legends-gridlines-and-the-frame}
 

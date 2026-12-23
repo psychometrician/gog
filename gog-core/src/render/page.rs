@@ -2712,7 +2712,7 @@ mod tests {
     fn a_stated_ratio_keeps_the_even_split() {
         let data = data();
         let mut square = scatter();
-        square.theme.ratio = Some(1.0);
+        square.theme.ratio = Some(1.0.into());
         let page = row(vec![square.into(), scatter().into()]);
         let root = Figure::Page(page);
         let (cells, _) = arranged(&root, 800.0, 600.0, &data);

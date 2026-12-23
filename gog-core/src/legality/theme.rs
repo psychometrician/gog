@@ -135,7 +135,20 @@ pub(super) fn check_theme(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
         }
     }
 
-    if let Some(ratio) = spec.theme.ratio {
+    if let Some(crate::ir::Ratio::Named(word)) = &spec.theme.ratio {
+        if word != crate::ir::RATIO_UNITS {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `theme(ratio = \"{word}\")` is not a shape a panel can have. The one \
+                     word `ratio` takes is `\"units\"`, which draws one unit on `x` as long as \
+                     one unit on `y`. Otherwise it is a number, the panel's width divided by \
+                     its height: `ratio = 1` is a square."
+                ),
+            });
+        }
+    }
+    if let Some(ratio) = spec.theme.shape() {
         if !(ratio.is_finite() && ratio > 0.0) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
@@ -187,9 +200,9 @@ pub(super) fn check_theme(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
-            message: "gog: `theme(ratio = )` is the panel's width divided by its height, and \
-                      `panel_width` and `panel_height` already give both. Keep two of the \
-                      three: with `ratio`, one panel size gives the other."
+            message: "gog: `theme(ratio = )` sets the panel's shape, its width divided by its \
+                      height, and `panel_width` and `panel_height` already give both. Keep two \
+                      of the three: with `ratio`, one panel size gives the other."
                 .to_string(),
         });
     }
@@ -251,6 +264,129 @@ pub(super) fn check_theme(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     );
 }
 
+/// **`theme(ratio = "units")` needs a unit on both axes, and the same kind** (ruled
+/// 2026-12-22). One unit on `x` is drawn as long as one on `y`, which says something
+/// only where both axes measure in lengths on the plane: numbers with numbers, times
+/// with times, and two log axes, whose unit is a factor. Everything else is refused
+/// with the number form, `ratio = 1`, which shapes a panel whatever its axes hold.
+///
+/// A freed axis is refused because each panel would need a shape of its own, and the
+/// panels of a facet have one. `map()` refuses every `ratio` already
+/// (`check_map`), since its projection sets both.
+pub(super) fn check_equal_units(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+) {
+    if !spec.theme.equal_units() {
+        return;
+    }
+    const SAYS: &str = "gog: `theme(ratio = \"units\")` draws one unit on `x` as long as one \
+                        unit on `y`";
+    const SQUARE: &str = "To set the panel's shape without the units, give `ratio` a number: \
+                          `ratio = 1` is a square.";
+    let mut refuse = |why: String, fix: &str| out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!("{SAYS}, and {why}. {fix}"),
+    });
+    // The space the renderer draws in, so a bare `z`, which makes a cube with no
+    // `space()` written, is answered as the cube it is.
+    let space = match space_of(spec) {
+        SpaceKind::Flat => None,
+        SpaceKind::Map => return,
+        SpaceKind::Space => Some("in the cube both are the floor's sides, seen at an angle"),
+        SpaceKind::Polar => Some("in `polar()` one is an angle and the other a radius"),
+        SpaceKind::Globe => Some("on a `globe()` both are degrees on the sphere"),
+        SpaceKind::Nest => Some("a `nest()` packing has no axes"),
+        SpaceKind::Network => Some("a network's positions are the layout's, which are not measured"),
+    };
+    if let Some(why) = space {
+        refuse(why.to_string(), "Drop `ratio`.");
+        return;
+    }
+    let laid_out = spec.layers.iter().flat_map(|l| &l.transforms).find(|t| matches!(t,
+        Transform::Partition | Transform::Flow | Transform::Cluster | Transform::Layout));
+    if let Some(t) = laid_out {
+        refuse(format!("`{}` lays the plot out itself, so its axes do not share a unit",
+                       transform_name(t)), SQUARE);
+        return;
+    }
+    let frame = |layer: &Layer| layer.data.as_ref().or(spec.data.as_ref()).and_then(|t| data.get(t));
+    // A category on either axis is said first: it settles the question by itself.
+    let category = |ch: &Channel| spec.layers.iter().find_map(|layer| {
+        let def = spec.position_for(layer, ch)?;
+        (def.scale == Some(ScaleType::Category)
+            || frame(layer).is_some_and(|d| actual_type(d, &def.field) == Some(VarType::Discrete)))
+            .then(|| def.field.clone())
+    });
+    for ch in [Channel::X, Channel::Y] {
+        if let Some(field) = category(&ch) {
+            refuse(format!("`{}({field})` holds categories, which have no unit", channel_name(&ch)), SQUARE);
+            return;
+        }
+    }
+    // What each axis measures, as the sentence writes it. An axis no column is bound
+    // to holds the statistic's own answer, a count or a share, which is a number.
+    let reads = |ch: Channel| -> Option<&'static str> {
+        let mut measured = false;
+        for layer in &spec.layers {
+            let df = frame(layer);
+            let dated = |field: &str| df.is_some_and(|d| d.time_unit(field).is_some());
+            let on = |ch: &Channel| spec.position_for(layer, ch).map(|d| d.field.as_str());
+            // `bounds()` holds its axis by two columns: the first pair on the measure,
+            // `start` and `end` on the other. A zone over dates on `y` measures along `x`.
+            let time = |ch: Channel| on(&ch).is_some_and(dated);
+            let turned = layer.mark == Mark::Zone && layer.bounds.is_some()
+                && zone_axes_orient(false, false, time(Channel::X), time(Channel::Y)) == Orient::Horizontal;
+            let measure = if turned { Channel::X } else { super::scales::synth_axis(spec, layer, df) };
+            let ends = layer.bounds.as_ref().and_then(|b| if measure == ch { b.lower.as_deref() }
+                                                          else { b.start.as_deref() });
+            for field in on(&ch).into_iter().chain(ends) {
+                measured = true;
+                if dated(field) {
+                    return Some("time");
+                }
+            }
+            measured |= measure == ch && !layer.transforms.is_empty();
+        }
+        measured.then_some("numbers")
+    };
+    let (x, y) = match (reads(Channel::X), reads(Channel::Y)) {
+        (Some(x), Some(y)) => (x, y),
+        (x, _) => {
+            let c = if x.is_none() { "x" } else { "y" };
+            refuse(format!("nothing is measured on `{c}` here"), SQUARE);
+            return;
+        }
+    };
+    if x != y {
+        refuse(format!("here `x` measures {x} and `y` {y}, so the two have no unit in common"), SQUARE);
+        return;
+    }
+    let scale = |ch: Channel| crate::scale::warp_of(spec.axis_def(&ch));
+    let power = |w: Option<crate::scale::Warp>| matches!(w, Some(crate::scale::Warp::Power(_)));
+    let (wx, wy) = (scale(Channel::X), scale(Channel::Y));
+    if power(wx) || power(wy) {
+        let c = if power(wx) { "x" } else { "y" };
+        refuse(format!("on the power scale of `{c}` a unit is drawn shorter as the values grow, so it \
+                        has no one length"),
+               "Leave `scale` out on that axis, or give `ratio` a number: `ratio = 1` is a square.");
+        return;
+    }
+    if wx.is_some() != wy.is_some() {
+        let c = if wx.is_some() { "x" } else { "y" };
+        refuse(format!("only `{c}` is on a log scale, where equal steps are factors and not \
+                        differences"),
+               "Give both axes `scale = \"log\"`, or neither, or give `ratio` a number: \
+                `ratio = 1` is a square.");
+        return;
+    }
+    let freed = [Channel::X, Channel::Y].into_iter().find(|ch| spec.axis_def(ch).is_some_and(|d| d.free));
+    if let Some(ch) = freed {
+        refuse(format!("`{}(free = )` gives each panel a range of its own, so each would need a \
+                        shape of its own", channel_name(&ch)),
+               "Drop `free`, so the panels share one range, or drop `ratio`.");
+    }
+}
+
 /// The smallest plot worth drawing, in pixels. Below this there is no room for a
 /// panel once the margins have taken theirs, so the answer is a refusal with the
 /// number in it rather than an empty rectangle.
@@ -258,7 +394,7 @@ pub(super) const MIN_PLOT_SIZE: f64 = 40.0;
 
 /// The smallest panel `theme(panel_width =, panel_height =)` takes, in pixels:
 /// below it a panel holds no tick and no mark a reader can make out.
-pub(super) const MIN_PANEL_SIZE: f64 = 20.0;
+pub(crate) const MIN_PANEL_SIZE: f64 = 20.0;
 
 /// The smallest type size that is still type, in pixels. Its job is less to rule
 /// out tiny text than to catch `theme(font_size = 1.5)` — the reading in which

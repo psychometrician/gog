@@ -496,6 +496,7 @@ gloss:
   - {en: "a mark drawn horizontally (horizontal bars, boxes, whiskers)", ko: "가로 + the mark's word: 가로 막대, 가로 상자, 가로 whisker", status: draft, note: "box.ko 2026-10-27, after bar.ko and interval.ko"}
   - {en: "ordinary values / unusual values (what a box plot separates)", ko: "흔한 값 / 흔치 않은 값", status: draft, avoid: [특이값, 특이한 값], note: "box.ko 2026-10-27; 특이값 is the singular value of linear algebra and some textbooks' outlier, and 이상값 is ruled for outlier"}
   - {en: deterministic, ko: 결정론적, status: draft, avoid: [결정적], note: "text.ko 2026-10-27; 결정적 reads first as 'decisive'. Korean computing writes 결정론적 알고리즘"}
+  - {en: "equal units on both axes (`theme(ratio = \"units\")`)", ko: "두 축에서 한 단위의 길이를 같게 그리기 / x의 한 단위를 y의 한 단위와 같은 길이로", status: draft, avoid: [같은 단위], note: "style.ko, rule.ko, coverage.ko, both phrasebooks, 2026-12-22; 한 단위 is one unit of the axis's numbers, and 같은 단위 is kept for the unit of measure (미터, 센티미터). Read-aloud: 두 축에서 한 단위의 길이가 같은"}
   - {en: "the unit letter on a short number or tick (K, M, B, T)", ko: "단위 기호", status: draft, note: "text.ko 2026-10-27; B and T read 10억, 1조"}
   - {en: "exporter / importer", ko: "수출국 / 수입국", status: draft}
   - {en: "random-number generator", ko: "난수 생성기", status: draft}

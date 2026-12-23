@@ -323,7 +323,7 @@ fn a_map_refuses_what_it_cannot_place_and_says_what_to_write_instead() {
     // The projection owns the panel's shape, so the setting is refused rather
     // than accepted and then overridden.
     let mut squashed = map_base().layer(Layer::new(Mark::Point));
-    squashed.theme.ratio = Some(1.0);
+    squashed.theme.ratio = Some(1.0.into());
     let out = check(&squashed, &data());
     assert!(
         out.iter().any(|d| d.kind == DiagnosticKind::Illegal
@@ -17616,4 +17616,87 @@ fn a_chain_offered_on_the_readers_line_says_when_it_joins_nothing() {
     text.channels.insert(Channel::Color, ChannelDef::field("g"));
     assert!(msgs(&check(&text, &d)).join(" ").contains(
         "`bar * bin * dodge(along = \"x\") + x(<a>) + y(<b>) + space()` as a bar, with the groups side by side."));
+}
+
+/// **`theme(ratio = "units")` is refused where the axes share no unit** (ruled
+/// 2026-12-22): a category, a date beside a number, one log axis, a power scale, an
+/// empty axis, a freed axis, a layout, and every space but the plane. A bare `z`
+/// draws the cube with no `space()` written, and is answered as the cube.
+#[test]
+fn equal_units_are_refused_where_the_axes_share_no_unit() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let d = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("k", s(&["a", "b", "c"]))
+        .with_float("x", vec![1.0, 2.0, 3.0])
+        .with_float("y", vec![2.0, 4.0, 3.0])
+        .with_float("w", vec![2.0, 4.0, 3.0])
+        .with_time("day", vec![0.0, 86_400.0, 172_800.0], crate::time::TimeUnit::Day)
+        .with_time("end", vec![86_400.0, 172_800.0, 259_200.0], crate::time::TimeUnit::Day))]);
+    let on = |mark: Mark, x: Option<&str>, y: Option<&str>| {
+        let mut p = PlotSpec::new().data("t").layer(Layer::new(mark));
+        if let Some(x) = x { p = p.x(x); }
+        if let Some(y) = y { p = p.y(y); }
+        p.theme.ratio = Some(crate::ir::Ratio::Named("units".into()));
+        p
+    };
+    let refused = |p: &PlotSpec, words: &str| {
+        let out = check(p, &d);
+        assert!(out.iter().any(|m| m.kind == DiagnosticKind::Illegal && m.message.contains(words)),
+                "{words}: {:?}", msgs(&out));
+    };
+    let clean = |p: &PlotSpec, what: &str| {
+        let out = check(p, &d);
+        assert!(!out.iter().any(|m| m.is_fatal()), "{what}: {:?}", msgs(&out));
+    };
+    let point = |x: &str, y: &str| on(Mark::Point, Some(x), Some(y));
+    clean(&point("x", "y"), "numbers");
+    clean(&point("day", "end"), "dates");
+    let mut hist = on(Mark::Bar, Some("x"), None);
+    hist.layers[0].transforms.push(Transform::Bin);
+    clean(&hist, "a histogram's counts are numbers");
+
+    refused(&point("k", "y"), "`x(k)` holds categories, which have no unit");
+    refused(&point("x", "k"), "`y(k)` holds categories, which have no unit");
+    refused(&point("day", "y"), "here `x` measures time and `y` numbers");
+    refused(&point("x", "day"), "here `x` measures numbers and `y` time");
+    let mut pile = on(Mark::Bar, None, None);
+    pile.layers[0].transforms.push(Transform::Count);
+    refused(&pile, "nothing is measured on `x` here");
+
+    // A pair of bounds is what its axis measures: dates on `x`, or dates on `y`.
+    let mut upright = on(Mark::Zone, Some("day"), None);
+    upright.layers[0] = Layer::new(Mark::Zone).bounds("x", "y");
+    refused(&upright, "here `x` measures time and `y` numbers");
+    let mut lying = on(Mark::Zone, None, Some("day"));
+    lying.layers[0] = Layer::new(Mark::Zone).bounds("x", "y");
+    refused(&lying, "here `x` measures numbers and `y` time");
+
+    let scaled = |ch: Channel, scale: ScaleType| {
+        let mut p = point("x", "y");
+        (if ch == Channel::X { &mut p.x } else { &mut p.y }).as_mut().unwrap().scale = Some(scale);
+        p
+    };
+    refused(&scaled(Channel::X, ScaleType::Log), "only `x` is on a log scale");
+    refused(&scaled(Channel::Y, ScaleType::Log), "only `y` is on a log scale");
+    let mut root = scaled(Channel::Y, ScaleType::Power);
+    root.y.as_mut().unwrap().exponent = Some(0.5);
+    refused(&root, "on the power scale of `y`");
+    refused(&scaled(Channel::X, ScaleType::Category), "holds categories");
+
+    let mut freed = point("x", "y").facet_col("k");
+    clean(&freed, "a facet shares its ranges");
+    freed.y.as_mut().unwrap().free = true;
+    refused(&freed, "`y(free = )` gives each panel a range of its own");
+
+    refused(&point("x", "y").z("w"), "in the cube both are the floor's sides");
+    let mut rose = on(Mark::Bar, Some("k"), Some("y"));
+    rose.coord = CoordSpace::Polar(crate::ir::PolarView { start: 0.0 });
+    refused(&rose, "in `polar()` one is an angle and the other a radius");
+
+    let mut word = point("x", "y");
+    word.theme.ratio = Some(crate::ir::Ratio::Named("equal".into()));
+    refused(&word, "`theme(ratio = \"equal\")` is not a shape a panel can have");
+    let mut both = point("x", "y");
+    (both.theme.panel_width, both.theme.panel_height) = (Some(300.0), Some(200.0));
+    refused(&both, "Keep two of the three");
 }

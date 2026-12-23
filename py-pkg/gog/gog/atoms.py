@@ -5255,7 +5255,7 @@ def theme(
     preset: Optional[str] = None,
     *,
     grid: Optional[str] = None,
-    ratio: Optional[float] = None,
+    ratio: Optional[Union[float, str]] = None,
     tick_angle: Optional[float] = None,
     font_size: Optional[float] = None,
     background: Optional[str] = None,
@@ -5302,9 +5302,12 @@ def theme(
         Which gridlines are drawn: "both", "x", "y" or "none", named by the
         axis whose ticks they mark, so the setting means the same in
         `polar()`, where the y axis's gridlines are rings.
-    ratio : float, optional
+    ratio : float or "units", optional
         The panel's width divided by its height, one positive number. 1 is a
-        square.
+        square. "units" takes the shape from the axes instead: one unit on `x`
+        is drawn as long as one unit on `y`, so the line y = x runs at 45
+        degrees. Both axes must hold numbers, or both dates, and a panel too
+        thin to read is refused.
     tick_angle : float, optional
         Degrees to turn the x tick labels through, from -90 to 90. Category
         names that do not fit side by side are turned to 90 without it, and
@@ -5428,12 +5431,14 @@ def theme(
             + ", ".join(f'"{v}"' for v in _GRID_VALUES[:-1])
             + f' or "{_GRID_VALUES[-1]}".'
         )
-    if ratio is not None and (
-        isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or ratio <= 0
+    if ratio is not None and ratio != "units" and (
+        isinstance(ratio, bool) or not isinstance(ratio, (int, float))
+        or not _math.isfinite(ratio) or ratio <= 0
     ):
         raise GogError(
-            "gog: `theme(ratio=)` is the panel's width divided by its height, so it "
-            "needs one positive number. `ratio=1` is a square."
+            "gog: `theme(ratio=)` is the panel's width divided by its height, one "
+            "positive number, or `\"units\"`, which draws one unit on `x` as long as "
+            "one unit on `y`. `ratio=1` is a square."
         )
     if tick_angle is not None and (
         isinstance(tick_angle, bool)
@@ -5534,7 +5539,7 @@ def theme(
         "theme",
         preset=preset,
         grid=grid,
-        ratio=None if ratio is None else float(ratio),
+        ratio=ratio if ratio is None or isinstance(ratio, str) else float(ratio),
         tick_angle=None if tick_angle is None else float(tick_angle),
         font_size=None if font_size is None else float(font_size),
         background=background,

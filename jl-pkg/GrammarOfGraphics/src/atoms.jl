@@ -4524,7 +4524,9 @@ which say how big the whole picture is and how far apart its plots are.
   the axis whose ticks they mark. That is what lets the setting work in
   `polar()`, where the gridlines of the y axis are rings.
 - `ratio`: the panel's width divided by its height, one positive number. `1` is
-  a square.
+  a square. `"units"` takes the shape from the axes instead: one unit on `x` is
+  drawn as long as one unit on `y`, so the line y = x runs at 45 degrees. Both
+  axes must hold numbers, or both dates, and a panel too thin to read is refused.
 - `tick_angle`: degrees to turn the x tick labels through, between -90 and 90.
   Category names that do not fit side by side are turned to 90 without it, and
   some are left out when even that is not enough, so state an angle only to choose one.
@@ -4626,9 +4628,11 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
     grid === nothing || grid in GRID_VALUES ||
         throw(GogError("gog: `theme(grid = )` is one of " *
                        join(["\"$v\"" for v in GRID_VALUES], ", ", " or ") * "."))
-    if ratio !== nothing && (!(ratio isa Real) || ratio isa Bool || !isfinite(ratio) || ratio <= 0)
-        throw(GogError("gog: `theme(ratio = )` is the panel's width divided by its " *
-                       "height, so it needs one positive number. `ratio = 1` is a square."))
+    if ratio !== nothing && ratio != "units" &&
+       (!(ratio isa Real) || ratio isa Bool || !isfinite(ratio) || ratio <= 0)
+        throw(GogError("gog: `theme(ratio = )` is the panel's width divided by its height, " *
+                       "one positive number, or `\"units\"`, which draws one unit on `x` as " *
+                       "long as one unit on `y`. `ratio = 1` is a square."))
     end
     if tick_angle !== nothing && (!(tick_angle isa Real) || tick_angle isa Bool ||
                                   !isfinite(tick_angle) || abs(tick_angle) > 90)
@@ -4709,7 +4713,7 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
     Atom(:theme, Dict{Symbol,Any}(
         :preset => preset === nothing ? nothing : String(preset),
         :grid => grid === nothing ? nothing : String(grid),
-        :ratio => ratio === nothing ? nothing : Float64(ratio),
+        :ratio => ratio isa Real ? Float64(ratio) : ratio,
         :tick_angle => tick_angle === nothing ? nothing : Float64(tick_angle),
         :font_size => font_size === nothing ? nothing : Float64(font_size),
         :background => background === nothing ? nothing : String(background),

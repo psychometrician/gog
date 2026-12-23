@@ -8456,3 +8456,23 @@ assert _strokes(_past, line * smooth)[0] == 1
 _n, _told = _strokes([10, 20, 90, 30, 90, 20, 10], line)
 assert _n == 2 and "1 value here has no neighbor" in _told, (_n, _told)
 ok("a line breaks at a value the limits leave out, and a fitted curve is cut there")
+
+# `theme(ratio="units")` draws one unit on x as long as one unit on y, so 20 units
+# up are twice 10 units across, whatever shape the image is. The same block runs in
+# all four bindings.
+_t = data({"u": [0, 10, 0], "v": [0, 0, 20], "k": ["a", "b", "c"]})
+_svg = render_svg(_t + point + x(col.u) + y(col.v) + theme(ratio="units"))
+_at = [(float(cx), float(cy)) for cx, cy in re.findall(r'<circle cx="([^"]*)" cy="([^"]*)"', _svg)]
+_across, _up = _at[1][0] - _at[0][0], _at[0][1] - _at[2][1]
+assert _across > 20 and abs(_up / _across - 2) < 0.01, (_across, _up)
+for _write, _words in [
+    (lambda: render_svg(_t + point + x(col.k) + y(col.v) + theme(ratio="units")),
+     "holds categories, which have no unit"),
+    (lambda: theme(ratio="equal"), 'or `"units"`'),
+]:
+    try:
+        _write()
+        raise AssertionError(f"this should be refused: {_words}")
+    except GogError as _e:
+        assert _words in str(_e), _e
+ok("equal units draw one unit as long on both axes")

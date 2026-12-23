@@ -6816,7 +6816,7 @@ fn the_y_name_follows_a_panel_a_ratio_narrowed_and_a_circle() {
     )]);
     let mut square = PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Point));
     let free = y_name_x(&SvgRenderer::default().render(&square, &data));
-    square.theme = ThemeSpec { ratio: Some(1.0), ..Default::default() };
+    square.theme = ThemeSpec { ratio: Some(1.0.into()), ..Default::default() };
     let svg = SvgRenderer::default().render(&square, &data);
     let panel_x = panel_rect(&svg).0;
     let named = y_name_x(&svg);
@@ -6850,7 +6850,7 @@ fn the_title_follows_a_panel_a_ratio_shortened_unless_strips_run_on_top() {
     };
     let mut wide = PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Point));
     wide.title = Some("Wide".into());
-    wide.theme = ThemeSpec { ratio: Some(3.0), ..Default::default() };
+    wide.theme = ThemeSpec { ratio: Some(3.0.into()), ..Default::default() };
     let svg = SvgRenderer::default().render(&wide, &data);
     let (top, ty) = (panel_rect(&svg).1, title_y(&svg));
     assert!(top > 100.0, "the premise: the ratio left room above the panel: {top}");
@@ -12092,7 +12092,7 @@ fn a_plot_with_its_legend_on_the_left_keeps_its_own_y_name() {
 fn a_y_name_at_its_end_moves_down_with_its_panel() {
     let (mut spec, t) = five_keyed(None);
     spec.theme.axis_label = Some("end".into());
-    spec.theme.ratio = Some(4.0);
+    spec.theme.ratio = Some(4.0.into());
     let drawn = draw_at(&spec, &t, 600.0, 600.0);
     let panel = rects_with(&drawn.svg, r##"fill="#f5f5f8""##)[0];
     let name = drawn.svg.split("<text ").find(|t| t.contains(r#"text-anchor="start">Y<"#))
@@ -16396,7 +16396,7 @@ fn a_sketch_bends_every_shape_and_no_word() {
 #[test]
 fn a_sketch_filter_is_named_for_its_drawing() {
     let a = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() });
-    let b = faceted(ThemeSpec { preset: Some("sketch".into()), ratio: Some(1.0), ..Default::default() });
+    let b = faceted(ThemeSpec { preset: Some("sketch".into()), ratio: Some(1.0.into()), ..Default::default() });
     let id = |svg: &str| -> String {
         let at = svg.find("<filter id=\"").expect("a filter") + 12;
         svg[at..].split('"').next().unwrap().to_string()
@@ -19869,4 +19869,69 @@ fn a_value_alone_between_two_breaks_is_said() {
     assert!(!said.contains("no neighbor"), "{said}");
     let said = plot(vec![Layer::new(Mark::Line)], 100.0);
     assert!(!said.contains("no neighbor"), "{said}");
+}
+
+/// **`theme(ratio = "units")` draws one unit on `x` as long as one on `y`** (ruled
+/// 2026-12-22): on numbers, on dates, on two log axes whose labels sit in different
+/// bases, in every panel of a facet, and with a stated panel width. The axes keep
+/// the ranges they had, and a panel too thin to read is refused with both ranges.
+#[test]
+fn equal_units_draw_one_unit_as_long_on_both_axes() {
+    let circles = |svg: &str| -> Vec<(f64, f64)> {
+        svg.split("<circle ").skip(1).map(|c| {
+            let n = |k: &str| c[c.find(k).unwrap() + k.len()..].split('"').next().unwrap().parse().unwrap();
+            (n("cx=\""), n("cy=\""))
+        }).collect()
+    };
+    let units = || ThemeSpec { ratio: Some(crate::ir::Ratio::Named("units".into())), ..Default::default() };
+    let day = 86_400.0;
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("x", vec![0.0, 10.0, 0.0])
+            .with_float("y", vec![0.0, 0.0, 20.0])
+            .with_time("sown", vec![0.0, 10.0 * day, 0.0], crate::time::TimeUnit::Day)
+            .with_time("cut", vec![0.0, 0.0, 20.0 * day], crate::time::TimeUnit::Day)
+            .with_float("a", vec![1.0, 10.0, 1.0])
+            .with_float("b", vec![1.0, 1.0, 100.0])
+            .with_float("far", vec![0.0, 5000.0, 0.0])
+            .with_str("k", vec!["p".into(), "q".into(), "p".into()]),
+    )]);
+    let base = |x: &str, y: &str| {
+        let mut p = PlotSpec::new().data("t").x(x).y(y).layer(Layer::new(Mark::Point));
+        p.theme = units();
+        p
+    };
+    let even = |spec: &PlotSpec, what: &str| {
+        let drawn = SvgRenderer::default().draw(spec, &data);
+        assert!(!drawn.remarks.iter().any(|d| d.is_fatal()), "{what}: {:?}", drawn.remarks);
+        let c = circles(&drawn.svg);
+        let (dx, dy) = (c[1].0 - c[0].0, c[0].1 - c[2].1);
+        assert!(dx > 20.0 && (dy / dx - 2.0).abs() < 0.01, "{what}: 1 step is {dx}, 2 steps are {dy}");
+    };
+    even(&base("x", "y"), "numbers");
+    even(&base("sown", "cut"), "dates");
+    let mut log = base("a", "b");
+    log.x.as_mut().unwrap().scale = Some(ScaleType::Log);
+    log.y.as_mut().unwrap().scale = Some(ScaleType::Log);
+    even(&log, "two log axes");
+    log.x.as_mut().unwrap().base = Some(2.0);
+    even(&log, "two log axes, one labeled in twos");
+
+    // The ranges are the ones the plot had without it: the panel gives way.
+    let mut free = base("x", "y");
+    free.theme = ThemeSpec::default();
+    let words = |spec: &PlotSpec| {
+        let svg = SvgRenderer::default().render(spec, &data);
+        svg.split("<text ").skip(1).map(|t| t[t.find('>').unwrap() + 1..t.find("</text>").unwrap()].to_string())
+            .filter(|t| t.parse::<f64>().is_ok_and(|v| v == 0.0 || v == 20.0)).collect::<Vec<_>>()
+    };
+    assert_eq!(words(&base("x", "y")), words(&free));
+
+    // Too thin to read, refused with both ranges.
+    let thin = SvgRenderer::default().draw(&base("far", "y"), &data);
+    let said = thin.remarks.iter().find(|d| d.is_fatal()).expect("a panel 2 px tall is refused");
+    for words in ["`x` runs from -250 to 5250 and `y` from -1 to 21", "px tall, too thin to read", "`ratio = 1` is a square"] {
+        assert!(said.message.contains(words), "{words}: {}", said.message);
+    }
 }

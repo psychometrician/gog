@@ -4209,6 +4209,9 @@ palette <- function(pal) {
 #'   named by the *axis* whose ticks they mark — so the setting means the same
 #'   in `polar()`, where the y axis's gridlines are rings.
 #' @param ratio The panel's width divided by its height. `1` is a square.
+#'   `"units"` takes the shape from the axes instead: one unit on `x` is drawn as
+#'   long as one unit on `y`, so the line y = x runs at 45 degrees. Both axes must
+#'   hold numbers, or both dates, and a panel too thin to read is refused.
 #' @param tick_angle Degrees to turn the x tick labels through, between -90 and
 #'   90. Category names that do not fit side by side are turned to 90 without
 #'   it, and some are left out when even that is not enough, so state an angle
@@ -4304,10 +4307,11 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
     stop("gog: `theme(grid = )` is one of \"both\", \"x\", \"y\" or \"none\".",
          call. = FALSE)
   }
-  if (!is.null(ratio) && !(is.numeric(ratio) && length(ratio) == 1 &&
-                           is.finite(ratio) && ratio > 0)) {
-    stop("gog: `theme(ratio = )` is the panel's width divided by its height, so it ",
-         "needs one positive number. `ratio = 1` is a square.", call. = FALSE)
+  if (!is.null(ratio) && !identical(ratio, "units") &&
+      !(is.numeric(ratio) && length(ratio) == 1 && is.finite(ratio) && ratio > 0)) {
+    stop("gog: `theme(ratio = )` is the panel's width divided by its height, one ",
+         "positive number, or `\"units\"`, which draws one unit on `x` as long as one ",
+         "unit on `y`. `ratio = 1` is a square.", call. = FALSE)
   }
   if (!is.null(tick_angle) && !(is.numeric(tick_angle) && length(tick_angle) == 1 &&
                                 is.finite(tick_angle) && abs(tick_angle) <= 90)) {
