@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: flow.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: flow.qmd, commit: 9582f015}
 ---
 
 # 흐름(flow)
