@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: map.qmd, commit: 3b10e314}
+gog-translation: {lang: ko, source: map.qmd, commit: e8b79ac7}
 ---
 
 # 지도(map)
@@ -682,9 +682,9 @@ data(us_counties) + zone + x(lon) + y(lat) + group(county) + color(poverty) +
 
 가장 진한 카운티는 주로 세 지역에 모여 있습니다. 미시시피강 하류를 따라 늘어선 곳, 켄터키주 동부의 산지, 그리고 사우스다코타주입니다. 미시시피강 옆 미시시피주에 있는 Issaquena County는 빈곤율이 49.6%로 모든 카운티 가운데 가장 높았습니다. 강 건너 루이지애나주의 East Carroll Parish는 46.5%였습니다. 루이지애나주에서는 카운티를 패리시(parish)라고 부릅니다. 켄터키주 동부에서는 Martin County가 48.1%였습니다. 텍사스주 남부는 이 세 지역보다 색이 옅습니다. Mexico와 맞닿은 국경을 따라 Maverick County에서 남동쪽으로 Cameron County까지 이어진 카운티 여섯 곳은 빈곤율이 22%에서 31% 사이였습니다. 그래도 이 빈곤율은 카운티 10곳 가운데 9곳보다 높습니다.
 
-사우스다코타주에서 가장 진한 카운티는 원주민 보호구역(reservation)에 있습니다. 원주민 보호구역은 아메리카 원주민 부족을 위해 따로 정해 둔 땅입니다. Ziebach County는 46.2%, Oglala Lakota County는 37.1%였습니다. 빈곤율이 3.3%로 모든 카운티 가운데 가장 낮은 Lincoln County도 사우스다코타주에 있습니다. 수폴스(Sioux Falls)시의 남쪽 지역이 이 카운티에 속합니다. 주마다 색을 하나씩 칠한 지도에서는 사우스다코타주 전체가 한 색이므로, Ziebach County의 빈곤율도 Lincoln County의 빈곤율도 알 수 없습니다.
+사우스다코타주에서는 Ziebach County가 46.2%, Oglala Lakota County가 37.1%였습니다. 빈곤율이 3.3%로 모든 카운티 가운데 가장 낮은 Lincoln County도 사우스다코타주에 있습니다. 수폴스(Sioux Falls)시의 남쪽 지역이 이 카운티에 속합니다. 주마다 색을 하나씩 칠한 지도에서는 사우스다코타주 전체가 한 색이므로, Ziebach County의 빈곤율도 Lincoln County의 빈곤율도 알 수 없습니다.
 
-이보다 작은 진한 지역이 남서부에도 있습니다. 애리조나주와 뉴멕시코주가 만나는 곳입니다. 뉴멕시코주의 McKinley County는 34.3%, 애리조나주의 Apache County는 29.6%였습니다. 두 카운티 모두 땅의 상당 부분이 미국에서 가장 넓은 원주민 보호구역인 나바호 네이션(Navajo Nation) 안에 있습니다.
+이보다 작은 진한 지역이 남서부에도 있습니다. 애리조나주와 뉴멕시코주가 만나는 곳입니다. 뉴멕시코주의 McKinley County는 34.3%, 애리조나주의 Apache County는 29.6%였습니다. 두 카운티 모두 땅의 상당 부분이 미국에서 가장 넓은 원주민 보호구역(reservation)인 나바호 네이션(Navajo Nation) 안에 있습니다. 원주민 보호구역은 아메리카 원주민 부족을 위해 따로 정해 둔 땅입니다.
 
 ### 단계로 나눈 카운티의 빈곤율 {#county-rates-in-classes}
 
