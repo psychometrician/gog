@@ -477,6 +477,9 @@ smooth = with_help(_Smooth("transform", transform="smooth"), """
     Used bare, `line * smooth`, it is computed at 100 places; called, it
     takes the count given.
 
+    A curve needs three rows in each group, and three different values of
+    `x`. With two, such as a survey's two years, use `line * straight`.
+
     Parameters
     ----------
     places : int, optional
@@ -489,9 +492,9 @@ smooth = with_help(_Smooth("transform", transform="smooth"), """
         The share of the rows each local fit reads, one number above 0 and
         at most 1; 0.75 when not given. A smaller span follows the rows more
         closely, and a larger one draws a smoother curve:
-        `smooth(span=0.3)`. Each local fit needs at least three rows, so a
-        span too small for the smallest group is refused, and the message
-        names the smallest that works. It is given by name.
+        `smooth(span=0.3)`. Each local fit needs at least three rows and
+        more than one value of `x`, so a span too small for that is refused,
+        and the message names the smallest that works. It is given by name.
 
     Returns
     -------
@@ -1337,6 +1340,7 @@ smooth_band = with_help(_SmoothBand("transform", transform="smooth_band"), """
     At each point of `smooth`'s curve (a LOESS fit), `smooth_band` gives the
     low and high ends of the confidence band around it, so
     `ribbon * smooth_band + line * smooth` draws the trend with its band.
+    It needs five rows in each group, and three different values of `x`.
     Used bare it is the 95% band; called, it takes the level given.
 
     Parameters

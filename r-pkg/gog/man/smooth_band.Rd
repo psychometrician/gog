@@ -28,6 +28,7 @@ A \code{gog_atom} joined to a mark with \code{*}.
 At each point of \code{smooth}'s curve (a LOESS fit), \code{smooth_band} gives the low
 and high ends of the confidence band around it, so
 \code{ribbon * smooth_band + line * smooth} draws the trend with its band.
+It needs five rows in each group, and three different values of \code{x}.
 }
 \examples{
 # The trend, and how precisely it is known.

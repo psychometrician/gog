@@ -66,8 +66,9 @@ and only the shape changes:
 `smooth` takes two settings, both by name: `span`, how closely the curve
 follows the rows ([Choosing the span](#choosing-the-span)), and `places`, how
 many places the curve is computed at ([How many places](counting.qmd#how-many-places-places)).
-It needs continuous columns on `x` and `y`, and at least three rows in a group
-to draw a curve there. Both refusals are shown below, in the sections
+It needs continuous columns on `x` and `y`. To draw a curve in a group, it needs
+at least three rows there, and at least three different values of `x`. The
+refusals are shown below, in the sections
 [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
 [A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through). It writes its fitted values under the same `x` and `y` names, so
 the axes keep their labels.
@@ -113,7 +114,11 @@ at a few spans, as above, and look at the curves before you choose one.
 Each local fit needs at least three rows of its group. A span that leaves every
 group fewer than three is refused, and the message names the smallest span that
 works. A span that leaves only some groups too few draws no curve in those
-groups, and the message names them and a span that fits them too.
+groups, and the message names them and a span that fits them too. A span
+is also refused when every local fit reads only one value of `x`, which can
+happen when many rows share each value. With 142 countries measured in the same
+12 years, `smooth(span = 0.05)` reads one year at a time, and the message names
+0.17 as the smallest span that works.
 `smooth_band` takes the same `span`
 ([`smooth_band`](#smooth_band-the-band-around-the-curve)).
 
@@ -168,11 +173,30 @@ data(recent) + line * smooth + x(year) + y(life) + group(country) |
 
 There are 284 rows there and gog still refuses, because each country in each
 panel is its own fit and each has only two rows. The message names both splits,
-so you know which one to remove. Drop `group(country)` and each panel fits one
-curve through a continent's rows, and every continent has more than the three
-rows a fit needs.
+`continent` and `country`.
 
-gog refuses only when no group has enough rows. When some groups do, each of
+Removing `group(country)` gives each panel more than three rows, but these rows
+come from only two years. A curve needs at least three different values of `x`,
+because two values can show a rise or a fall, but not a curve. So the message
+suggests [`straight`](#straight-the-least-squares-line), which fits a straight
+line. The plot below removes `group(country)` and uses `straight`:
+
+```{r}
+data(recent) + x(year, ticks = c(2002, 2007)) + y(life) +
+  point + style(color = "lightgray") + line * straight +
+  title("Two years: one straight line per continent") |
+  facet(continent)
+```
+
+*"Given recent: x is year with ticks at 2002 and 2007, y is life, points, colored
+lightgray, and also a line derived by straight, split into panel columns by
+continent."*
+
+Each panel fits one line through all of its continent's rows. With only two
+years, the line passes through the mean of each year. Every line rises, so in all
+five continents the mean life expectancy was higher in 2007 than in 2002.
+
+gog refuses only when no group can have a curve. When some groups can, each of
 those gets its curve, and the message names the groups that get no curve. In
 `gapminder_2007`, Oceania has two countries, and every other continent has 25 or
 more:

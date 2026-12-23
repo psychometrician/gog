@@ -99,6 +99,7 @@ import {
   shape,
   range,
   smooth,
+  smooth_band,
   space,
   stack,
   repel,
@@ -106,6 +107,7 @@ import {
   contour,
   step,
   straight,
+  straight_band,
   style,
   theme,
   text,
@@ -977,10 +979,30 @@ test("smooth needs three rows in every cell it fits", () => {
   assert.match(fit({ x: [1, 2, 3], y: [1, 2, 3] }), /^<svg /, "three rows is a fit");
 
   const split = { g: ["a", "a", "b", "b", "c", "c"],
-                  x: [1, 2, 1, 2, 1, 2], y: [1, 2, 2, 1, 1, 3] };
+                  x: [1, 2, 3, 4, 5, 6], y: [1, 2, 2, 1, 1, 3] };
   refuses(() => fit(split, group(col.g)), /at least 3/);
   refuses(() => fit(split, group(col.g)), /Drop the split/);
   refuses(() => fit(split, group(col.g)), /`g`/);
+});
+
+// Over two values of `x` a curve was two flat lines and a jump. It is refused with the
+// line that does fit them, and the refusal reads the rows a `limits` keeps.
+test("a curve needs three values of x, and the line it offers draws", () => {
+  const twos = { x: [2002, 2002, 2002, 2002, 2007, 2007, 2007, 2007], y: [1, 3, 2, 4, 3, 5, 4, 6] };
+  const at = [...Array(48).keys()];
+  const years = { x: at.map((i) => Math.floor(i / 4) + 1),
+                  y: at.map((i) => Math.floor(i / 4) + 1 + [0, 2, 1, 3][i % 4]) };
+  const draw = (d, block, xs = x(col.x)) => () => render_svg(plot(data(d), block, xs, y(col.y)));
+
+  refuses(draw(twos, layer(line, smooth)), /needs three different ones/);
+  refuses(draw(twos, layer(ribbon, smooth_band)), /Write `straight_band` in place of `smooth_band`/);
+  refuses(draw(years, layer(line, smooth), x(col.x, { limits: [0, 2.5] })),
+    /Inside the limits, the rows have two values of `x`\./);
+  refuses(draw(years, layer(line, smooth({ span: 0.1 }))), /Give a span of at least 0\.19/);
+  for (const p of [draw(twos, layer(line, straight)), draw(twos, layer(ribbon, straight_band)),
+                   draw(years, layer(line, smooth({ span: 0.19 })))]) {
+    assert.match(p(), /^<svg /, "the sentence a smooth refusal offers must draw");
+  }
 });
 
 test("a missing value is dropped and reported, never dropped in silence", () => {

@@ -688,6 +688,9 @@ function straightAtom(raw) {
  * `layer(ribbon, smooth_band)` draws the band around it; for a straight line,
  * use `straight`.
  *
+ * A curve needs three rows in each group, and three different values of `x`.
+ * With two, such as a survey's two years, use `layer(line, straight)`.
+ *
  * Write `smooth` bare for 100 places at a span of 0.75, or call it with
  * `places` or `span` by name. A number written in order, as in `smooth(200)`,
  * throws a `GogError`, because both are said by name.
@@ -700,9 +703,9 @@ function straightAtom(raw) {
  * @param {number} [options.span] The share of the rows each local fit reads,
  *   one number above 0 and at most 1; 0.75 when not given. A smaller span
  *   follows the rows more closely, and a larger one draws a smoother curve:
- *   `smooth({ span: 0.3 })`. Each local fit needs at least three rows, so a
- *   span too small for the smallest group is refused, and the message names
- *   the smallest that works.
+ *   `smooth({ span: 0.3 })`. Each local fit needs at least three rows and more
+ *   than one value of `x`, so a span too small for that is refused, and the
+ *   message names the smallest that works.
  * @returns {Atom} The transform, with its count of places and its span.
  *
  * @example
@@ -1832,7 +1835,8 @@ export const confidence = callableAtom(
  * It gives the low and high ends around `smooth`'s curve, as `confidence` does
  * around `mean`. At each point of the LOESS curve it gives the fit's low and
  * high ends, so `layer(ribbon, smooth_band)` written with `layer(line, smooth)`
- * draws the trend with its band. Write it bare for a 95% band at 100 places,
+ * draws the trend with its band. It needs five rows in each group, and three
+ * different values of `x`. Write it bare for a 95% band at 100 places,
  * or call it to choose the level and the count of places.
  *
  * @param {number} [level] The confidence level, one number between 0 and 1, not

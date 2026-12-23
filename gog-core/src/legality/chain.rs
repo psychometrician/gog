@@ -1170,6 +1170,11 @@ pub(crate) fn split_fields_of(layer: &Layer) -> Vec<&str> {
 /// names every such cell by every column that makes it ([`note_unfitted`]). When
 /// none is left to draw, the sentence asks for a fit and gets none anywhere, and it
 /// is refused as before, in the same words.
+///
+/// **Counted over the rows the drawing fits** (ruled 2026-12-22): the ones a stated
+/// `limits` keeps, in each panel, in each frame of a `play`. Counted over the whole
+/// table, `x(year, limits = c(2000, 2010))` left a fit two years and no message, and
+/// a frame of a sequence was never counted at all.
 pub(super) fn check_smooth_rows(
     out: &mut Vec<Diagnostic>,
     spec: &PlotSpec,
@@ -1193,11 +1198,12 @@ pub(super) fn check_smooth_rows(
         return;
     }
 
-    // The partition, in the renderer's own terms: the two facet columns and the
-    // splitting channel. A key that names no column contributes nothing, so an
-    // unfaceted, ungrouped plot is one cell — the whole frame — which is the same
-    // code, degenerate, exactly as `transform::apply` treats it.
-    let keys: Vec<&str> = spec
+    // The partition, in the renderer's own terms: the two facet columns, the
+    // splitting channel, and the moments of a `play`. A key that names no column
+    // contributes nothing, so an unfaceted, ungrouped plot is one cell — the whole
+    // frame — which is the same code, degenerate, exactly as `transform::apply`
+    // treats it.
+    let mut keys: Vec<&str> = spec
         .facet
         .as_ref()
         .into_iter()
@@ -1206,7 +1212,23 @@ pub(super) fn check_smooth_rows(
         .chain(split_fields_of(layer))
         .filter(|k| df.str_col(k).is_some())
         .collect();
+    let play = layer.encodings.get(&Channel::Play).or(spec.channels.get(&Channel::Play))
+        .map(|d| d.field.as_str())
+        .filter(|p| !keys.contains(p) && (df.str_col(p).is_some() || df.float_col(p).is_some()));
+    keys.extend(play);
+    // A number or a date that plays is named as its frame is labeled.
+    let moments: HashMap<u64, String> = play.filter(|p| df.float_col(p).is_some())
+        .map(|p| crate::data::frames_across(&[df], p)).unwrap_or_default().into_iter()
+        .filter_map(|f| match f.key {
+            crate::data::FrameKey::Float(v) => Some((v.to_bits(), f.label)),
+            crate::data::FrameKey::Str(_) => None,
+        })
+        .collect();
 
+    // The rows a stated `limits` leaves out are read by no fit. When it leaves out
+    // every row, `check_limit_rows` has refused the plot already.
+    let limits = super::scales::limit_cut(spec, layer, df);
+    let within = !limits.is_empty();
     let rows = df.len();
     // Each cell's values of `x`, cells in the order their first row comes. With no
     // `x` column to read, each row stands for a value of its own, so only the rows
@@ -1214,15 +1236,16 @@ pub(super) fn check_smooth_rows(
     let xs = spec.position_for(layer, &Channel::X).and_then(|d| df.float_col(&d.field));
     let mut order: Vec<Vec<String>> = Vec::new();
     let mut cells: HashMap<Vec<String>, Vec<f64>> = HashMap::new();
-    for r in 0..rows {
-        let cell: Vec<String> = keys
+    for r in (0..rows).filter(|&r| limits.keep.get(r).copied().unwrap_or(true)) {
+        // A row with no moment is in no frame.
+        let Some(cell) = keys
             .iter()
-            .map(|k| {
-                df.str_col(k)
-                    .and_then(|c| c.get(r).cloned())
-                    .unwrap_or_default()
+            .map(|k| match (df.str_col(k), df.float_col(k)) {
+                (Some(c), _) => Some(c.get(r).cloned().unwrap_or_default()),
+                (None, Some(c)) => c.get(r).and_then(|v| moments.get(&v.to_bits()).cloned()),
+                _ => Some(String::new()),
             })
-            .collect();
+            .collect::<Option<Vec<String>>>() else { continue };
         if !cells.contains_key(&cell) {
             order.push(cell.clone());
         }
@@ -1244,23 +1267,43 @@ pub(super) fn check_smooth_rows(
         .filter_map(|c| {
             let xs = &cells[c];
             crate::transform::no_fit(&fit, xs, span)
-                .map(|why| Unfitted { cell: c.clone(), why, rows: xs.len() })
+                .map(|why| Unfitted {
+                    cell: c.clone(), why,
+                    span: match why {
+                        crate::transform::NoFit::Flat | crate::transform::NoFit::Window =>
+                            crate::transform::least_span(&fit, xs),
+                        _ => 0.0,
+                    },
+                })
         })
         .collect();
     if turned.is_empty() {
         return;
     }
     if turned.len() < order.len() {
-        note_unfitted(out, spec, layer, &fit, &keys, &turned, order.len(), span);
+        note_unfitted(out, spec, layer, &fit, &keys, play, &turned, order.len(), span);
         return;
     }
     // No cell can be fitted: the refusals, in the words they had before.
     let smallest = cells.values().map(Vec::len).min().unwrap_or(rows);
     if smallest >= min_rows {
-        check_loess_window(out, layer, &fit, smallest, &keys);
-        if turned.iter().any(|t| t.why == crate::transform::NoFit::OneX) {
-            let every = turned.iter().all(|t| t.why == crate::transform::NoFit::OneX);
-            refuse_one_x(out, spec, layer, &fit, &keys, every);
+        use crate::transform::NoFit;
+        let any = |why: NoFit| turned.iter().any(|t| t.why == why);
+        if any(NoFit::Window) {
+            let least = turned.iter().map(|t| t.span).fold(0.0, f64::max);
+            refuse_window(out, layer, &fit, smallest, least, &keys, within);
+            return;
+        }
+        // One refusal, for the cells nearest to a fit: a wider span draws the ones
+        // with three values of `x`, a line the ones with two, and nothing the ones
+        // with one.
+        if any(NoFit::Flat) {
+            let flat = turned.iter().filter(|t| t.why == NoFit::Flat).map(|t| &cells[&t.cell][..]);
+            refuse_flat(out, spec, layer, &fit, &keys, &flat.collect::<Vec<_>>(), span);
+        } else if any(NoFit::TwoX) {
+            refuse_two_x(out, spec, layer, &fit, &keys, &cells, within);
+        } else {
+            refuse_one_x(out, spec, layer, &fit, &keys, within);
         }
         return;
     }
@@ -1284,9 +1327,13 @@ pub(super) fn check_smooth_rows(
     let line_name = transform_name(&line);
     let curve_min = crate::transform::fit_min_rows(&line);
     let curve_alone = crate::transform::is_fit_band(&fit) && smallest >= curve_min;
+    // Dropping the split is no fix when the rows together have too few values of `x`.
+    let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
+    let all: Vec<f64> = cells.values().flatten().copied().collect();
+    let together = crate::transform::no_fit(&fit, &all, None);
     let (found, fix) = if keys.is_empty() {
         (
-            format!("This data has {smallest}."),
+            inside(within, &format!("this data has {smallest}.")),
             if curve_alone {
                 format!("`line * {line_name}` draws the {shape} without its band, and needs \
                          only {curve_min}.")
@@ -1297,11 +1344,17 @@ pub(super) fn check_smooth_rows(
         )
     } else {
         (
-            format!(
-                "Split by {}, the smallest group has {smallest}.",
+            inside(within, &format!(
+                "split by {}, the smallest group has {smallest}.",
                 or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
-            ),
-            if curve_alone {
+            )),
+            if together == Some(crate::transform::NoFit::TwoX) {
+                format!("Together the rows have two values of `{x}`, which cannot show a \
+                         curve either. {}", straight_instead(&fit, &cells))
+            } else if together == Some(crate::transform::NoFit::OneX) {
+                format!("Together the rows have one value of `{x}`, which cannot show a \
+                         {shape} either. Plot what you have with `point` and no transform.")
+            } else if curve_alone {
                 format!("Drop the split so the fit reads the rows together, or draw the \
                          {shape} without its band with `line * {line_name}`, which needs \
                          only {curve_min}.")
@@ -1327,15 +1380,15 @@ pub(super) fn check_smooth_rows(
 /// would now draw a different span from the one asked for, so it is refused, with
 /// the smallest span that works on these rows. Only a span that was written is
 /// asked about: the default always clears it once the row count does.
-fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
-                      smallest: usize, keys: &[&str]) {
-    let Some(span) = written_span(layer, fit).filter(|s| *s > 0.0 && *s <= 1.0) else { return };
+///
+/// `least` is the smallest span that draws every one of these cells: rows enough in
+/// each window, and more than one value of `x` ([`crate::transform::least_span`]),
+/// so the span this names is never refused in its turn.
+fn refuse_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
+                 smallest: usize, least: f64, keys: &[&str], within: bool) {
+    let Some(span) = written_span(layer, fit) else { return };
     let window = crate::transform::loess_window(smallest, span);
     let need = crate::transform::loess_min_window(fit);
-    if window >= need {
-        return;
-    }
-    let least = crate::transform::least_span(smallest, need);
     let name = transform_name(fit);
     let shape = crate::transform::fit_shape(fit);
     let piece = if crate::transform::is_fit_band(fit) {
@@ -1343,7 +1396,9 @@ fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
     } else {
         format!("a {shape}")
     };
-    let whose = if keys.is_empty() {
+    let whose = if keys.is_empty() && within {
+        format!("the {smallest} rows inside the limits")
+    } else if keys.is_empty() {
         format!("the table's {smallest} rows")
     } else {
         format!(
@@ -1367,7 +1422,8 @@ fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
 struct Unfitted {
     cell: Vec<String>,
     why: crate::transform::NoFit,
-    rows: usize,
+    /// The smallest span that would fit it, when the span is what turned it down.
+    span: f64,
 }
 
 /// The `span` the reader wrote on a LOESS fit, the only one a window is asked about:
@@ -1391,19 +1447,18 @@ fn refuse_one_x(
     layer: &Layer,
     fit: &Transform,
     keys: &[&str],
-    every: bool,
+    within: bool,
 ) {
     let name = transform_name(fit);
     let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
-    let found = if keys.is_empty() {
-        format!("Every row has the same `{x}`.")
+    let found = inside(within, &if keys.is_empty() {
+        format!("every row has the same `{x}`.")
     } else {
         format!(
-            "Split by {}, {} group has one value of `{x}`.",
+            "split by {}, every group has one value of `{x}`.",
             or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>()),
-            if every { "every" } else { "a" },
         )
-    };
+    });
     let reads = match crate::transform::line_of(fit) == Transform::Straight {
         true => "fits a line through the rows, and a line needs two different values of `x` \
                  to have a slope.",
@@ -1418,6 +1473,127 @@ fn refuse_one_x(
     });
 }
 
+/// What was found in the rows, as a sentence. Rows a `limits` left out were not
+/// counted, and the count is said to be of the rest, or it contradicts the table.
+fn inside(within: bool, found: &str) -> String {
+    let lead = if within { "inside the limits, " } else { "" };
+    let said = format!("{lead}{found}");
+    said[..1].to_uppercase() + &said[1..]
+}
+
+/// The fit for rows with two values of `x`: the least-squares line or its band,
+/// whichever these cells have the rows for. A band of a line needs three rows and the
+/// line itself two, so a cell of two rows is offered the line alone, and where every
+/// cell has one row the split goes too.
+fn straight_instead(fit: &Transform, cells: &HashMap<Vec<String>, Vec<f64>>) -> String {
+    let fits = |t: &Transform| cells.values().any(|xs| crate::transform::no_fit(t, xs, None).is_none());
+    let band = crate::transform::is_fit_band(fit);
+    let offer = if band && fits(&Transform::StraightBand) {
+        "Write `straight_band` in place of `smooth_band` to draw the band of a line"
+    } else if band && fits(&Transform::Straight) {
+        "Write `line * straight` to draw a line without a band"
+    } else if fits(&Transform::Straight) {
+        "Write `straight` in place of `smooth` to draw a line"
+    } else if band {
+        "Drop the split and write `straight_band` in place of `smooth_band` to draw the \
+         band of a line"
+    } else {
+        "Drop the split and write `straight` in place of `smooth` to draw a line"
+    };
+    format!("{offer}, or summarize the rows with `point * mean`.")
+}
+
+/// **A curve needs three different `x` values** (spec §5, ruled 2026-12-22). Over two,
+/// every local fit reads the rows of one, so the curve was two flat lines at their
+/// means with a jump halfway, which is neither the rows' trend nor a curve. A line
+/// through the two is, so that is the direction.
+fn refuse_two_x(
+    out: &mut Vec<Diagnostic>,
+    spec: &PlotSpec,
+    layer: &Layer,
+    fit: &Transform,
+    keys: &[&str],
+    cells: &HashMap<Vec<String>, Vec<f64>>,
+    within: bool,
+) {
+    let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
+    let every = cells.values().all(|xs| crate::transform::distinct_x(xs) == 2);
+    let found = inside(within, &if keys.is_empty() {
+        format!("the rows have two values of `{x}`.")
+    } else {
+        format!(
+            "split by {}, {} of `{x}`.",
+            or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>()),
+            if every { "every group has two values" } else { "no group has more than two values" },
+        )
+    });
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!(
+            "gog: `{}` {TWO_X}. {found} {}",
+            transform_name(fit), straight_instead(fit, cells)
+        ),
+    });
+}
+
+/// Why a curve is not fitted over two values of `x`, in the refusal and the note.
+const TWO_X: &str = "fits a curve across the rows' values of `x`, and needs three different \
+                     ones, because two cannot show a curve";
+
+/// **A span must reach more than one value of `x`** (ruled 2026-12-22). A span is a
+/// share of the rows, so over a column with few values, such as a survey's years, a
+/// small one can hold rows enough and still read a single value, and the curve is a
+/// staircase through the values' means.
+fn refuse_flat(
+    out: &mut Vec<Diagnostic>,
+    spec: &PlotSpec,
+    layer: &Layer,
+    fit: &Transform,
+    keys: &[&str],
+    flat: &[&[f64]],
+    span: Option<f64>,
+) {
+    let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
+    let split = if keys.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " in every group (split by {})",
+            or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
+        )
+    };
+    // The default is offered only where it draws every one of these groups.
+    let default = span.is_some()
+        && flat.iter().all(|xs| crate::transform::no_fit(fit, xs, None).is_none());
+    let or_default = match default {
+        true => format!(", or leave `span` out for the default, {}", crate::ir::DEFAULT_SPAN),
+        false => String::new(),
+    };
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!(
+            "gog: {} leaves each local fit one value of `{x}` to read{split}, so the curve \
+             would be a staircase. A span is a share of the rows, and here many rows share \
+             each value of `{x}`. Give a span of at least {}{or_default}.",
+            span_written(fit, span), widest_span(fit, flat)
+        ),
+    });
+}
+
+/// The fit as it was written, with the span it draws at.
+fn span_written(fit: &Transform, span: Option<f64>) -> String {
+    match span {
+        Some(s) => format!("`{}(span = {s})`", transform_name(fit)),
+        None => format!("`{}`, at its default span of {},", transform_name(fit),
+                        crate::ir::DEFAULT_SPAN),
+    }
+}
+
+/// The smallest span that fits a curve with a slope in every one of these groups.
+fn widest_span(fit: &Transform, groups: &[&[f64]]) -> f64 {
+    groups.iter().map(|xs| crate::transform::least_span(fit, xs)).fold(0.0, f64::max)
+}
+
 /// **The cells a fit is not drawn in, said by name** (ruled 2026-12-02). The fit is
 /// drawn in every cell [`crate::transform::no_fit`] accepts and in no other, so this
 /// is an Assumption rather than a refusal: the sentence draws, and here is what it
@@ -1426,8 +1602,9 @@ fn refuse_one_x(
 /// **Each cell is named by every column that makes it**, or a reader cannot tell
 /// which panel or group a name means. The names follow the ones a path gives the
 /// series it leaves out: a panel as `` `col / row` ``, a group as `` `value` ``, and
-/// a group inside a panel as `` `value` (panel `col / row`) ``. Up to four are
-/// named; past four, three are named and the rest counted.
+/// a group inside a panel as `` `value` (panel `col / row`) ``. A frame of a `play`
+/// is named the same way. Up to four are named; past four, three are named and the
+/// rest counted.
 #[allow(clippy::too_many_arguments)]
 fn note_unfitted(
     out: &mut Vec<Diagnostic>,
@@ -1435,6 +1612,7 @@ fn note_unfitted(
     layer: &Layer,
     fit: &Transform,
     keys: &[&str],
+    play: Option<&str>,
     turned: &[Unfitted],
     cells: usize,
     span: Option<f64>,
@@ -1444,20 +1622,24 @@ fn note_unfitted(
         .flat_map(|f| [f.col.as_deref(), f.row.as_deref()])
         .flatten()
         .collect();
-    let (one, many) = match keys.iter().all(|k| facet.contains(k)) {
-        true => ("panel", "panels"),
-        false => ("group", "groups"),
+    let split = keys.iter().any(|k| !facet.contains(k) && Some(*k) != play);
+    let (one, many) = match (split, keys.iter().any(|k| facet.contains(k))) {
+        (true, _) => ("group", "groups"),
+        (false, true) => ("panel", "panels"),
+        (false, false) => ("frame", "frames"),
     };
     let name_of = |cell: &[String]| -> String {
-        let (mut panel, mut series): (Vec<&str>, Vec<&str>) = (Vec::new(), Vec::new());
+        let (mut series, mut panel, mut frame) = (Vec::new(), Vec::new(), Vec::new());
         for (k, v) in keys.iter().zip(cell) {
-            if facet.contains(k) { panel.push(v) } else { series.push(v) }
+            if facet.contains(k) { &mut panel } else if Some(*k) == play { &mut frame } else { &mut series }
+                .push(v.as_str());
         }
-        match (series.is_empty(), panel.is_empty()) {
-            (true, _) => format!("`{}`", panel.join(" / ")),
-            (false, true) => format!("`{}`", series.join(", ")),
-            (false, false) => format!("`{}` (panel `{}`)", series.join(", "), panel.join(" / ")),
-        }
+        // The first of the three that is there is the name, and the rest say where.
+        let mut parts = [("", series.join(", ")), ("panel ", panel.join(" / ")), ("frame ", frame.join(""))]
+            .into_iter().filter(|(_, v)| !v.is_empty());
+        let name = parts.next().map(|(_, v)| format!("`{v}`")).unwrap_or_default();
+        let place: Vec<String> = parts.map(|(what, v)| format!("{what}`{v}`")).collect();
+        if place.is_empty() { name } else { format!("{name} ({})", place.join(", ")) }
     };
     let name = transform_name(fit);
     let noun = match crate::transform::is_fit_band(fit) {
@@ -1474,7 +1656,7 @@ fn note_unfitted(
         "Without the split by {}, one {noun} reads all the rows.",
         and_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
     );
-    for why in [NoFit::Rows, NoFit::OneX, NoFit::Window] {
+    for why in [NoFit::Rows, NoFit::OneX, NoFit::TwoX, NoFit::Window, NoFit::Flat] {
         let these: Vec<&Unfitted> = turned.iter().filter(|t| t.why == why).collect();
         if these.is_empty() {
             continue;
@@ -1509,11 +1691,21 @@ fn note_unfitted(
                 format!("gog: `{name}` {reads}, so {which} where every row has one value of \
                          `{x}` {get} no {noun}: {list}. {rest} {together}")
             }
+            NoFit::TwoX => {
+                let line = if crate::transform::is_fit_band(fit) { "straight_band" } else { "straight" };
+                format!("gog: `{name}` {TWO_X}, so {which} where the rows have two values of \
+                         `{x}` {get} no {noun}: {list}. {rest} `{line}` in place of `{name}` \
+                         draws in {them} too.")
+            }
+            NoFit::Flat => {
+                let least = these.iter().map(|t| t.span).fold(0.0, f64::max);
+                format!("gog: {} leaves each local fit one value of `{x}` to read in {which} \
+                         with the fewest values, so {they} {get} no {noun}: {list}. {rest} A \
+                         span of at least {least} fits {them} too.", span_written(fit, span))
+            }
             NoFit::Window => {
                 let span = span.unwrap_or(crate::ir::DEFAULT_SPAN);
-                let need = crate::transform::loess_min_window(fit);
-                let fewest = these.iter().map(|t| t.rows).min().unwrap_or(1).max(1);
-                let least = crate::transform::least_span(fewest, need);
+                let least = these.iter().map(|t| t.span).fold(0.0, f64::max);
                 format!("gog: `{name}(span = {span})` leaves each local fit too few rows in \
                          {which} with the fewest rows, so {they} {get} no {noun}: {list}. \
                          {rest} A span of at least {least} fits {them} too.")

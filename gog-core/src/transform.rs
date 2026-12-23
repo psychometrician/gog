@@ -3610,11 +3610,55 @@ pub fn loess_fit_window(t: &Transform, n: usize, span: f64) -> usize {
     loess_window(n, span).max(loess_min_window(t)).max(2).min(n)
 }
 
-/// The smallest span, in hundredths, whose window ([`loess_window`]) holds `need`
-/// of `n` rows: what a refusal of a too-small span suggests instead.
-pub fn least_span(n: usize, need: usize) -> f64 {
+/// Whether every local fit over these rows reads one value of `x`, which draws a
+/// staircase: flat at one value's mean, then a jump to the next (ruled 2026-12-22).
+/// The farthest row of a window has no weight, so a window that reaches only from
+/// one value of `x` to its nearest neighbor fits through that one value's rows, and
+/// they give a mean with no slope. Two values of `x` always end this way, and so do
+/// more of them under a span that reads less than two values' rows.
+///
+/// **Asked of the counts and never of the distances**, so the legality check, which
+/// reads the table, and the transform, which on a log axis reads logarithms, cannot
+/// answer differently. A value between two others counts only when either neighbor
+/// alone would fill the window, so this is true only of a fit that is a staircase
+/// at any spacing. `counts` is [`value_counts`].
+fn fits_no_slope(counts: &[usize], window: usize) -> bool {
+    let last = counts.len().saturating_sub(1);
+    counts.len() >= 2 && counts.iter().enumerate().all(|(i, &own)| {
+        let nearest = match i {
+            0 => counts[1],
+            i if i == last => counts[last - 1],
+            i => counts[i - 1].min(counts[i + 1]),
+        };
+        own + nearest >= window
+    })
+}
+
+/// How many rows hold each different `x`, in the order of the values.
+fn value_counts(xs: &[f64]) -> Vec<usize> {
+    let mut sorted = xs.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let mut counts: Vec<usize> = Vec::new();
+    for (i, x) in sorted.iter().enumerate() {
+        match counts.last_mut() {
+            Some(n) if sorted[i - 1] == *x => *n += 1,
+            _ => counts.push(1),
+        }
+    }
+    counts
+}
+
+/// The smallest span, in hundredths, that draws a curve through these rows: a window
+/// ([`loess_window`]) with rows enough, holding more than one value of `x`. What a
+/// message about a span too small suggests instead. A span of 1 always does over
+/// three values of `x`, since the window then leaves only the farthest one out.
+pub fn least_span(t: &Transform, xs: &[f64]) -> f64 {
+    let counts = value_counts(xs);
     (1..=100).map(|h| h as f64 / 100.0)
-        .find(|&s| loess_window(n, s) >= need)
+        .find(|&s| {
+            let window = loess_window(xs.len(), s);
+            window >= loess_min_window(t) && !fits_no_slope(&counts, window)
+        })
         .unwrap_or(1.0)
 }
 
@@ -3643,8 +3687,8 @@ pub fn loess_min_window(t: &Transform) -> usize {
 ///
 /// A least-squares line needs two rows, and its band three: the band's width is
 /// measured on n − 2 degrees of freedom. Rows that all lie on the line give a band of
-/// zero width, which is true of them. Both also need two different `x` values, which
-/// [`distinct_x`] answers for the legality check.
+/// zero width, which is true of them. Both also need two different `x` values, and a
+/// curve and its band three ([`no_fit`]).
 pub fn fit_min_rows(t: &Transform) -> usize {
     match t {
         Transform::SmoothBand => 5,
@@ -3654,14 +3698,13 @@ pub fn fit_min_rows(t: &Transform) -> usize {
     }
 }
 
-/// How many different `x` values a group's rows hold, up to two: a least-squares
-/// line has no slope over a single `x`, and a curve has no length, so every fit
-/// needs two.
+/// How many different `x` values a group's rows hold, up to three: a least-squares
+/// line has no slope over a single `x`, so every fit needs two, and a curve needs
+/// three, since two values can show a slope and never a bend.
 pub fn distinct_x(xs: &[f64]) -> usize {
-    match xs.first() {
-        None => 0,
-        Some(&first) => if xs.iter().any(|&x| x != first) { 2 } else { 1 },
-    }
+    let Some(&first) = xs.first() else { return 0 };
+    let Some(&second) = xs.iter().find(|&&x| x != first) else { return 1 };
+    if xs.iter().any(|&x| x != first && x != second) { 3 } else { 2 }
 }
 
 /// Why a fit cannot be fitted to one group's rows.
@@ -3671,8 +3714,15 @@ pub enum NoFit {
     Rows,
     /// Every row has one value of `x`: a line has no slope there, a curve no length.
     OneX,
+    /// The rows of a curve have two values of `x`, and two cannot show a bend: every
+    /// local fit reads one of them, so the curve is two flat lines and a jump. The
+    /// least-squares line is the fit for them.
+    TwoX,
     /// A written `span` leaves each local fit fewer rows than [`loess_min_window`].
     Window,
+    /// Every local fit reads one value of `x` ([`fits_no_slope`]), so the curve is a
+    /// staircase. A wider span reads more values.
+    Flat,
 }
 
 /// Whether a fit can be fitted to one group, whose `x` values are `xs`, and if not,
@@ -3680,16 +3730,20 @@ pub enum NoFit {
 /// (ruled 2026-12-02): the transform draws nothing for such a group, and `legality`
 /// says which groups those are, or refuses the sentence when no group is left to
 /// draw. Asked in the order a reader fixes them: rows first, then their values,
-/// then the span. `span` is the one the layer wrote, `None` for the default, which
-/// never fails once the rows are enough ([`loess_fit_window`] widens it).
+/// then the span. `span` is the one the layer wrote, `None` for the default. The
+/// default always holds rows enough ([`loess_fit_window`] widens it), and leaves
+/// each fit one value of `x` only where one value holds most of the rows.
 pub fn no_fit(t: &Transform, xs: &[f64], span: Option<f64>) -> Option<NoFit> {
     if xs.len() < fit_min_rows(t) { return Some(NoFit::Rows) }
     if distinct_x(xs) < 2 { return Some(NoFit::OneX) }
-    let loess = matches!(t, Transform::Smooth | Transform::SmoothBand);
-    match span.filter(|s| loess && *s > 0.0 && *s <= 1.0) {
-        Some(s) if loess_window(xs.len(), s) < loess_min_window(t) => Some(NoFit::Window),
-        _ => None,
+    if !matches!(t, Transform::Smooth | Transform::SmoothBand) { return None }
+    if distinct_x(xs) < 3 { return Some(NoFit::TwoX) }
+    let written = span.filter(|s| *s > 0.0 && *s <= 1.0);
+    if written.is_some_and(|s| loess_window(xs.len(), s) < loess_min_window(t)) {
+        return Some(NoFit::Window);
     }
+    let window = loess_fit_window(t, xs.len(), written.unwrap_or(crate::ir::DEFAULT_SPAN));
+    fits_no_slope(&value_counts(xs), window).then_some(NoFit::Flat)
 }
 
 /// What a fit draws for a group [`no_fit`] turns down: no rows, under the fit's own
@@ -11491,8 +11545,9 @@ mod tests {
         assert_eq!(loess_fit_window(&Transform::Smooth, 3, 0.75), 3);
         assert_eq!(loess_fit_window(&Transform::SmoothBand, 5, 0.75), 5);
         assert_eq!(loess_fit_window(&Transform::Smooth, 142, 0.75), 106);
-        assert_eq!(least_span(24, 3), 0.13);
-        assert_eq!(least_span(12, 5), 0.42);
+        let run = |n: usize| (0..n).map(|i| i as f64).collect::<Vec<f64>>();
+        assert_eq!(least_span(&Transform::Smooth, &run(24)), 0.13);
+        assert_eq!(least_span(&Transform::SmoothBand, &run(12)), 0.42);
         assert_eq!(fit_min_rows(&Transform::Smooth), 3);
         assert_eq!(fit_min_rows(&Transform::SmoothBand), 5);
     }
@@ -11662,6 +11717,59 @@ mod tests {
         assert!(y.chunks(2).all(|p| (p[1] - p[0]).abs() < 1e-9), "collinear rows: zero width");
         assert_eq!(distinct_x(&[2.0, 2.0]), 1);
         assert_eq!(distinct_x(&[2.0, 2.5, 2.0]), 2);
+        assert_eq!(distinct_x(&[2.0, 2.5, 2.0, 1.0, 9.0]), 3);
+    }
+
+    /// **A fit that reads one value of `x` at a time is a staircase, and is not
+    /// drawn** (ruled 2026-12-22). Two values of `x` always give one, at any span and
+    /// with any number of rows; more values give one when the window is no wider than
+    /// one value's rows and its nearest neighbor's. The answer agrees with the curve:
+    /// where `no_fit` accepts, some local slope is not zero.
+    #[test]
+    fn a_fit_that_reads_one_value_of_x_at_a_time_is_not_drawn() {
+        // `each` rows at every one of `values` different `x`, on the line y = x.
+        let table = |each: &[usize]| -> Vec<f64> {
+            each.iter().enumerate().flat_map(|(v, &n)| vec![v as f64; n]).collect()
+        };
+        // The curve itself, fitted whatever `no_fit` says. On this line a fit with a
+        // slope gives `x` back, and a staircase gives only the tables' own values.
+        let drawn = |xs: &[f64], span: f64| -> Vec<f64> {
+            let pts: Vec<(f64, f64)> = xs.iter().map(|&x| (x, x)).collect();
+            let window = loess_fit_window(&Transform::Smooth, xs.len(), span);
+            // An odd count of steps, so no place falls halfway between two values, where
+            // both are the farthest and the fit is the mean of the window.
+            (0..=21).map(|i| {
+                let at = xs[0] + (xs[xs.len() - 1] - xs[0]) * i as f64 / 21.0;
+                let mut near: Vec<(f64, usize)> = xs.iter().enumerate().map(|(i, x)| ((x - at).abs(), i)).collect();
+                near.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+                local_fit(&pts, &mut near[..window].iter().map(|&(_, i)| i), at, near[window - 1].0).0
+            }).collect()
+        };
+        let stairs = |xs: &[f64], span: f64| drawn(xs, span).iter().all(|y| (y - y.round()).abs() < 1e-9);
+
+        for t in [Transform::Smooth, Transform::SmoothBand] {
+            for span in [None, Some(0.5), Some(1.0)] {
+                assert_eq!(no_fit(&t, &table(&[8, 8]), span), Some(NoFit::TwoX), "{t:?} {span:?}");
+            }
+            assert_eq!(no_fit(&t, &table(&[8, 8, 8]), None), None, "{t:?}: three values draw");
+            assert_eq!(no_fit(&t, &table(&[8, 8, 8]), Some(0.5)), Some(NoFit::Flat), "{t:?}");
+            assert_eq!(no_fit(&t, &table(&[1, 1, 1, 1, 1]), None), None, "{t:?}: one row each draws");
+        }
+        assert_eq!(no_fit(&Transform::Straight, &table(&[8, 8]), None), None, "a line needs two");
+        assert_eq!(no_fit(&Transform::StraightBand, &table(&[8, 8]), None), None);
+        // 0.67 of 24 rows is 16, one value and its neighbor; 0.71 is 17, a row more.
+        assert_eq!(least_span(&Transform::Smooth, &table(&[8, 8, 8])), 0.71);
+        // One value holding most of the rows defeats the default span too.
+        assert_eq!(no_fit(&Transform::Smooth, &table(&[5, 90, 5]), None), Some(NoFit::Flat));
+        assert_eq!(least_span(&Transform::Smooth, &table(&[5, 90, 5])), 0.96);
+
+        for (each, span) in [(vec![8, 8, 8], 0.5), (vec![8, 8, 8], 0.71), (vec![8, 8, 8], 0.75),
+                             (vec![5, 90, 5], 0.75), (vec![5, 90, 5], 0.96), (vec![20; 12], 0.1),
+                             (vec![20; 12], 0.2), (vec![1; 12], 0.25), (vec![3, 9, 4, 20], 0.4)] {
+            let xs = table(&each);
+            assert_eq!(no_fit(&Transform::Smooth, &xs, Some(span)).is_some(), stairs(&xs, span),
+                       "{each:?} at {span}: {:?}", drawn(&xs, span));
+        }
     }
 
     #[test]

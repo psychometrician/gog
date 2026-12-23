@@ -599,6 +599,9 @@ places from the smallest `x` to the largest, and the mark draws it there: a
 [`smooth_band`](@ref) is the band around it, and [`straight`](@ref) the
 straight line.
 
+A curve needs three rows in each group, and three different values of `x`. With
+two, such as a survey's two years, use `line * straight`.
+
 # Arguments
 - `places`: how many evenly spaced places the line is computed at, one whole
   number from 2 to 4096; 100 when not given. More places draw a smoother line
@@ -608,8 +611,9 @@ straight line.
 - `span`: the share of the rows each local fit reads, one number above 0 and at
   most 1; 0.75 when not given. A smaller span follows the rows more closely, and
   a larger one draws a smoother curve: `smooth(span = 0.3)`. Each local fit
-  needs at least three rows, so a span too small for the smallest group is
-  refused, and the message names the smallest that works. It is given by name.
+  needs at least three rows and more than one value of `x`, so a span too small
+  for that is refused, and the message names the smallest that works. It is
+  given by name.
 
 Used bare, `smooth` is an [`Atom`](@ref) itself. Called, it returns an
 [`Atom`](@ref) that `*` joins to a mark.
@@ -1310,7 +1314,8 @@ The band around a [`smooth`](@ref) line: the confidence band of the fitted curve
 
 At each point of `smooth`'s fitted curve, `smooth_band` gives the low and the
 high end of the confidence band around it, so
-`ribbon * smooth_band + line * smooth` draws the trend with its band.
+`ribbon * smooth_band + line * smooth` draws the trend with its band. It needs
+five rows in each group, and three different values of `x`.
 
 # Arguments
 - `level`: the confidence level, one number strictly between 0 and 1; 0.95 when

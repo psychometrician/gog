@@ -250,11 +250,28 @@ end
     @test startswith(fit(Dict("x" => [1.0, 2.0, 3.0], "y" => [1.0, 2.0, 3.0])), "<svg")
 
     split = Dict("g" => ["a", "a", "b", "b", "c", "c"],
-                 "x" => [1.0, 2.0, 1.0, 2.0, 1.0, 2.0],
+                 "x" => [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
                  "y" => [1.0, 2.0, 2.0, 1.0, 1.0, 3.0])
     @refuses fit(split, group(:g)) "at least 3"
     @refuses fit(split, group(:g)) "Drop the split"
     @refuses fit(split, group(:g)) "`g`"
+end
+
+# Over two values of `x` a curve was two flat lines and a jump. It is refused with the
+# line that does fit them, and the refusal reads the rows a `limits` keeps.
+@testset "a curve needs three values of x, and the line it offers draws" begin
+    twos = (x = repeat([2002, 2007], inner = 4), y = [1, 3, 2, 4, 3, 5, 4, 6])
+    years = (x = repeat(1:12, inner = 4), y = repeat(1:12, inner = 4) .+ repeat([0, 2, 1, 3], 12))
+    draw(d, block; xs = x(:x)) = render_svg(data(d) + block + xs + y(:y))
+
+    @refuses draw(twos, line * smooth) "needs three different ones"
+    @refuses draw(twos, ribbon * smooth_band) "Write `straight_band` in place of `smooth_band`"
+    @refuses draw(years, line * smooth, xs = x(:x, limits = (0, 2.5))) "Inside the limits, the rows have two values of `x`."
+    @refuses draw(years, line * smooth(span = 0.1)) "Give a span of at least 0.19"
+    for block in (line * straight, ribbon * straight_band)
+        @test startswith(draw(twos, block), "<svg")
+    end
+    @test startswith(draw(years, line * smooth(span = 0.19)), "<svg")
 end
 
 @testset "arguments are R's, because Julia has real keywords" begin

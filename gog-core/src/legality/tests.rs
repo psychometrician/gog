@@ -1513,6 +1513,106 @@ fn a_fit_skips_a_group_with_one_x_and_is_refused_only_when_every_group_has_one()
         && x.message.contains("Split by `g`, every group has one value of `gdp`.")), "{:?}", msgs(&d));
 }
 
+/// **A curve needs three values of `x`** (ruled 2026-12-22): over two, `smooth` drew
+/// two flat lines and a jump. Refused with the line that does fit them, which then
+/// draws; a group among others with three values is named in a note, and the others
+/// are drawn. The refusal reads the rows that are fitted: the ones inside a stated
+/// `limits`, in each panel, in each frame of a `play`.
+#[test]
+fn a_curve_needs_three_values_of_x_and_offers_the_line() {
+    // Three groups over six rows of `x` each: `a` and `b` at two values, `c` at six.
+    // `era` is a number that plays: era 1 holds two values of `x`, era 2 four.
+    let two = [1.0, 1.0, 1.0, 2.0, 2.0, 2.0];
+    let xs: Vec<f64> = two.iter().chain(&two).copied().chain((1..=6).map(f64::from)).collect();
+    let g = |r: usize| ["a", "b", "c"][r / 6].to_string();
+    let table = |rows: std::ops::Range<usize>| {
+        let mut m = HashMap::new();
+        m.insert("t".to_string(), DataFrame::new()
+            .with_float("gdp", rows.clone().map(|r| xs[r]).collect())
+            .with_float("life", rows.clone().map(|r| (r * 7 % 5) as f64).collect())
+            .with_float("era", rows.clone().map(|r| if xs[r] <= 2.0 { 1.0 } else { 2.0 }).collect())
+            .with_str("one", rows.clone().map(|r| r.to_string()).collect())
+            .with_str("g", rows.map(g).collect()));
+        m
+    };
+    let fit = |t: Transform| {
+        let mark = if t == Transform::Smooth || t == Transform::Straight { Mark::Line } else { Mark::Ribbon };
+        Layer::new(mark).transform(t)
+    };
+    let fatal = |spec: &PlotSpec, t: &HashMap<String, DataFrame>| -> String {
+        let d = check(spec, t);
+        let m: Vec<String> = d.iter().filter(|x| x.is_fatal()).map(|x| x.message.clone()).collect();
+        assert_eq!(m.len(), 1, "one refusal: {:?}", msgs(&d));
+        m[0].clone()
+    };
+    let draws = |spec: &PlotSpec, t: &HashMap<String, DataFrame>| {
+        let d = check(spec, t);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&d));
+    };
+    let ab = table(0..12);
+
+    for (curve, line, named) in [
+        (Transform::Smooth, Transform::Straight, "`straight` in place of `smooth`"),
+        (Transform::SmoothBand, Transform::StraightBand, "`straight_band` in place of `smooth_band`"),
+    ] {
+        for split in [false, true] {
+            let spec = |t: &Transform| base().layer(match split {
+                true => fit(t.clone()).encode(Channel::Color, "g"),
+                false => fit(t.clone()),
+            });
+            let m = fatal(&spec(&curve), &ab);
+            assert!(m.contains("needs three different ones") && m.contains(named)
+                && m.contains(if split { "Split by `g`, every group has two values of `gdp`." }
+                              else { "The rows have two values of `gdp`." }), "{m}");
+            draws(&spec(&line), &ab);
+        }
+    }
+
+    // A group among others: said, and the rest drawn.
+    let d = check(&base().layer(fit(Transform::Smooth).encode(Channel::Color, "g")), &table(0..18));
+    assert_eq!(kinds(&d), [DiagnosticKind::Assumption], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("so the 2 groups where the rows have two values of `gdp` get no \
+        curve: `a` and `b`. The other group is drawn. `straight` in place of `smooth` draws in them too."),
+        "{}", d[0].message);
+
+    // One row in each group: dropping the split is half the fix, and it says the rest.
+    let m = fatal(&base().layer(fit(Transform::Smooth).encode(Channel::Group, "one")), &ab);
+    assert!(m.contains("the smallest group has 1.") && m.contains("Together the rows have two values of `gdp`")
+        && m.contains("Drop the split and write `straight` in place of `smooth`"), "{m}");
+    draws(&base().layer(fit(Transform::Straight)), &ab);
+    // Two rows in each group of a band: too few for `straight_band`, so the line alone.
+    let pairs = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("gdp", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0]).with_float("life", vec![1.0, 3.0, 2.0, 2.0, 4.0, 1.0])
+        .with_str("g", ["a", "a", "b", "b", "c", "c"].iter().map(|s| s.to_string()).collect()))]);
+    let m = fatal(&base().layer(fit(Transform::SmoothBand).encode(Channel::Color, "g")), &pairs);
+    assert!(m.contains("Write `line * straight` to draw a line without a band"), "{m}");
+    draws(&base().layer(fit(Transform::Straight).encode(Channel::Color, "g")), &pairs);
+
+    // `limits` leaves two values of six. It cuts the rows before the fit reads them.
+    let c = table(12..18);
+    let cut = |hi: f64, t: Transform| {
+        let mut spec = base().layer(fit(t));
+        spec.x.as_mut().unwrap().limits = Some([Some(0.0), Some(hi)]);
+        spec
+    };
+    draws(&cut(3.0, Transform::Smooth), &c);
+    let m = fatal(&cut(2.5, Transform::Smooth), &c);
+    assert!(m.contains("Inside the limits, this data has 2."), "{m}");
+    let m = fatal(&cut(2.5, Transform::Smooth), &table(0..18));
+    assert!(m.contains("Inside the limits, the rows have two values of `gdp`."), "{m}");
+    draws(&cut(2.5, Transform::Straight), &table(0..18));
+
+    // Each frame of a `play` is a fit of its own.
+    let played = |t: Transform| base().layer(fit(t).encode(Channel::Play, "era"));
+    let d = check(&played(Transform::Smooth), &table(0..18));
+    assert!(!d.iter().any(Diagnostic::is_fatal) && d.iter().any(|x| x.message.contains(
+        "so the frame where the rows have two values of `gdp` gets no curve: `1`. The other frame is drawn.")),
+        "{:?}", msgs(&d));
+    let m = fatal(&played(Transform::Smooth), &ab);
+    assert!(m.contains("Split by `era`, every group has two values of `gdp`."), "{m}");
+    draws(&played(Transform::Straight), &ab);
+}
+
 /// **A cell is named by every column that makes it.** Faceted, a cell is a panel,
 /// `col / row`; split as well, a group inside its panel. The rows a fit needs are
 /// counted per cell, and a cell short of them is named the same way.
@@ -7881,7 +7981,7 @@ fn smooth_needs_three_rows_in_every_cell_it_fits() {
     // Split thin: enough rows in the frame, never enough in a group.
     let mut split = HashMap::new();
     split.insert("t".to_string(), DataFrame::new()
-        .with_float("gdp", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("gdp", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
         .with_float("life", vec![1.0, 2.0, 2.0, 1.0, 1.0, 3.0])
         .with_str("g", ["a", "a", "b", "b", "c", "c"].iter().map(|s| s.to_string()).collect()));
     let grouped = base().layer(
@@ -15524,10 +15624,16 @@ fn a_span_is_a_share_of_the_rows_and_must_leave_each_local_fit_enough() {
     assert!(m.contains("leaves each local fit too few rows") && m.contains("12 rows (split by `g`)")
         && m.contains("rounded down, is 2") && m.contains("needs at least 3")
         && m.contains("at least 0.25"), "{m}");
-    // The whole table, 24 rows: 0.05 → 1, refused with 0.13 (⌊3.12⌋ = 3).
+    // The whole table, 24 rows: 0.05 → 1. Two rows share each `x`, so a window of 3
+    // or 4 reads one value of it, and the span named is the one that reads two:
+    // 0.21 (⌊5.04⌋ = 5), which draws.
     let m = refusal(&fit(Transform::Smooth, 0.05, false));
-    assert!(m.contains("the table's 24 rows") && m.contains("at least 0.13"), "{m}");
-    draws(&fit(Transform::Smooth, 0.13, false));
+    assert!(m.contains("the table's 24 rows") && m.contains("at least 0.21"), "{m}");
+    draws(&fit(Transform::Smooth, 0.21, false));
+    let m = refusal(&fit(Transform::Smooth, 0.13, false));
+    assert!(m.contains("`smooth(span = 0.13)` leaves each local fit one value of `x` to read, so \
+                        the curve would be a staircase.") && m.contains("at least 0.21")
+        && m.contains("or leave `span` out for the default, 0.75"), "{m}");
     // A band needs 5: 0.25 of 12 is 3, refused with 0.42 (⌊5.04⌋ = 5).
     let m = refusal(&fit(Transform::SmoothBand, 0.25, true));
     assert!(m.contains("a band around a curve needs at least 5") && m.contains("at least 0.42"), "{m}");

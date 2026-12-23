@@ -98,6 +98,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **`smooth` and `smooth_band` need three different values of `x`.** Over two,
+  such as a table with two years, `line * smooth` drew two flat lines and a jump
+  between them. It is now refused, and the message suggests `line * straight`,
+  which draws one straight line. When only some groups have two values, the
+  others are drawn, and a message names the groups that get no curve.
+  - A `span` too small to reach a second value of `x` drew the same staircase.
+    It is now refused, and the message names the smallest span that works.
+  - The rows are counted after `limits` leaves some out, and in each frame of a
+    `play()`. When too few are left for a `smooth` or a `straight`, a message
+    now says so. The plot was drawn with no fit and no message.
 - **A label is printed in white where white is easier to read.** With no color
   set, `text` printed every label in one dark color, so a number on a dark cell
   or bar was hard to read. Each label is now dark or white, whichever is easier

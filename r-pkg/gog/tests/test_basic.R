@@ -1445,7 +1445,7 @@ local({
     stop("FAIL: three rows is a fit and must draw")
 
   split <- data.frame(g = rep(c("a", "b", "c"), each = 2),
-                      x = c(1, 2, 1, 2, 1, 2), y = c(1, 2, 2, 1, 1, 3))
+                      x = c(1, 2, 3, 4, 5, 6), y = c(1, 2, 2, 1, 1, 3))
   m <- refuses("smooth split into groups of two",
                render_svg(data(split) + line * smooth + x(x) + y(y) + group(g)), "at least 3")
   if (!grepl("`g`", m, fixed = TRUE) || !grepl("Drop the split", m, fixed = TRUE))
@@ -1461,6 +1461,28 @@ local({
              fixed = TRUE))
     stop("FAIL: ten rows a group is a fit and must draw")
   cat("PASS: smooth needs three rows in every cell it fits\n")
+
+  # Over two values of `x` a curve was two flat lines and a jump. It is refused with
+  # the line that does fit them, and the refusal reads the rows a `limits` keeps.
+  twos <- data.frame(x = rep(c(2002, 2007), each = 4), y = c(1, 3, 2, 4, 3, 5, 4, 6))
+  refuses("smooth over two values of x",
+          render_svg(data(twos) + line * smooth + x(x) + y(y)), "needs three different ones")
+  refuses("its band over two values of x",
+          render_svg(data(twos) + ribbon * smooth_band + x(x) + y(y)),
+          "Write `straight_band` in place of `smooth_band`")
+  years <- data.frame(x = rep(1:12, each = 4), y = rep(1:12, each = 4) + c(0, 2, 1, 3))
+  refuses("smooth over the two values inside its limits",
+          render_svg(data(years) + line * smooth + x(x, limits = c(0, 2.5)) + y(y)),
+          "Inside the limits, the rows have two values of `x`.")
+  refuses("a span that reads one value of x at a time",
+          render_svg(data(years) + line * smooth(span = 0.1) + x(x) + y(y)),
+          "Give a span of at least 0.19")
+  for (p in list(data(twos) + line * straight + x(x) + y(y),
+                 data(twos) + ribbon * straight_band + x(x) + y(y),
+                 data(years) + line * smooth(span = 0.19) + x(x) + y(y)))
+    if (!grepl("<svg", render_svg(p), fixed = TRUE))
+      stop("FAIL: the sentence a smooth refusal offers must draw")
+  cat("PASS: a curve needs three values of x, and the line it offers draws\n")
 })
 
 # A label is one string, as the other three bindings already refuse.

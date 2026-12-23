@@ -641,6 +641,9 @@ fit_dots <- function(what, n, first, masks = NULL, names = NULL) {
 #' there: a `line` joins the places, a `point` puts a dot at each. `smooth_band`
 #' is the band around it, and `straight` the straight line.
 #'
+#' A curve needs three rows in each group, and three different values of `x`.
+#' With two, such as a survey's two years, use `line * straight`.
+#'
 #' @param ...    Not used. An unnamed argument is refused with direction, since
 #'   `span` and `places` are said by name.
 #' @param places How many evenly spaced places the line is computed at, one
@@ -650,8 +653,9 @@ fit_dots <- function(what, n, first, masks = NULL, names = NULL) {
 #' @param span   The share of the rows each local fit reads, one number above 0
 #'   and at most 1; 0.75 when not given. A smaller span follows the rows more
 #'   closely, and a larger one draws a smoother curve: `smooth(span = 0.3)`. Each
-#'   local fit needs at least three rows, so a span too small for the smallest
-#'   group is refused, and the message names the smallest that works.
+#'   local fit needs at least three rows and more than one value of `x`, so a
+#'   span too small for that is refused, and the message names the smallest that
+#'   works.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # The trend through the points.
@@ -1262,6 +1266,7 @@ confidence <- function(level = NULL) {
 #' At each point of `smooth`'s curve (a LOESS fit), `smooth_band` gives the low
 #' and high ends of the confidence band around it, so
 #' `ribbon * smooth_band + line * smooth` draws the trend with its band.
+#' It needs five rows in each group, and three different values of `x`.
 #'
 #' @param level Confidence level, one number strictly between 0 and 1; default
 #'   0.95.  Positional: `smooth_band(0.99)`.

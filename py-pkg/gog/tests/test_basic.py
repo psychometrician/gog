@@ -2963,7 +2963,7 @@ _three = {"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]}
 assert "<svg" in render_svg(data(_three, name="three") + line * smooth + x(col.x) + y(col.y))
 
 _split = {"g": ["a", "a", "b", "b", "c", "c"],
-          "x": [1.0, 2.0, 1.0, 2.0, 1.0, 2.0], "y": [1.0, 2.0, 2.0, 1.0, 1.0, 3.0]}
+          "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], "y": [1.0, 2.0, 2.0, 1.0, 1.0, 3.0]}
 try:
     render_svg(data(_split, name="split") + line * smooth + x(col.x) + y(col.y)
                + group(col.g))
@@ -2972,6 +2972,30 @@ except GogError as _e:
     assert "at least 3" in str(_e) and "`g`" in str(_e), str(_e)
     assert "Drop the split" in str(_e), str(_e)
 ok("smooth needs three rows in every cell it fits")
+
+# Over two values of `x` a curve was two flat lines and a jump. It is refused with the
+# line that does fit them, and the refusal reads the rows a `limits` keeps.
+_twos = {"x": [2002] * 4 + [2007] * 4, "y": [1, 3, 2, 4, 3, 5, 4, 6]}
+_years = {"x": [i // 4 + 1 for i in builtins.range(48)],
+          "y": [i // 4 + 1 + [0, 2, 1, 3][i % 4] for i in builtins.range(48)]}
+for _p, _said in (
+    (data(_twos, name="twos") + line * smooth + x(col.x) + y(col.y), "needs three different ones"),
+    (data(_twos, name="twos") + ribbon * smooth_band + x(col.x) + y(col.y),
+     "Write `straight_band` in place of `smooth_band`"),
+    (data(_years, name="years") + line * smooth + x(col.x, limits=(0, 2.5)) + y(col.y),
+     "Inside the limits, the rows have two values of `x`."),
+    (data(_years, name="years") + line * smooth(span=0.1) + x(col.x) + y(col.y), "Give a span of at least 0.19"),
+):
+    try:
+        render_svg(_p)
+        raise AssertionError(f"FAIL: should be refused: {_said}")
+    except GogError as _e:
+        assert _said in str(_e), str(_e)
+for _p in (data(_twos, name="twos") + line * straight + x(col.x) + y(col.y),
+           data(_twos, name="twos") + ribbon * straight_band + x(col.x) + y(col.y),
+           data(_years, name="years") + line * smooth(span=0.19) + x(col.x) + y(col.y)):
+    assert "<svg" in render_svg(_p), "the sentence a smooth refusal offers must draw"
+ok("a curve needs three values of x, and the line it offers draws")
 
 try:
     _gm = gog_table("gapminder_2007")

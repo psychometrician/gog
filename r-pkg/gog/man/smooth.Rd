@@ -18,8 +18,9 @@ line and a larger file. Fewer show where the line was computed:
 \item{span}{The share of the rows each local fit reads, one number above 0
 and at most 1; 0.75 when not given. A smaller span follows the rows more
 closely, and a larger one draws a smoother curve: \code{smooth(span = 0.3)}. Each
-local fit needs at least three rows, so a span too small for the smallest
-group is refused, and the message names the smallest that works.}
+local fit needs at least three rows and more than one value of \code{x}, so a
+span too small for that is refused, and the message names the smallest that
+works.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -30,6 +31,10 @@ themselves: a local regression, which may bend. It is computed at evenly
 spaced places from the smallest \code{x} to the largest, and the mark draws it
 there: a \code{line} joins the places, a \code{point} puts a dot at each. \code{smooth_band}
 is the band around it, and \code{straight} the straight line.
+}
+\details{
+A curve needs three rows in each group, and three different values of \code{x}.
+With two, such as a survey's two years, use \code{line * straight}.
 }
 \examples{
 # The trend through the points.
