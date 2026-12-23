@@ -106,18 +106,14 @@ data(recent) + line * smooth + x(year) + y(life) + group(country) |
 
 이 데이터에는 행이 284개 있지만 gog는 그래도 거부합니다. 패널마다 나라 하나하나에 곡선을 따로 구하는데, 나라마다 행이 두 개뿐이기 때문입니다. 거부 메시지에는 행을 나눈 두 열 `continent`와 `country`가 모두 나옵니다.
 
-`group(country)`를 빼면 패널마다 행이 세 개보다 많아지지만, 이 행들은 두 해의 것뿐입니다. 곡선을 구하려면 서로 다른 `x` 값이 적어도 세 개 있어야 합니다. 값이 두 개면 오르는지 내리는지는 알 수 있어도 어떤 곡선인지는 알 수 없기 때문입니다. 그래서 거부 메시지에는 직선을 구하는 [`straight`](#straight-the-least-squares-line)가 나옵니다. 아래 그래프에서는 `group(country)`를 빼고 `straight`를 썼습니다.
+`group(country)`를 빼면 패널마다 행이 세 개보다 많아지지만, 이 행들은 두 해의 것뿐입니다. 곡선을 구하려면 서로 다른 `x` 값이 적어도 세 개 있어야 합니다. 값이 두 개면 `y`가 오르는지 내리는지는 알 수 있어도 휘는지는 알 수 없기 때문입니다. 그래서 다음 문장도 거부합니다.
 
 ```{r}
-data(recent) + x(year, ticks = c(2002, 2007)) + y(life) +
-  point + style(color = "lightgray") + line * straight +
-  title("Two years: one straight line per continent") |
-  facet(continent)
+#| error: true
+data(recent) + line * smooth + x(year) + y(life) | facet(continent)
 ```
 
-*"recent에서: x는 눈금이 2002와 2007에 있는 year, y는 life, point, lightgray 색으로 칠하고, 그리고 또 straight로 도출한 line, continent별로 나눈 패널을 옆으로 나란히."*
-
-패널마다 그 대륙의 모든 행으로 직선을 하나 구합니다. 해가 두 개뿐이면 직선은 각 해의 평균을 지납니다. 직선이 모두 올라가므로, 다섯 대륙 모두 2007년의 평균 기대수명이 2002년보다 높았습니다.
+거부 메시지에는 `smooth` 대신 쓸 수 있는 변환이 두 가지 나옵니다. [`straight`](#straight-the-least-squares-line)는 직선을 구합니다. [`mean`](#aggregation-family-sum-mean-median-max-min-quantile)을 쓴 `point * mean`은 해마다 평균 기대수명에 점을 하나씩 그립니다. 해가 두 개뿐이면 직선은 두 평균을 잇게 되므로, `line * mean`으로 그려도 똑같은 선이 됩니다.
 
 gog가 거부하는 것은 곡선을 그릴 수 있는 집단이 하나도 없을 때뿐입니다. 그릴 수 있는 집단이 있으면 그 집단마다 곡선을 그리고, 곡선을 그리지 못한 집단의 이름이 메시지에 나옵니다. `gapminder_2007`에서 Oceania에는 나라가 두 개뿐이고, 다른 대륙에는 모두 25개 이상 있습니다.
 

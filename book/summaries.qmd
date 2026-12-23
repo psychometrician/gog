@@ -176,25 +176,21 @@ panel is its own fit and each has only two rows. The message names both splits,
 `continent` and `country`.
 
 Removing `group(country)` gives each panel more than three rows, but these rows
-come from only two years. A curve needs at least three different values of `x`,
-because two values can show a rise or a fall, but not a curve. So the message
-suggests [`straight`](#straight-the-least-squares-line), which fits a straight
-line. The plot below removes `group(country)` and uses `straight`:
+come from only two years. A curve needs at least three different values of `x`.
+Two values can show whether `y` rises or falls, but not whether it curves. So this
+sentence is refused too:
 
 ```{r}
-data(recent) + x(year, ticks = c(2002, 2007)) + y(life) +
-  point + style(color = "lightgray") + line * straight +
-  title("Two years: one straight line per continent") |
-  facet(continent)
+#| error: true
+data(recent) + line * smooth + x(year) + y(life) | facet(continent)
 ```
 
-*"Given recent: x is year with ticks at 2002 and 2007, y is life, points, colored
-lightgray, and also a line derived by straight, split into panel columns by
-continent."*
-
-Each panel fits one line through all of its continent's rows. With only two
-years, the line passes through the mean of each year. Every line rises, so in all
-five continents the mean life expectancy was higher in 2007 than in 2002.
+The message suggests two transforms to use instead of `smooth`.
+[`straight`](#straight-the-least-squares-line) fits a straight line. With
+[`mean`](#aggregation-family-sum-mean-median-max-min-quantile), `point * mean` draws
+one dot at the average life expectancy of each year. When there are only two
+years, the straight line joins the two averages, so `line * mean` draws the same
+line.
 
 gog refuses only when no group can have a curve. When some groups can, each of
 those gets its curve, and the message names the groups that get no curve. In
