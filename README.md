@@ -512,7 +512,7 @@ combination of these words.
 | **Channels** | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
 | **Selections** | `brush` |
 | **Cards** | `card` |
-| **Transforms** | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, plus `dodge` `stack` `jitter` `repel`, and `floor` |
+| **Transforms** | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `standard_error` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, plus `dodge` `stack` `jitter` `repel`, and `floor` |
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
 | **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` |
