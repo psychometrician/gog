@@ -106,7 +106,7 @@ const gm = await gog_table("gapminder_2007");</pre>
 <gog-ex>box + x(continent) + y(life) :: Computes its own quartiles, whiskers and outliers.</gog-ex>
 <gog-ex t="life_ranges">interval * bounds(lowest, highest) + x(continent) :: A whisker. A transform says what it measures.</gog-ex>
 <gog-ex t="forecast_bands">ribbon * bounds(lower_80, upper_80) + x(year) :: A band between two values.</gog-ex>
-<gog-ex t="gm_populous" w="270" h="190">text + x(gdp) + y(life) + label(country) :: Writes the <c raw>label</c> column.</gog-ex>
+<gog-ex t="gm_populous" w="300" h="211">text + x(gdp) + y(life) + label(country) :: Writes the <c raw>label</c> column.</gog-ex>
 <gog-ex>point + x(gdp) + y(life) + data(world_median) + rule :: A line across the panel at each row of its table.</gog-ex>
 <gog-ex t="nutrients">zone + x(nutrient) + y(food) + color(amount) :: A filled cell or region.</gog-ex>
 <gog-ex t="maunga_whau">surface + x(east) + y(north) + z(elevation) :: A sheet over a grid of rows.</gog-ex>
@@ -130,7 +130,7 @@ const gm = await gog_table("gapminder_2007");</pre>
 <gog-ex>x(gdp, scale = "log") + y(life) + point + ribbon * smooth_band + line * smooth :: A local fit and its band. <c raw>straight</c> and <c raw>straight_band</c> fit a least-squares line.</gog-ex>
 
 <h3>Spread</h3>
-<gog-ex>interval * confidence + x(continent) + y(life) :: A mean and its 95% interval. Also <c raw>deviation</c>, <c raw>range</c>, and <c>bounds(lower, upper)</c> for two columns you have.</gog-ex>
+<gog-ex>interval * confidence + x(continent) + y(life) :: A mean and its 95% interval. Also <c raw>standard_error</c>, <c raw>deviation</c>, <c raw>range</c>, and <c>bounds(lower, upper)</c> for two columns you have.</gog-ex>
 
 <h3>When marks collide</h3>
 <gog-ex t="mpg">bar * count * dodge + x(class) + color(drv) :: Side by side.</gog-ex>
@@ -203,7 +203,7 @@ const gm = await gog_table("gapminder_2007");</pre>
 <tr><td><c raw>size</c></td><td>pixels: point radius, line width, label font</td></tr>
 <tr><td><c raw>shape</c></td><td><c raw>"circle" "square" "triangle" "diamond" "cross" "star" "wye"</c></td></tr>
 <tr><td><c raw>pattern</c></td><td>strokes <c raw>"dashed" "dotted" "dotdash" "longdash"</c>, fills <c raw>"hatch" "crosshatch" "stripes" "grid" "dots"</c></td></tr>
-<tr><td><c raw>border_color</c><br><c raw>border_size</c></td><td>a filled shape's outline, or a halo around <c raw>text</c></td></tr>
+<tr><td><c raw>border_color</c><br><c raw>border_size</c></td><td>an outline. On <c raw>text</c>, a halo; <c raw>background</c> draws a box</td></tr>
 <tr><td><c raw>gap</c> <c raw>caps</c></td><td>the empty share of a bar's slot; an interval's end caps</td></tr>
 <tr><td><c raw>nudge</c> <c raw>angle</c></td><td>a label's side, <c raw>"up" "down" "left" "right"</c>, and its turn</td></tr>
 <tr><td><c raw>arrow</c> <c raw>reach</c></td><td><c raw>"end" "start" "both"</c> on a path; <c raw>"edge"</c> makes a rule a rug</td></tr>
@@ -212,7 +212,7 @@ const gm = await gog_table("gapminder_2007");</pre>
 <tr><th colspan="2">theme(…) sets the whole plot</th></tr>
 <tr><td>a preset</td><td><c raw>"gog" "minimal" "bw" "sketch"</c>, then changes: <c>theme("bw", grid = "none")</c></td></tr>
 <tr><td><c raw>width</c> <c raw>height</c></td><td>the picture's size in pixels</td></tr>
-<tr><td><c raw>ratio</c></td><td>the panel's width over its height</td></tr>
+<tr><td><c raw>ratio</c></td><td>panel width over height, or <c raw>"units"</c></td></tr>
 <tr><td><c raw>grid</c></td><td><c raw>"both" "x" "y" "none"</c></td></tr>
 <tr><td><c raw>legend</c></td><td><c raw>"right" "left" "top" "bottom"</c></td></tr>
 <tr><td><c raw>frame</c></td><td><c raw>"axes" "full" "none"</c></td></tr>
@@ -228,11 +228,12 @@ const gm = await gog_table("gapminder_2007");</pre>
 <tr><td class="wrap"><c>x(v, scale = "log")</c></td><td>a log axis; <c raw>base</c> sets the base</td></tr>
 <tr><td class="wrap"><c>x(v, limits = c(40, 90))</c></td><td>the axis's ends; rows outside are removed</td></tr>
 <tr><td class="wrap"><c>x(v, ticks = c(0, 50, 100))</c></td><td>ticks where you choose</td></tr>
+<tr><td class="wrap"><c>color(v, levels = 5)</c></td><td>about five classes</td></tr>
 <tr><td class="wrap"><c>x(v, percent = TRUE)</c></td><td>0.3 reads 30%</td></tr>
 <tr><td class="wrap"><c>x(v, short = TRUE)</c></td><td>1,300,000 reads 1.3M</td></tr>
 <tr><td class="wrap"><c>x(v, reverse = TRUE)</c></td><td>from high to low</td></tr>
 <tr><td class="wrap"><c>x(v, axis = FALSE)</c></td><td>leaves the axis out</td></tr>
-<tr><td class="wrap"><c>x(v, free = TRUE)</c></td><td>each facet panel fits its own</td></tr>
+<tr><td class="wrap"><c>x(v, free = TRUE)</c></td><td>each panel fits its own</td></tr>
 </table>
 <p>Dates get a calendar axis.
 <only l="r">Categories are drawn in a factor's level order: <c raw>factor(x, levels = c("Low", "High"))</c>.</only>
@@ -246,12 +247,12 @@ For horizontal bars, exchange <c raw>x</c> and <c raw>y</c>.</p>
 <h2>Panels and arrangements</h2>
 <gog-ex wide w="470" h="115">bar * bin + x(life) | facet(continent)</gog-ex>
 <table>
-<only l="r python julia"><tr><td class="wrap"><c>p / facet(g)</c></td><td>panels one above another</td></tr>
-<tr><td class="wrap"><c>p | facet(a) / facet(b)</c></td><td>a grid: columns by <c raw>a</c>, rows by <c raw>b</c></td></tr>
+<only l="r python julia"><tr><td class="wrap"><c>p / facet(g)</c></td><td>panels in one column</td></tr>
+<tr><td class="wrap"><c>p | facet(a) / facet(b)</c></td><td><c raw>a</c> by column, <c raw>b</c> by row</td></tr>
 <tr><td class="wrap"><c>p | facet(g, wrap = 4)</c></td><td>four panels in each row</td></tr>
 <tr><td class="wrap"><c>p | facet(h, within = g)</c></td><td>panels grouped under <c raw>g</c></td></tr></only>
-<only l="javascript"><tr><td class="wrap"><c raw>down(col.g)</c></td><td>panels one above another</td></tr>
-<tr><td class="wrap"><c raw>across(col.a), down(col.b)</c></td><td>a grid: columns by <c raw>a</c>, rows by <c raw>b</c></td></tr>
+<only l="javascript"><tr><td class="wrap"><c raw>down(col.g)</c></td><td>panels in one column</td></tr>
+<tr><td class="wrap"><c raw>across(col.a), down(col.b)</c></td><td><c raw>a</c> by column, <c raw>b</c> by row</td></tr>
 <tr><td class="wrap"><c raw>across(col.g, { wrap: 4 })</c></td><td>four panels in each row</td></tr>
 <tr><td class="wrap"><c raw>across(col.h, { within: col.g })</c></td><td>panels grouped under <c raw>g</c></td></tr></only>
 </table>
@@ -318,7 +319,7 @@ const svg = render_svg(p);  // the SVG, as text</pre></only>
 <tr><td><c raw>data(a) + … / data(b) + …</c></td><td><c raw>(data(a) + …) / (data(b) + …)</c></td></tr></only>
 <only l="javascript"><tr><td><c raw>bar, x(col.g)</c>, for counts</td><td><c raw>layer(bar, count), x(col.g)</c></td></tr>
 <tr><td><c raw>layer(bar, bin), x(col.g)</c>, a category</td><td><c raw>layer(bar, count), x(col.g)</c></td></tr>
-<tr><td><c raw>plot(p, point)</c>, a plot in a plot</td><td>write the words again, or place two plots with <c raw>beside(a, b)</c></td></tr></only>
+<tr><td><c raw>plot(p, point)</c>, a plot in a plot</td><td>write the words again, or <c raw>beside(a, b)</c></td></tr></only>
 </table>
 <only l="r"><p>Five words also name base R functions and cannot warn you: <c raw>data</c>, <c raw>box</c>, <c raw>title</c>, <c raw>order</c>, <c raw>palette</c>. Reach R's own with <c raw>utils::data()</c> or <c raw>base::order()</c>.</p></only>
 <only l="python"><p>After <c raw>from gog import *</c>, six builtins are gog's: <c raw>bin</c> <c raw>map</c> <c raw>max</c> <c raw>min</c> <c raw>range</c> <c raw>sum</c>. Reach Python's with <c raw>import builtins</c>, or import only the words you use.</p></only>
