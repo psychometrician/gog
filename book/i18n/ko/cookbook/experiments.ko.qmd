@@ -194,11 +194,11 @@ treatment 2와 control의 차이는 유의하므로(p = 0.048) 별표가 하나 
 paper <- theme("bw", panel_width = 260, panel_height = 200) + palette("okabe")
 
 (data(tooth_growth) + x(dose) + y(length) + color(supplement) +
-   line * mean + interval * standard_error + paper) |
+   line * mean + interval * standard_error + paper) /
   (data(chicks) + x(day) + y(weight) + color(diet) + line * mean + paper)
 ```
 
-*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, mean으로 도출한 line, 그리고 또 standard_error로 도출한 interval, paper 블록으로; 그 옆에 chicks에서: mean으로 도출한 line, x는 day, y는 weight, color는 diet별, paper 블록으로."*
+*"tooth growth 데이터에서: x는 dose, y는 length, color는 supplement별, mean으로 도출한 line, 그리고 또 standard_error로 도출한 interval, paper 블록으로; 그 아래에 chicks에서: mean으로 도출한 line, x는 day, y는 weight, color는 diet별, paper 블록으로."*
 
 `theme("bw")`를 쓰면 패널이 흰색이 되고, 패널의 네 변에 선이 그어집니다. `palette("okabe")`의 색은 흔한 종류의 색각 이상이 있는 사람이 보아도 서로 구별됩니다. `panel_width`와 `panel_height`는 패널 자체의 크기를 픽셀 단위로 정합니다. 두 그래프는 범례가 서로 다르지만, 패널의 크기는 같습니다.
 

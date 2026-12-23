@@ -164,20 +164,15 @@ fn figure_error(figure: &serde_json::Value) -> Option<String> {
 /// `eprintln!` would drop its diagnostics on the floor in the browser. Deciding
 /// where words go belongs to the bridge, not to the decoding.
 pub fn decode(request: RenderRequest) -> (HashMap<String, DataFrame>, Vec<String>) {
-    // Every column any plot on the page maps. A page's cells share the data
-    // registry, so a row is dropped only if the column it is missing is mapped
-    // *somewhere* — the union, not one plot's answer.
-    let mapped: std::collections::HashSet<String> = request
-        .spec
-        .plots()
-        .iter()
-        .flat_map(|s| s.mapped_fields())
-        .collect();
-
     let mut data: HashMap<String, DataFrame> = HashMap::new();
     let mut remarks: Vec<String> = Vec::new();
 
     for (name, df_json) in request.data {
+        // Every column a plot on the page maps from this table. A page's cells share
+        // the data registry, so a row is dropped only if the column it is missing is
+        // mapped *somewhere* — the union, not one plot's answer.
+        let crate::ir::RowNeeds { place: mapped, look } = request.spec.plots().iter()
+            .map(|s| s.row_needs(&name)).fold(Default::default(), crate::ir::RowNeeds::joined);
         // Frames are rectangular, so every column is the same length; take the
         // longest defensively.
         let n = df_json
@@ -277,7 +272,10 @@ pub fn decode(request: RenderRequest) -> (HashMap<String, DataFrame>, Vec<String
                 .into_iter()
                 .zip(&keep)
                 .filter(|(_, &k)| k)
-                .map(|(v, _)| v.unwrap_or_default())
+                .map(|(v, _)| v.unwrap_or_else(|| match look.contains(&col) {
+                    true => crate::data::NO_CATEGORY.to_string(),
+                    false => String::new(),
+                }))
                 .collect();
             df = match df_json.levels.get(&col) {
                 Some(levels) => df.with_levels(col, clean, levels.clone()),
@@ -439,6 +437,66 @@ mod tests {
         assert!(remarks[0].contains("left out of every layer drawn from `t`")
             && !remarks[0].contains("other plotting tools"),
             "says the drop reaches every layer of the table: {}", remarks[0]);
+    }
+
+    /// **A region with no value to color it stays on the map** (ruled 2026-12-23), as land
+    /// with a "no data" key: its outline places it. Left out, it was a hole that read as
+    /// sea. A name follows its region, and is not written where it has nothing to write.
+    #[test]
+    fn a_region_with_no_value_is_drawn_with_no_data() {
+        let land = crate::render::palette::LAND;
+        let draw = |v: &str, c: &str, layers: &str| -> (String, Vec<String>) {
+            let request = req(&format!(r#"{{
+                "spec": {{"data":"t","x":{{"field":"lon"}},"y":{{"field":"lat"}},"coord":{{"map":{{}}}},
+                    "layers":[{layers}]}},
+                "data": {{"t": {{
+                    "floats": {{"lon": [0,5,5,0,0, 5,9,9,5,5], "lat": [0,0,5,5,0, 0,0,5,5,0], "v": {v}}},
+                    "strings": {{"g": ["a","a","a","a","a","b","b","b","b","b"], "c": {c}}}}}}}
+            }}"#));
+            let spec = request.spec.plots()[0].clone();
+            let (data, remarks) = decode(request);
+            assert!(crate::legality::check(&spec, &data).iter().all(|d| !d.is_fatal()), "{:?}", crate::legality::check(&spec, &data));
+            (crate::render::svg::SvgRenderer::default().render(&spec, &data), remarks)
+        };
+        let zone = |field: &str| format!(r#"{{"mark":"zone","encodings":{{"group":{{"field":"g"}},"color":{{"field":"{field}"}}}},"transforms":[]}}"#);
+        let (some, all) = ("[1,1,1,1,1,null,null,null,null,null]", "[1,1,1,1,1,2,2,2,2,2]");
+        let (cats, full) = (r#"["p","p","p","p","p",null,null,null,null,null]"#, r#"["p","p","p","p","p","q","q","q","q","q"]"#);
+        for (v, c, field) in [(some, full, "v"), (all, cats, "c")] {
+            let (svg, remarks) = draw(v, c, &zone(field));
+            assert_eq!(svg.matches("fill-rule=\"evenodd\"").count(), 2, "{field}: both regions are drawn");
+            assert_eq!(svg.matches(&format!("fill=\"{land}\"")).count(), 2, "{field}: one region and its key");
+            assert!(svg.contains(">no data<"), "{field}");
+            assert!(remarks.is_empty(), "nothing was dropped: {remarks:?}");
+        }
+        // With every value there, nothing says "no data"; with none, nothing else is keyed.
+        let (svg, _) = draw(all, full, &zone("v"));
+        assert!(!svg.contains("no data") && !svg.contains(land));
+        let (svg, _) = draw("[null,null,null,null,null,null,null,null,null,null]", full, &zone("v"));
+        assert!(svg.contains("no data") && !svg.contains("linearGradient"));
+
+        // A value written on each region leaves the region with none on the map.
+        let label = r#"{"mark":"text","encodings":{"group":{"field":"g"},"label":{"field":"v"}},"transforms":[]}"#;
+        let (svg, remarks) = draw(some, full, &format!("{},{label}", zone("v")));
+        assert_eq!(svg.matches("fill-rule=\"evenodd\"").count(), 2);
+        assert!(remarks.is_empty() && !svg.contains("NaN"), "{remarks:?}");
+        // A dot has no outline to keep, so its row is left out as before, and says so.
+        let dot = r#"{"mark":"point","encodings":{"color":{"field":"v"}},"transforms":[]}"#;
+        assert!(draw(some, full, dot).1[0].contains("dropped 5 rows"));
+    }
+
+    /// **A table loses the rows its own layers cannot draw** (ruled 2026-12-23). A column
+    /// that only another table's layer reads was counted against this one too.
+    #[test]
+    fn a_row_is_dropped_by_the_layers_that_read_its_table() {
+        let (data, remarks) = decode(req(r#"{
+            "spec": {"data":"land","x":{"field":"a"},"y":{"field":"b"},"layers":[
+                {"mark":"point","encodings":{},"transforms":[]},
+                {"mark":"point","data":"towns","encodings":{"color":{"field":"v"}},"transforms":[]}]},
+            "data": {"land": {"floats": {"a": [1.0, 2.0], "b": [1.0, 2.0], "v": [null, 2.0]}},
+                     "towns": {"floats": {"a": [1.0, 2.0], "b": [1.0, 2.0], "v": [null, 2.0]}}}
+        }"#));
+        assert_eq!((data["land"].len(), data["towns"].len()), (2, 1));
+        assert_eq!(remarks.len(), 1);
     }
 
     /// **A joined mark breaks where a row was dropped for a missing position**,

@@ -180,6 +180,10 @@ pub(crate) const NEUTRAL: &str = "#a9a9a9";
 /// legend's glyph and texture keys use it for swatches that decode no color.
 pub(crate) const NEUTRAL_INK: &str = "#3c3c46";
 
+/// Land under other marks on a map or a globe: a pale gray, a shade darker than the
+/// panel, so every ink a mark can take is read on it (`legend::land_under_marks`).
+pub(crate) const LAND: &str = "#cdd0d8";
+
 /// Grayscale — the ramp a printed figure keeps.
 ///
 /// Journals ask for figures that survive black-and-white reproduction;

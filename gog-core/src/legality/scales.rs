@@ -198,8 +198,18 @@ pub fn traces_a_shape(spec: &PlotSpec, layer: &Layer) -> bool {
             && !super::spaces::cuts_into_cells(&layer.transforms)
             && super::field_geometry(layer).is_none(),
         Mark::Path => layer.transforms.is_empty(),
+        // A label that names a region stands in the part of it the map shows.
+        Mark::Text => spec.names_regions(layer).is_some(),
         _ => false,
     }
+}
+
+/// The turn a map's longitudes are counted in, where its `limits` state both ends
+/// (`render::geo::window_turn`). The row filter and the renderer both read it, so a row
+/// is kept by the count it is drawn on.
+pub fn longitude_turn(spec: &PlotSpec) -> Option<(f64, f64)> {
+    matches!(spec.coord, crate::ir::CoordSpace::Map(_)).then(|| crate::render::geo::window_turn(
+        crate::scale::domain_of(spec.axis_def(&Channel::X)))).flatten()
 }
 
 /// [`limit_cut`], leaving out the ends a page wrote on `x` and `y`.
@@ -265,7 +275,9 @@ pub fn limit_cut_except(
         };
         let (lo, hi) = crate::scale::domain_of(Some(def));
         let (lo, hi) = (lo.filter(|_| !page[0]), hi.filter(|_| !page[1]));
-        let inside = |v: f64| crate::scale::within_domain(lo, hi, v);
+        let turn = longitude_turn(spec).filter(|_| channel == Channel::X);
+        let inside = |v: f64| crate::scale::within_domain(lo, hi,
+            turn.map_or(v, |t| crate::render::geo::within_turn(v, t)));
         // Counted per binding rather than per row, so two domains cutting the
         // same row each say so — the reader needs to know which limit did it,
         // and the totals are reported separately from the rows kept.
@@ -1406,14 +1418,20 @@ fn check_shapes_in_window(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataF
         return;
     }
     let open = |(lo, hi): (Option<f64>, Option<f64>)| (lo.unwrap_or(f64::NEG_INFINITY), hi.unwrap_or(f64::INFINITY));
-    let (what, shapes) = match layer.encodings.get(&Channel::Group).filter(|_| layer.mark == Mark::Zone) {
+    let turn = longitude_turn(spec);
+    let counted = |of: crate::render::geo::Around| match turn {
+        Some(turn) => crate::render::geo::once_around(df, &x.field, &y.field, of, turn),
+        None => df.clone(),
+    };
+    let (what, shapes) = match layer.encodings.get(&Channel::Group).filter(|_| layer.mark != Mark::Path) {
         Some(g) => ("region", crate::render::geo::regions_in_box(
-            df, &x.field, &y.field, &g.field, open(lon), open(lat), false)),
+            &counted(crate::render::geo::Around::Regions(&g.field)), &x.field, &y.field, &g.field, open(lon), open(lat), false)),
         None => {
             let series: Vec<&str> = [Channel::Color, Channel::Group, Channel::Pattern].iter()
                 .filter_map(|ch| layer.encodings.get(ch).map(|d| d.field.as_str()))
                 .filter(|f| df.str_col(f).is_some()).collect();
-            ("path", crate::render::geo::paths_in_box(df, &x.field, &y.field, &series, open(lon), open(lat), false))
+            ("path", crate::render::geo::paths_in_box(&counted(crate::render::geo::Around::Paths(&series)),
+                &x.field, &y.field, &series, open(lon), open(lat), false))
         }
     };
     if shapes.all.is_empty() || !shapes.kept.is_empty() {

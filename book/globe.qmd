@@ -279,6 +279,24 @@ Look at the countries that the edge of the disk cuts through. Each of them is
 filled up to the edge of the disk, so the part you can see is still a filled
 region.
 
+`text` with the same `group` writes one name in each country, as it does on a map
+([A name in each country](map.qmd#a-name-in-each-country)):
+
+```{r}
+data(world_borders) + group(country) + x(lon) + y(lat) + zone +
+  style(border_color = "white") + text + label(country) + style(size = 10) +
+  globe(turn = 20, tilt = 5) +
+  title("The countries that face you")
+```
+
+*"Given the world borders: grouped by country, x is lon, y is lat; zones with
+border color white, and also text, label by country, at size 10, on the globe."*
+
+The `zone` has no `color` here, so the countries are drawn in light gray, as the
+land under the names. Where two names would overlap, only the larger country has
+one, so many small countries of Europe have no name. Turn the globe, and each
+name moves with its country.
+
 You can also draw boundaries from your own map file, such as a shapefile or a
 GeoJSON file, on the globe. Read the file as the map chapter does
 ([Boundaries from a file](map.qmd#boundaries-from-a-file)), then write

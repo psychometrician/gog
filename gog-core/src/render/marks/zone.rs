@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use crate::data::DataFrame;
 use crate::ir::{Channel, Layer};
-use crate::render::palette::{ramp_at, NEUTRAL, PALETTE_GOG};
+use crate::render::palette::{ramp_at, LAND, NEUTRAL, PALETTE_GOG};
 use crate::render::pattern::{FillTexture, PatternMap};
 use crate::scale;
 use crate::render::polar::Polar;
@@ -871,20 +871,28 @@ impl SvgRenderer {
                 continue;
             }
 
+            // A region's color is the first value its rows hold. One with none is plain
+            // land, which the legend keys as "no data" (`ir::PlotSpec::row_needs`).
+            let colored = (from..to).find(|&r| match (&color_vals, &color_nums) {
+                (Some(cv), _) => cv.get(r).is_some_and(|v| v != crate::data::NO_CATEGORY),
+                (None, Some(nums)) => nums.get(r).is_some_and(|v| v.is_finite()),
+                (None, None) => true,
+            });
             let fill = match (&set_color, &color_vals, &color_nums) {
                 (Some(c), _, _) => c.clone(),
+                (None, Some(_), _) | (None, _, Some(_)) if colored.is_none() => LAND.to_string(),
                 (None, Some(cv), _) if cv.get(from).map_or(true, |k| k.is_empty()) => {
                     NEUTRAL.to_string()
                 }
                 (None, Some(cv), _) => {
-                    let key = cv.get(from).map(String::as_str).unwrap_or("");
+                    let key = cv.get(colored.unwrap_or(from)).map(String::as_str).unwrap_or("");
                     color_map
                         .get(key)
                         .cloned()
                         .unwrap_or_else(|| PALETTE_GOG[0].to_string())
                 }
                 (None, None, Some(nums)) => {
-                    let f = color_scale.fraction(nums.get(from).copied().unwrap_or(f64::NAN));
+                    let f = color_scale.fraction(nums.get(colored.unwrap_or(from)).copied().unwrap_or(f64::NAN));
                     ramp_at(&stops, f)
                 }
                 _ => PALETTE_GOG[0].to_string(),

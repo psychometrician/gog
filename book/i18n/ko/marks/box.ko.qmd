@@ -85,7 +85,7 @@ Africa의 상자가 가장 깁니다. 가운데 절반에 드는 나라들의 �
       title("interval * range: two values")) |
    (data(gapminder_2007) + point * mean + x(continent) + y(life) +
       title("point * mean: one value"))) +
-  theme(width = 1100, height = 380)
+  theme(height = 380)
 ```
 
 *"gapminder 2007에서: jitter로 도출한 point, x는 continent, y는 life, 그 옆에 box, x는 continent, y는 life, 그 옆에 range로 도출한 interval, x는 continent, y는 life, 그 옆에 mean으로 도출한 point, x는 continent, y는 life."*
@@ -171,21 +171,23 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 
 ```{r}
 ((data(iris_flowers) + box + x(species) + y(petal_length) +
-    x_label("Species") + y_label("Petal length (cm)") + title("box")) |
+    x_label("Species") + y_label("Petal length (cm)") + title("box")) /
    (data(iris_flowers) + box(whiskers = "range") + x(species) + y(petal_length) +
-      x_label("Species") + title("box, whiskers to the range")) |
+      x_label("Species") + y_label("Petal length (cm)") +
+      title("box, whiskers to the range")) /
    (data(iris_flowers) +
       interval * range + style(color = "darkgray") +
       interval * range(0.25, 0.75) + style(color = "steelblue", size = 8) +
       point * median + style(color = "gold", size = 5, opacity = 1) +
       x(species) + y(petal_length) +
-      x_label("Species") + title("three layers"))) +
-  theme(width = 960, height = 420)
+      x_label("Species") + y_label("Petal length (cm)") +
+      title("three layers"))) +
+  theme(width = 560, height = 840)
 ```
 
-*"iris flowers에서: box, x는 species, y는 petal length, 그 옆에 whisker를 range까지 그린 box, x는 species, y는 petal length, 그 옆에 range로 도출한 interval, 그리고 또 0.25부터 0.75까지의 range로 도출한 interval, 그리고 또 median으로 도출한 point, x는 species, y는 petal length."*
+*"iris flowers에서: box, x는 species, y는 petal length, 그 아래에 whisker를 range까지 그린 box, x는 species, y는 petal length, 그 아래에 range로 도출한 interval, 그리고 또 0.25부터 0.75까지의 range로 도출한 interval, 그리고 또 median으로 도출한 point, x는 species, y는 petal length."*
 
-상자는 양 끝에서 상자 길이의 1.5배만큼 떨어진 곳에 fence를 두고, whisker를 fence 안쪽의 가장 먼 꽃까지만 긋습니다. 그리고 fence 바깥에 있는 꽃 다섯 송이를 점으로 찍습니다. setosa는 네 송이인데 점은 세 개만 보입니다. 꽃잎 길이가 1.9cm인 꽃이 두 송이여서, 두 점이 한 자리에 겹치기 때문입니다. 나머지 한 송이는 3.0cm인 versicolor입니다. 그래서 왼쪽 그래프에서 setosa의 whisker는 양쪽 끝 모두, versicolor의 whisker는 아래쪽 끝이 회색 범위보다 0.2~0.3cm 짧습니다. virginica에는 fence 바깥의 꽃이 없어서 whisker가 일치합니다. 가운데 그래프의 상자는 회색 범위처럼 whisker를 가장 짧은 꽃과 가장 긴 꽃까지 그리므로, whisker, 상자, 중앙값이 모두 레이어 세 개와 일치합니다.
+상자는 양 끝에서 상자 길이의 1.5배만큼 떨어진 곳에 fence를 두고, whisker를 fence 안쪽의 가장 먼 꽃까지만 긋습니다. 그리고 fence 바깥에 있는 꽃 다섯 송이를 점으로 찍습니다. setosa는 네 송이인데 점은 세 개만 보입니다. 꽃잎 길이가 1.9cm인 꽃이 두 송이여서, 두 점이 한 자리에 겹치기 때문입니다. 나머지 한 송이는 3.0cm인 versicolor입니다. 그래서 맨 위 그래프에서 setosa의 whisker는 양쪽 끝 모두, versicolor의 whisker는 아래쪽 끝이 회색 범위보다 0.2~0.3cm 짧습니다. virginica에는 fence 바깥의 꽃이 없어서 whisker가 일치합니다. 가운데 그래프의 상자는 회색 범위처럼 whisker를 가장 짧은 꽃과 가장 긴 꽃까지 그리므로, whisker, 상자, 중앙값이 모두 레이어 세 개와 일치합니다.
 
 ## 상자에 색칠하기 {#coloring-the-boxes}
 
@@ -268,7 +270,7 @@ mark_options("box")
        y(life) + title("style(opacity = 0.3)")) |
     (data(gapminder_2007) + box + style(pattern = "hatch") + x(continent) +
        y(life) + title('style(pattern = "hatch")')))) +
-  theme(width = 860, height = 680)
+  theme(height = 680)
 ```
 
 *"gapminder 2007에서: box, x는 continent, y는 life, 그 옆에 darkorange 색으로 칠한 같은 그래프; 그 아래에 opacity는 0.3인 같은 그래프, 그 옆에 pattern은 hatch인 같은 그래프."*
@@ -284,26 +286,26 @@ mark_options("box")
        y(life) + title("style(caps = FALSE)")) |
     (data(gapminder_2007) + box + style(gap = 0.2) + x(continent) + y(life) +
        title("style(gap = 0.2)")))) +
-  theme(width = 860, height = 680)
+  theme(height = 680)
 ```
 
 *"gapminder 2007에서: box, x는 continent, y는 life, size는 3, 그 옆에 border color는 black인 같은 그래프; 그 아래에 caps를 끈 같은 그래프, 그 옆에 gap은 0.2인 같은 그래프."*
 
 `size`를 쓰면 윤곽선, whisker, cap, 중앙값 선이 모두 굵어집니다. 중앙값 선은 굵기를 얼마로 정하든 다른 선보다 1픽셀 더 굵습니다. `border_color`는 윤곽선뿐 아니라 모든 선의 색을 바꾸므로, 중앙값 선이 잘 보입니다. 칠한 부분과 점은 상자의 색을 그대로 씁니다. `caps = FALSE`로 쓰면 [`interval`](interval.qmd#caps-or-a-linerange)에서와 마찬가지로 whisker를 cap 없이 그립니다. `gap`은 범주 하나의 자리 가운데 얼마만큼을 비워 둘지 정합니다. 따로 정하지 않으면 상자는 자리의 절반쯤을 차지하므로 막대(bar)보다 좁습니다. `gap = 0.2`로 쓰면 따로 정하지 않은 막대처럼 자리의 5분의 1을 비우므로, 상자의 폭이 막대와 같아집니다. 여덟 그래프 모두 사분위수, 중앙값, whisker가 가리키는 값은 같습니다.
 
-상자(box)에는 `size`와 `border_size`를 둘 다 쓸 수 있고, 상자에서는 두 설정이 같은 선의 굵기를 정합니다. 아래 왼쪽 그래프는 `size`를, 가운데 그래프는 `border_size`를 정했는데, 두 그래프는 똑같습니다. 둘을 함께 쓰면 `border_size`로 정한 굵기로 그리므로, 오른쪽 그래프는 `size = 3`을 썼는데도 선이 가늘게 그려집니다.
+상자(box)에는 `size`와 `border_size`를 둘 다 쓸 수 있고, 상자에서는 두 설정이 같은 선의 굵기를 정합니다. 아래에서 맨 위 그래프는 `size`를, 가운데 그래프는 `border_size`를 정했는데, 두 그래프는 똑같습니다. 둘을 함께 쓰면 `border_size`로 정한 굵기로 그리므로, 맨 아래 그래프는 `size = 3`을 썼는데도 선이 가늘게 그려집니다.
 
 ```{r}
 ((data(gapminder_2007) + box + style(size = 3) + x(continent) + y(life) +
-    title("style(size = 3)")) |
+    title("style(size = 3)")) /
    (data(gapminder_2007) + box + style(border_size = 3) + x(continent) +
-      y(life) + title("style(border_size = 3)")) |
+      y(life) + title("style(border_size = 3)")) /
    (data(gapminder_2007) + box + style(size = 3, border_size = 1) +
       x(continent) + y(life) + title("style(size = 3, border_size = 1)"))) +
-  theme(width = 1100, height = 380)
+  theme(width = 560, height = 780)
 ```
 
-*"gapminder 2007에서: box, x는 continent, y는 life, size는 3, 그 옆에 border size는 3인 같은 그래프, 그 옆에 size는 3, border size는 1인 같은 그래프."*
+*"gapminder 2007에서: box, x는 continent, y는 life, size는 3, 그 아래에 border size는 3인 같은 그래프, 그 아래에 size는 3, border size는 1인 같은 그래프."*
 
 상자가 두 설정을 모두 받는 이유는 상자가 두 갈래의 마크에 함께 속하기 때문입니다. 상자 말고도 칠한 부분이 있는 마크(`bar`, `point`, `zone`, `surface`)는 모두 윤곽선을 정하는 `border_color`와 `border_size`를 받으므로, `style(border_size = 1)`은 막대(bar)에서와 똑같이 상자에서도 쓸 수 있습니다. 또 상자의 whisker는 [`interval`](interval.qmd)의 whisker와 같은 선이고, interval에서는 `size`로 whisker의 굵기를 정합니다. 상자가 둘 가운데 하나를 거부한다면, 상자는 같은 갈래의 마크 가운데 그 설정을 쓸 수 없는 단 하나의 마크가 됩니다.
 

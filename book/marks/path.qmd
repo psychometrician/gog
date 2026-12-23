@@ -39,7 +39,7 @@ peek(gapminder_asia)
       title("path, no group")) |
      (data(gapminder_asia) + path + x(year) + y(life) + group(country) +
         title("path + group(country)"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"Given gapminder Asia: a line, x is year, y is life, beside the same grouped by
@@ -217,7 +217,7 @@ peek(gm_twelve)
     title("line: joined in rank order")) |
    (data(gm_twelve) + x(year) + y(rank) + color(country) + path + point +
       title("path: joined in year order"))) +
-  theme(width = 1100, height = 480)
+  theme(height = 480)
 ```
 
 *"Given the gapminder twelve: x is year, y is rank, color by country, lines and
@@ -419,7 +419,7 @@ the same table as cells and as a sheet:
     title("zone * density")) |
    (data(iris_flowers) + surface * density + x(sepal_length) + y(petal_length) +
       space() + title("surface * density"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"Given the iris flowers: zones derived by density, x is sepal length, y is petal
@@ -534,7 +534,7 @@ flowers at four values of `adjust`:
       x(sepal_length) + y(petal_length) + title("adjust = 2: smoother")) |
      (data(iris_flowers) + path * density(adjust = 4) +
         x(sepal_length) + y(petal_length) + title("adjust = 4: much smoother"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"Given the iris flowers: paths derived by density adjusted by 0.5, x is sepal
@@ -776,7 +776,7 @@ peek(continents_2007)
     title("line: closed")) |
    (data(continents_2007) + path + x(continent) + y(mean_gdp) + polar() +
       title("path: left open"))) +
-  theme(width = 1000, height = 460)
+  theme(height = 400)
 ```
 
 *"Given continents 2007: a line, x is continent, y is mean gdp, in polar, beside

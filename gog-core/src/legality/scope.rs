@@ -42,6 +42,10 @@ pub(super) fn accepts_binding(mark: &Mark, channel: &Channel) -> bool {
 /// `resolve_scopes` gives the same answer.
 pub(super) fn plot_group_passes_over(spec: &PlotSpec, layer: &Layer) -> bool {
     let Some(plot) = spec.channels.get(&Channel::Group) else { return false };
+    // It names each region once there (`PlotSpec::names_regions`).
+    if spec.names_regions(layer).is_some() {
+        return false;
+    }
     if layer.encodings.contains_key(&Channel::Group)
         || !super::collision::group_has_nothing_to_split(layer)
     {

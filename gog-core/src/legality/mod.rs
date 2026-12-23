@@ -1868,6 +1868,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_path_direction(&mut out, spec, data);
     check_order(&mut out, spec, data);
     check_zone_group(&mut out, spec, data);
+    check_region_names(&mut out, spec, data);
     check_globe(&mut out, spec, data);
     check_map(&mut out, spec, data);
     check_nest(&mut out, spec, data);

@@ -584,8 +584,8 @@ save_svg <- function(gog, path) {
 #'
 #' @param gog   A played \code{gog_spec} — one that binds \code{play()}.
 #' @param path  Where to write, ending in \code{.gif}.
-#' @param scale Multiplier on the plot's canvas. A plot is 800 by 600 unless its
-#'   theme says otherwise, which is small for a post; \code{scale = 2} doubles it.
+#' @param scale Multiplier on the plot's canvas. A plot is 800 by 600, and a map
+#'   is often less tall, unless its theme says otherwise. That is small for a post; \code{scale = 2} doubles it.
 #' @return The path, invisibly.
 #' @examples
 #' # One frame for each tree.
@@ -674,8 +674,9 @@ save_gif <- function(gog, path, scale = 1) {
 #'
 #' @param gog   A \code{gog_spec}, or an arrangement of them.
 #' @param path  Where to write, ending in \code{.png}.
-#' @param scale Multiplier on the plot's canvas. A plot is 800 by 600 unless its
-#'   theme says otherwise, so the default \code{scale = 2} writes 1600 by 1200.
+#' @param scale Multiplier on the plot's canvas. A plot is 800 by 600, and a map
+#'   is often less tall, unless its theme says otherwise, so the default
+#'   \code{scale = 2} writes 1600 by 1200.
 #' @return The path, invisibly.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
@@ -827,10 +828,12 @@ html_of <- function(gog) {
 # each spilling past its column once the window was narrow enough to matter. The
 # match is anchored inside the opening `<svg` tag because `[^>]` cannot cross the
 # tag's own `>`, which keeps it off the background `<rect>` that carries the same
-# two numbers a few characters later.
+# two numbers a few characters later. The numbers may have decimals: a map's
+# height follows its shape, 417.11 for the whole earth, and whole numbers alone
+# left every map wider than its column.
 svg_block <- function(svg_str, gog = NULL, id = block_id()) {
   svg_str <- sub(
-    '(<svg[^>]*) width="([0-9]+)" height="([0-9]+)"',
+    '(<svg[^>]*) width="([0-9.]+)" height="([0-9.]+)"',
     '\\1 width="\\2" height="\\3" style="max-width:100%;height:auto;"',
     svg_str
   )

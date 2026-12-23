@@ -331,13 +331,13 @@ Then add the block to every figure:
 paper <- theme("bw", panel_width = 260, panel_height = 200) + palette("okabe")
 
 (data(tooth_growth) + x(dose) + y(length) + color(supplement) +
-   line * mean + interval * standard_error + paper) |
+   line * mean + interval * standard_error + paper) /
   (data(chicks) + x(day) + y(weight) + color(diet) + line * mean + paper)
 ```
 
 *"Given the tooth growth table: x is dose, y is length, color by supplement,
 lines derived by mean, and also intervals derived by standard_error, with the
-paper block; beside lines derived by mean from the chicks, x is day, y is
+paper block; above lines derived by mean from the chicks, x is day, y is
 weight, color by diet, with the paper block."*
 
 `theme("bw")` draws the white panel and its frame, and `palette("okabe")` gives

@@ -394,8 +394,8 @@ console.log(basename(file), Math.round(statSync(file).size / 1024), "KB");)"
 The output names the file that was written and its size. As with `save_gif()`,
 the engine writes the picture itself, so no other program has to be installed.
 
-A plot is 800 by 600 pixels unless `theme()` sets another size. `scale`
-multiplies the width and the height, and it is 2 if you leave it out, so the
+A plot is 800 by 600 pixels unless `theme()` sets another size, and a map is
+often less tall. `scale` multiplies the width and the height, and it is 2 if you leave it out, so the
 file written above is 1600 by 1200 pixels. That is sharp enough for a document or a slide on most
 screens. `scale = 1` saves the plot at 800 by 600, and `scale = 3` at 2400 by
 1800. JavaScript takes `scale` in an object at the end of the call, as it does

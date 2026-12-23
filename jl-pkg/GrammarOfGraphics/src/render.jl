@@ -970,8 +970,10 @@ function svg_block(svg::AbstractString, plot = nothing; id = block_id())
     # long as that was the only canvas, so `size()` on a plot quietly opted it
     # out of fitting. Anchored inside the opening `<svg` tag, because `[^>]`
     # cannot cross the tag's own `>` — which keeps it off the background `<rect>`
-    # carrying the same two numbers a few characters later.
-    sized = replace(svg, r"(<svg[^>]*) width=\"(\d+)\" height=\"(\d+)\"" =>
+    # carrying the same two numbers a few characters later. The numbers may have
+    # decimals: a map's height follows its shape, 417.11 for the whole earth, and
+    # whole numbers alone left every map wider than its column.
+    sized = replace(svg, r"(<svg[^>]*) width=\"([\d.]+)\" height=\"([\d.]+)\"" =>
                          s"\1 width=\"\2\" height=\"\3\" style=\"max-width:100%;height:auto;\"",
                     count = 1)
     block = plot === nothing ? "" : interactive_block(plot, id; svg = svg)
@@ -1118,8 +1120,8 @@ the path stays as it was.
 - `path`: where to write, a path ending in `.gif`. Any other ending is refused,
   and the message gives the path with `.gif` in its place.
 - `scale`: a positive number that multiplies the plot's canvas. A plot is 800 by
-  600 pixels unless its [`theme`](@ref) says otherwise, which is small for a
-  post, so `scale = 2` doubles it.
+  600 pixels, and a map is often less tall, unless its [`theme`](@ref) says
+  otherwise. That is small for a post, so `scale = 2` doubles it.
 
 Returns `path`.
 
@@ -1191,8 +1193,8 @@ a point for each row of a million-row table is refused. The message suggests
 - `path`: where to write, a path ending in `.png`. Any other ending is refused,
   and the message gives the path with `.png` in its place.
 - `scale`: a positive number that multiplies the plot's canvas. A plot is 800 by
-  600 pixels unless its [`theme`](@ref) says otherwise, so the default
-  `scale = 2` writes 1600 by 1200.
+  600 pixels, and a map is often less tall, unless its [`theme`](@ref) says
+  otherwise, so the default `scale = 2` writes 1600 by 1200.
 
 Returns `path`.
 

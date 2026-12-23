@@ -269,20 +269,24 @@ book_text <- function(key, english) {
 # The glyph grids
 #
 # Five tables in the book are a grid of one-glyph cells under a row of atom
-# names: four in `combinations.qmd` and the settings grid in `style.qmd`. The
-# web edition fits them as they are, because a browser sizes each column to its
-# content. The PDF does not. Pandoc turns any pipe table with a line longer than
+# names: four in `combinations.qmd` and the settings grid in `style.qmd`. On the
+# web a browser sizes each column to its content, so the names decide the width:
+# the 24-column chain grid came to 1,825 px and scrolled the whole page sideways.
+# So a grid whose names add up to more than `GRID_TURN` letters goes in a
+# `glyph-grid` block, whose names `gog.css` turns on their side. The PDF needs
+# more. Pandoc turns any pipe table with a line longer than
 # 72 characters into fixed columns of equal width, and a code-font name such as
 # `opacity` is wider than its share of the page. On the 24-column chain grid
 # every name ran into its neighbors and nothing could be read.
 #
 # So the PDF gets the layout a printed matrix uses: the column names turned on
 # their side, the padding narrowed, and the first column given the width of its
-# longest label, which is the only text in a row. The HTML table is the same
-# Markdown as before, byte for byte.
+# longest label, which is the only text in a row.
 #
 # `glyph(row, col)` returns the glyph for one cell.
 # ---------------------------------------------------------------------------
+
+GRID_TURN <- 60
 
 glyph_grid <- function(corner, rows, cols, glyph) {
   # The corner names what the rows are ("Mark", "Setting"), a word of the page
@@ -312,6 +316,8 @@ glyph_grid <- function(corner, rows, cols, glyph) {
     lines <- c("```{=latex}", "\\begingroup\\setlength{\\tabcolsep}{2pt}", "```", "",
                lines, "",
                "```{=latex}", "\\endgroup", "```")
+  } else if (sum(nchar(cols)) > GRID_TURN) {
+    lines <- c("", "::: {.glyph-grid}", "", lines, "", ":::", "")
   }
   cat(lines, sep = "\n")
 }

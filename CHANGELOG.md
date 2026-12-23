@@ -8,6 +8,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`text` writes one name in each region of a map.** On a `map()` or a
+  `globe()`, `text + group(country) + label(country)` on a table of boundaries
+  writes each country's name once, where the country is widest. A name that would
+  cover a larger region's name, or that the edge of the map would cut, is left out,
+  and a message counts them and names the largest. `text * repel` writes every name,
+  moved off the others. A label or a color that changes along one region's outline
+  is refused, and so is a `group()` whose rows are not outlines. `group()` on a
+  `text` of a map was refused before.
 - **`theme(ratio = "units")` draws equal units on both axes.** One unit on `x`
   is drawn as long as one unit on `y`, so a circle in the data is drawn round and
   the line y = x runs at 45 degrees. The panel takes the shape the two axes need,
@@ -119,9 +127,28 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   is drawn around its own middle, so a country or a continent is upright. Every
   equal-area map was centered on longitude 0, so Korea and the United States were
   drawn slanted. Areas are true, as before. The gridlines of such a map bend in
-  both directions, and a `rule` at a longitude or a latitude bends with them. A
-  map of the whole earth looks the same as before, and so does
-  `map(preserve = "angle")`.
+  both directions, and a `rule` at a longitude or a latitude bends with them.
+- **A world map shows the whole earth inside its own edge.** With
+  `map(preserve = "area")`, a map of more than 180 degrees of longitude has the
+  earth's own curved edge as its frame, and gridlines every 30 degrees. It was
+  drawn in a rectangle, with empty corners. Longitude `limits` of less than 360
+  degrees still draw a rectangle. A longitude counted past the edge, such as 190 beside a table that
+  counts from -180 to 180, is drawn at its own place, `170°W`, on the other side.
+- **The axes of a map carry directions and no names.** A label is `60°N` or
+  `120°W`, where it was `60°` and `-120°`, and longitude 185 is labeled `175°W`.
+  The names `Lon` and `Lat`, taken from the columns, are left out. `x_label()` and
+  `y_label()` still write a name.
+- **A map takes only the height it needs.** An image that holds only maps, on
+  their own or arranged together, is no taller than they need, so a wide map has no
+  empty space above and below it. `theme(height = )` still sets a height.
+- **Countries under other marks are drawn as land.** A `zone` with `group()` and
+  no color of its own is light gray on a `map()` or a `globe()` when the plot has
+  another layer. It was blue, or nearly black beside a layer with a color legend, so
+  the marks over it were hard to see. A `style(color = )` or a `color()` you write is
+  used as before, and a `zone` drawn alone is still blue.
+- **A region with no value stays on the map.** Where the column on `color()` is
+  missing, a `zone` with `group()` is drawn in light gray, and the legend names that
+  gray "no data". The region was left out, and a message counted its points.
 - **`limits` on a map cut a region at the map's edge.** A country or an outline
   that crosses the edge of the map keeps its shape up to the edge. Before, its
   points past the limits were removed and the points on either side were joined,
@@ -129,6 +156,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   left out, and not their points, and the legend and the color scale cover only the
   ones the map shows. Limits that no region reaches are refused. A place drawn with
   `point` or `text` is still left out as one row.
+- **Longitude `limits` on a map name a part of the earth, however the table counts
+  it.** -178 and 182 are the same longitude, so a map from 163 to 195 shows a place
+  written as -178, which used to be left out. `limits` that cover 360 degrees draw
+  the whole earth with their middle in the middle of the map, so
+  `x(lon, limits = c(-30, 330))` is a world map centered on the Pacific. It used to
+  leave the Americas out.
 - **`free` on a map is refused.** It stretched each panel by itself, so areas were
   not true, and it labeled the axis with numbers that were not degrees. The message
   offers one map for each part instead.
@@ -220,10 +253,24 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A plot of any size fits its page.** In a notebook or a Quarto document, a
+  plot wider than its column is drawn smaller, to fit. A plot whose width or
+  height was not a whole number of pixels, such as a pair with a stated
+  `panel_width`, kept its full width and was cut off, with a scroll bar under it.
+- **The name of a `y` axis is no longer cut in an arrangement.** When plots
+  shared a scale whose numbers were longer than a plot's own, the axis name of
+  that plot could be drawn past the left edge.
+- **A missing value drops a row only from the layers that use its column.** In a
+  plot of two tables, a value missing in a column that only the other table's
+  layer uses dropped the row from this layer too.
 - **A map across the 180th meridian is drawn in one piece.** Russia alone, or the
   countries of Oceania, was drawn at the two ends of a map of the whole earth. A
   path that crosses the Pacific is one line on such a map, and is still cut at the
   edge of a map of the whole earth.
+- **Contour lines on two sides of a world map are not joined.** On `map()`,
+  `path * density` and `path * contour` drew straight lines from one ring to the
+  next, across the edge of the map, when the two were more than 180 degrees of
+  longitude apart.
 - **An outline that touches its own first point is closed.** A county made of two
   parts that meet at one corner was reported as an outline that never returns to
   where it started. The message named 11 counties of the United States, and none of

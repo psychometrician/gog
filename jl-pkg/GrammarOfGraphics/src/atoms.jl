@@ -365,6 +365,9 @@ Where the data set the end of an axis, that end moves out to hold a label that
 would pass the panel's edge, by up to about a quarter of the panel. A label that
 the edge still cuts is named in a message.
 
+On a `map()` or a `globe()`, `group()` writes one label in each region of a
+boundary, such as each country.
+
 $MARK_HELP
 
 # Examples
@@ -3073,6 +3076,10 @@ A globe shows one half of the earth. Rows on the far half are hidden behind the
 sphere, and gog says how many rather than dropping them in silence. On a web
 page, or in a notebook, the reader can turn the globe with the pointer.
 
+A region with no value in the column on `color()` is drawn in light gray, and
+the legend names that gray "no data". `text` with `group()` writes one label in
+each region, as it does on a `map()`.
+
 Both positions are used for the place. A `bar` can still measure along the
 radius with `z()`, one spike for each row; any other amount goes on `size()` or
 `color()`. A spike's length is its value, measured from the surface.
@@ -3209,9 +3216,27 @@ middle of the part it shows, so a country or a continent is drawn upright. It
 uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
 Earth projection.
 
+With "area", a map of the world shows the whole earth inside its own edge, with
+a line every 30 degrees. On a smaller part of the earth, the frame is a
+rectangle. The axis labels give each direction as a
+letter, N, S, E or W, so the axes have no names unless `x_label()` or
+`y_label()` writes them. A longitude may be counted past 180, so 190 is the
+place at -170. An image that holds only maps is no taller than the
+maps need, unless `theme(height = )` sets its height.
+
 `limits` on `x` and `y`, in degrees, chooses the part of the earth to draw. A
 region or an outline that crosses the edge of the map is cut there and keeps its
 shape. The ones outside the map are left out, and gog says how many.
+Longitude `limits` that cover 360 degrees draw the whole earth with their middle
+in the middle of the map: `limits = (-30, 330)` puts the Pacific there.
+
+`zone` with `group()` fills each region of a boundary, such as a country. When
+it has no color of its own and other layers are drawn with it, it is light gray,
+as land under their marks. A region with no value in the column on `color()` is
+drawn in the same gray, and the legend names that gray "no data". `text` with
+`group()` writes one label in each region, at the place where the region is
+widest. gog leaves out a label that would cover a larger region's label or be
+cut by the edge of the map, and a message counts them.
 
 The panel is shaped by the projection rather than by the page, so
 `theme(ratio = )` is refused here: an equal-area map stretched to fit a box is
@@ -3340,6 +3365,10 @@ A column of text picks its colors from the palette, one for each category, and
 [`palette`](@ref) chooses them. A column of numbers runs along a color ramp from
 low to high. Either way the plot gets a legend that decodes the colors. To give
 every mark of a layer one fixed color instead, write `style(color = "tomato")`.
+
+On a `map()` or a `globe()`, a region that `zone` fills stays on the map when it
+has no value in this column. It is drawn in light gray, and the legend names
+that gray "no data".
 
 # Arguments
 - `field`: the column to bind, as a symbol: `color(:species)`. A string is
@@ -3551,6 +3580,9 @@ for each group, `stack` or `dodge` has groups to place, and a transform such as
 
 It takes one column. To split the rows by two, give the second a channel of its
 own: `group(:country) + color(:era)` draws one line for each country in each era.
+
+On a `map()` or a `globe()`, the rows of one group are the outline of one
+region: `zone` fills it, and `text` writes one label in it.
 
 # Arguments
 - `field`: the column to group by, as a symbol: `group(:tree)`.
@@ -4601,7 +4633,8 @@ which say how big the whole picture is and how far apart its plots are.
   the reader's system font.
   `theme("sketch")` sets it with no gridlines on a white panel, the look
   matplotlib calls `plt.xkcd()`.
-- `width`, `height`: how many pixels the plot asks for, each at least 40. On its
+- `width`, `height`: how many pixels the plot asks for, each at least 40; 800
+  by 600 unless given, and a map takes only the height it needs. On its
   own that is the size of the image. In an arrangement made with `|` or `/`, it
   is the size of the plot's cell; plots that ask for no size share the rest, so
   a narrow histogram fits beside a scatter. `ratio` is different: it shapes the

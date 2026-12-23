@@ -183,6 +183,19 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 
 원판의 가장자리에 걸친 나라를 보십시오. 이런 나라는 원판의 가장자리까지 안이 칠해지므로, 보이는 부분은 여전히 칠해진 지역으로 그려집니다.
 
+`text`를 같은 `group`으로 묶으면, 지도에서처럼 나라마다 이름을 하나씩 적습니다([나라마다 이름 적기](map.qmd#a-name-in-each-country)).
+
+```{r}
+data(world_borders) + group(country) + x(lon) + y(lat) + zone +
+  style(border_color = "white") + text + label(country) + style(size = 10) +
+  globe(turn = 20, tilt = 5) +
+  title("The countries that face you")
+```
+
+*"world borders에서: country별로 묶음, x는 lon, y는 lat; zone, border color는 white, 그리고 또 text, label은 country별, size는 10, globe 공간에서."*
+
+여기서는 `zone`에 `color`를 쓰지 않았으므로, 나라는 이름 아래에 깔린 땅처럼 옅은 회색으로 칠해집니다. 두 이름이 겹치는 곳에서는 더 큰 나라의 이름만 적으므로, 유럽의 작은 나라 가운데에는 이름이 없는 나라가 많습니다. 지구본을 돌리면 이름도 나라와 함께 움직입니다.
+
 직접 준비한 shapefile이나 GeoJSON 같은 지도 파일의 경계도 지구본에 그릴 수 있습니다. 지도 장에서처럼 파일을 읽고([파일에 담긴 경계](map.qmd#boundaries-from-a-file)), `map()` 대신 `globe()`를 쓰면 됩니다. `turn`과 `tilt`는 그 지역의 한가운데 가까운 경도와 위도로 정해서, 지구본이 그 지역을 바라보게 합니다([바라보는 곳](#the-view)).
 
 ## 어두운 지구본에 그린 폭풍 진로 수천 개 {#thousands-of-storm-tracks-on-a-dark-globe}

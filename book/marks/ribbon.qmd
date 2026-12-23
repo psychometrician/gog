@@ -59,7 +59,7 @@ channels:
       y_label("Life expectancy") + title("line * range")) |
    (data(gapminder_asia) + ribbon * range + x(year) + y(life) +
       y_label("Life expectancy") + title("ribbon * range"))) +
-  theme(width = 1100, height = 420)
+  theme(height = 420)
 ```
 
 *"Given gapminder Asia: intervals derived by range, x is year, y is life,
@@ -297,7 +297,7 @@ the same line and points, so the band is the only difference:
       point + style(color = "steelblue", size = 2.4) +
       y_label("Expected true score") + x_label("Raw score") +
       title("Unfilled: line * bounds, dashed"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"Given the score band: x is score, y is expected, a ribbon from lower to upper,
@@ -407,7 +407,7 @@ plot, drawn from `forecast_from_2024` instead of `forecast_bands`:
       line + style(color = "steelblue", pattern = "dashed") +
       data(actuals) + line + style(color = "steelblue") +
       y_label("Sales") + title("The forecast has no 2023 row"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"Given the forecast bands: x is year, y is sales, a ribbon from lower 80 to
@@ -784,7 +784,7 @@ right column:
       y_label("Life expectancy") + title("area, category on x: the half violin")) |
      (data(gapminder_2007) + area * density + x(life) + y(continent) +
         x_label("Life expectancy") + title("area, category on y: the ridgeline"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"Given gapminder 2007: ribbons derived by density, x is continent, y is life,

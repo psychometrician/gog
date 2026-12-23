@@ -26,8 +26,9 @@ pub(super) struct MapPlane {
     /// `limits`. A shape cut at the panel's edge keeps a little past it, which the fit
     /// may not see.
     pub(super) fit: DataFrame,
-    /// Whether the table counts longitude from 0 to 360, which its ticks then do too.
-    pub(super) from_zero: bool,
+    /// The southern and the northern end of a map whose frame is the earth's own edge
+    /// (`lay_out`), or `None` for one drawn in a rectangle.
+    pub(super) earth: Option<(f64, f64)>,
 }
 
 /// Project every frame of a map in place, and say what was made of it.
@@ -54,12 +55,37 @@ pub(super) fn lay_out(
     let open = |(lo, hi): (Option<f64>, Option<f64>)| (lo.unwrap_or(f64::NEG_INFINITY), hi.unwrap_or(f64::INFINITY));
     let fields = (x_field, y_field);
 
+    // In a stated window a shape is counted in one turn, cut where that turn ends. The map
+    // of a region has no such edge, and its panel may show more than its window, so
+    // there the shapes are cut to what the panel shows and only measured this way.
+    let window = crate::legality::longitude_turn(spec);
+    let region = matches!(stated.0, (Some(w), Some(e)) if geo::is_region(view, (w, e)));
+    let counted = |li: usize, df: &DataFrame, turn: (f64, f64)| {
+        let strokes: Vec<&str> = series.get(li).into_iter().flatten().map(String::as_str).collect();
+        let Some(layer) = spec.layers.get(li) else { return df.clone() };
+        let of = match region_field(spec, layer) {
+            _ if layer.mark == Mark::Path => geo::Around::Paths(&strokes),
+            _ if layer.mark == Mark::Zone && df.float_col(crate::transform::FIELD_RING).is_some() => geo::Around::Rings,
+            Some(g) => geo::Around::Regions(g),
+            None => geo::Around::Places,
+        };
+        geo::once_around(df, x_field, y_field, of, turn)
+    };
+    if let Some(turn) = window.filter(|_| !region) {
+        for (li, df) in frames.iter_mut().flat_map(|p| p.iter_mut().enumerate()) {
+            *df = counted(li, df, turn);
+        }
+    }
+
     // What lies inside the stated degrees: every row but a shape's, whose rows outside
     // them were kept for the cut.
     let inner: Vec<Vec<Option<DataFrame>>> = frames.iter().map(|p| p.iter().enumerate().map(|(li, df)| {
         shapes.get(li).copied().unwrap_or(false)
-            .then(|| within(cut(spec, &series[li], li, df, fields, open(stated.0), open(stated.1), false).df,
-                x_field, y_field, stated))
+            .then(|| {
+                let df = window.map_or_else(|| df.clone(), |turn| counted(li, df, turn));
+                within(cut(spec, &series[li], li, &df, fields, open(stated.0), open(stated.1), false).df,
+                    x_field, y_field, stated)
+            })
     }).collect()).collect();
     let seen = |p: usize, li: usize| inner[p][li].as_ref().unwrap_or(&frames[p][li]);
 
@@ -99,6 +125,23 @@ pub(super) fn lay_out(
     let (lon, lat) = (lon_span.unwrap_or((-180.0, 180.0)), lat_span.unwrap_or((-90.0, 90.0)));
     let ends = |b: (Option<f64>, Option<f64>), d: (f64, f64)| (b.0.unwrap_or(d.0), b.1.unwrap_or(d.1));
     let geo = Geo::new(view, ends(box_x, lon), ends(box_y, lat));
+    // **A map of the world shows the whole earth, inside the earth's own edge** (ruled
+    // 2026-12-23). Fitted to its data, it was a rectangle cut through the oceans, and
+    // two of its curved meridians made an oval that looked like the edge and was not.
+    // Stated latitudes cut the top and the bottom, whose parallels are straight. A
+    // stated longitude asks for a part of the world, which is drawn in a rectangle,
+    // unless it states a whole turn, which chooses the middle of the map.
+    let turned = matches!(stated.0, (Some(w), Some(e)) if e - w >= 360.0 - 1e-9);
+    let earth = (geo.is_world() && (stated.0 == (None, None) || turned))
+        .then(|| (box_y.0.unwrap_or(-90.0).max(-90.0), box_y.1.unwrap_or(90.0).min(90.0)))
+        .filter(|(s, n)| s < n);
+    let (box_x, box_y) = match earth {
+        Some((s, n)) => {
+            let middle = geo.middle().0;
+            ((Some(middle - 180.0), Some(middle + 180.0)), (Some(s), Some(n)))
+        }
+        None => (box_x, box_y),
+    };
     let domain = geo.project_domain(box_x, box_y, lon, lat);
 
     // What the axes are fitted to, read off the frames inside the box.
@@ -134,9 +177,15 @@ pub(super) fn lay_out(
             // A path is cut where it crosses the seam, in degrees, before
             // anything is projected (`geo::cut_at_seam`); its strokes split
             // by a categorical color, a group or a pattern, as it draws them.
+            // On the whole earth every row is first counted within the map's one turn
+            // (`geo::once_around`), as it was above in a stated window.
+            let turn = window.or(earth.map(|_| (geo.middle().0 - 180.0, geo.middle().0 + 180.0)));
+            if let (Some(turn), None) = (turn, window) {
+                *df = counted(li, df, turn);
+            }
             if geo.has_seam() && spec.layers.get(li).is_some_and(|l| l.mark == Mark::Path) {
-                let series: Vec<&str> = series[li].iter().map(String::as_str).collect();
-                *df = geo::cut_at_seam(df, x_field, y_field, &series);
+                let strokes: Vec<&str> = series[li].iter().map(String::as_str).collect();
+                *df = geo::cut_at_seam(df, x_field, y_field, &strokes, turn);
             }
             if let (Some((lon, lat)), true) = (show, shape) {
                 let cut = cut(spec, &series[li], li, df, fields, lon, lat, !geo.has_seam());
@@ -155,6 +204,10 @@ pub(super) fn lay_out(
             } else {
                 widen(df);
             }
+            // Read after the extents, so a map of names alone still holds the outlines.
+            if let Some((l, g)) = spec.layers.get(li).and_then(|l| Some((l, spec.names_regions(l)?))) {
+                *df = geo::name_places(df, l, x_field, y_field, g, false);
+            }
         }
     }
     for (layer, [all, kept]) in spec.layers.iter().zip(&names) {
@@ -163,8 +216,7 @@ pub(super) fn lay_out(
     let fit = [x_field, y_field].iter().zip(extent).filter(|(_, e)| e.0 <= e.1)
         .fold(DataFrame::new(), |df, (f, e)| df.with_float(*f, vec![e.0, e.1]));
     let shown = (ends(box_x, lon), ends(box_y, lat));
-    let from_zero = shown.0 .0 >= 0.0 && shown.0 .1 > 180.0 && raw.0 >= 0.0;
-    Some(MapPlane { geo, lon, lat, shown, domain, fit, from_zero })
+    Some(MapPlane { geo, lon, lat, shown, domain, fit, earth })
 }
 
 /// Cut one layer's shapes to a box, by what its mark draws.
@@ -174,8 +226,8 @@ fn cut(
     across: (f64, f64), up: (f64, f64), turns: bool,
 ) -> geo::CutShapes {
     let layer = &spec.layers[li];
-    match layer.encodings.get(&Channel::Group).filter(|_| layer.mark == Mark::Zone) {
-        Some(g) => geo::regions_in_box(df, x_field, y_field, &g.field, across, up, turns),
+    match region_field(spec, layer) {
+        Some(g) => geo::regions_in_box(df, x_field, y_field, g, across, up, turns),
         None => {
             let series: Vec<&str> = series.iter().map(String::as_str).collect();
             geo::paths_in_box(df, x_field, y_field, &series, across, up, turns)
@@ -183,11 +235,19 @@ fn cut(
     }
 }
 
+/// The column whose values are the regions a layer fills or names.
+fn region_field<'a>(spec: &'a PlotSpec, layer: &'a Layer) -> Option<&'a str> {
+    match layer.mark {
+        Mark::Zone => layer.encodings.get(&Channel::Group).map(|g| g.field.as_str()),
+        _ => spec.names_regions(layer),
+    }
+}
+
 /// The shape row `i` belongs to, named as `cut` names it.
 fn shape_name(spec: &PlotSpec, series: &[String], li: usize, df: &DataFrame, i: usize) -> String {
     let layer = &spec.layers[li];
-    match layer.encodings.get(&Channel::Group).filter(|_| layer.mark == Mark::Zone) {
-        Some(g) => df.str_col(&g.field).and_then(|c| c.get(i).cloned()).unwrap_or_default(),
+    match region_field(spec, layer) {
+        Some(g) => df.str_col(g).and_then(|c| c.get(i).cloned()).unwrap_or_default(),
         None => {
             let series: Vec<&str> = series.iter().map(String::as_str).collect();
             geo::series_key(df, &series, i).join(" ")
@@ -195,11 +255,15 @@ fn shape_name(spec: &PlotSpec, series: &[String], li: usize, df: &DataFrame, i: 
     }
 }
 
-/// The columns that split a path into strokes, as `cut_at_seam` reads them.
+/// The columns that split a path into strokes, as `cut_at_seam` reads them: the ones it is
+/// drawn by, and the number of a density's or a contour's ring. Two rings of one level a
+/// half turn apart were joined across the seam.
 fn path_series(layer: &Layer, frames: &[Vec<DataFrame>]) -> Vec<String> {
     [Channel::Color, Channel::Group, Channel::Pattern].iter()
         .filter_map(|ch| layer.encodings.get(ch).map(|c| c.field.clone()))
         .filter(|f| frames.iter().flatten().any(|df| df.str_col(f).is_some()))
+        .chain(frames.iter().flatten().any(|df| df.float_col(crate::transform::FIELD_RING).is_some())
+            .then(|| crate::transform::FIELD_RING.to_string()))
         .collect()
 }
 
@@ -251,7 +315,8 @@ fn longitudes(
             }).collect(),
         (Mark::Path, ..) => {
             let names: Vec<&Vec<String>> = series.into_iter().flatten().filter_map(|f| df.str_col(f)).collect();
-            let one = |a: usize, b: usize| names.iter().all(|c| c.get(a) == c.get(b));
+            let one = |a: usize, b: usize| names.iter().all(|c| c.get(a) == c.get(b))
+                && cells.map_or(true, |ring| ring.get(a) == ring.get(b));
             // A step of more than half a turn is taken the short way, across the seam,
             // and a whole turn is a line all the way around.
             let short = |a: usize, b: usize| { let d = (x[b] - x[a]).abs(); d > 180.0 && d < 360.0 };
@@ -273,17 +338,21 @@ fn note_left_out(layer: &Layer, all: usize, gone: usize, remarks: &mut Vec<Diagn
         return;
     }
     let (what, named) = match layer.mark {
-        Mark::Zone => ("regions", layer.encodings.get(&Channel::Group).map(|d| d.field.clone())),
+        Mark::Zone | Mark::Text => ("regions", layer.encodings.get(&Channel::Group).map(|d| d.field.clone())),
         _ => ("paths", None),
     };
     let by = named.map_or(String::new(), |g| format!(" of `{g}`"));
-    remarks.push(Diagnostic {
+    let note = Diagnostic {
         kind: crate::legality::DiagnosticKind::Assumption,
         message: format!(
             "gog: `limits` leaves {gone} of {all} {what}{by} outside the map, so they are not \
              drawn. One that crosses the map's edge is drawn up to it. Widen the limits to \
              show more."),
-    });
+    };
+    // Said once of regions that one layer fills and another names.
+    if !remarks.iter().any(|r| r.message == note.message) {
+        remarks.push(note);
+    }
 }
 
 /// A map's degree lines: its projection, the degrees each set is drawn at, and what
@@ -296,6 +365,102 @@ pub(super) struct Graticule {
     pub(super) lats: Vec<f64>,
     /// The latitudes at the panel's bottom and top, where parallels are straight.
     pub(super) edge: (f64, f64),
+    /// The ends of a map framed by the earth's own edge (`MapPlane::earth`).
+    pub(super) earth: Option<(f64, f64)>,
+    /// Whether the plot states its longitude ticks, which are then all written.
+    pub(super) listed: bool,
+}
+
+/// A degree as a map writes it: `100°W`, `50°N`, and `0°` for the equator and the prime
+/// meridian (ruled 2026-12-23). A minus sign is the table's way of saying west or south.
+/// A longitude is counted within half a turn of 0 whichever count the table uses, so 190
+/// is `170°W`; 180 is both east and west, and takes no letter.
+pub(super) fn degree_label(v: f64, step: f64, lon: bool) -> String {
+    let v = if lon { half_turn(v) } else { v };
+    let number = crate::render::ticks::format_tick(v.abs(), step);
+    format!("{number}{}", degree_sign(v, lon, number.parse() == Ok(0.0)))
+}
+
+/// A longitude between -180 and 180.
+fn half_turn(v: f64) -> f64 {
+    if (-180.0..=180.0).contains(&v) { v } else { v - 360.0 * (v / 360.0).round() }
+}
+
+fn degree_sign(v: f64, lon: bool, zero: bool) -> &'static str {
+    match (lon, v < 0.0) {
+        _ if zero || (lon && v.abs() == 180.0) => "°",
+        (true, true) => "°W",
+        (true, false) => "°E",
+        (false, true) => "°S",
+        (false, false) => "°N",
+    }
+}
+
+/// The labels of a stated list of ticks, at one number of decimal places.
+pub(super) fn stated_degrees(at: &[f64], lon: bool) -> TickSpec {
+    let at: Vec<f64> = at.iter().map(|&v| if lon { half_turn(v) } else { v }).collect();
+    let mut spec = crate::render::ticks::stated_ticks_at(&at.iter().map(|v| v.abs()).collect::<Vec<_>>(), None, false);
+    for (label, &v) in spec.labels.iter_mut().zip(&at) {
+        match v == 0.0 {
+            true => *label = "0°".to_string(),
+            false => label.push_str(degree_sign(v, lon, false)),
+        }
+    }
+    spec
+}
+
+/// The step between a map's ticks, in degrees. Ten degrees and less is read in tens as
+/// any other number is, and a wider step divides the turn: 30, 60 or 90, where a plain
+/// axis would step by 50 or 100.
+fn degree_step(picked: f64, (lo, hi): (f64, f64), n: usize) -> f64 {
+    match picked > 20.0 {
+        false => picked,
+        true => [30.0, 60.0].into_iter().find(|s| (hi - lo) / s <= n as f64 + 1e-9).unwrap_or(90.0),
+    }
+}
+
+/// Round ticks between two degrees, on a map whose lines are straight at its edges.
+pub(super) fn degree_ticks((lo, hi): (f64, f64), n: usize, lon: bool) -> TickSpec {
+    let picked = crate::render::ticks::nice_ticks_within(lo, hi, n, Some((lo, hi)));
+    let step = degree_step(picked.step, (lo, hi), n);
+    let values: Vec<f64> = match step == picked.step {
+        true => picked.values,
+        false => ((lo / step - 1e-9).ceil() as i64..=(hi / step + 1e-9).floor() as i64).map(|k| k as f64 * step).collect(),
+    };
+    let labels = values.iter().map(|&v| degree_label(v, step, lon)).collect();
+    TickSpec { values, labels, step, widened: picked.widened }
+}
+
+/// The ticks of a map framed by the earth's own edge, and its degree lines: one every
+/// 30 degrees unless the plot says otherwise. Each longitude is numbered where its line
+/// meets the bottom of the earth, and each latitude where its line meets the left side.
+pub(super) fn earth_ticks(
+    plane: &MapPlane, ends: (f64, f64),
+    counts: (Option<usize>, Option<usize>), stated: (Option<Vec<f64>>, Option<Vec<f64>>),
+) -> (TickSpec, TickSpec, Graticule) {
+    let geo = plane.geo;
+    let middle = geo.middle().0;
+    let listed = stated.0.is_some();
+    let set = |(lo, hi): (f64, f64), n: Option<usize>, stated: Option<Vec<f64>>, lon: bool| -> (Vec<f64>, Vec<String>) {
+        let inside = |v: f64| v >= lo - 1e-9 && v <= hi + 1e-9;
+        if let Some(at) = stated {
+            let near = |v: f64| if lon && !inside(v) { v - 360.0 * ((v - middle) / 360.0).round() } else { v };
+            return at.iter().map(|&v| near(v)).zip(stated_degrees(&at, lon).labels).filter(|(v, _)| inside(*v)).unzip();
+        }
+        let step = n.map_or(30.0, |n| {
+            degree_step(crate::render::ticks::nice_ticks_within(lo, hi, n, Some((lo, hi))).step, (lo, hi), n)
+        });
+        // The edge itself is drawn as the frame, and the poles are its ends.
+        let (a, b) = ((lo / step - 1e-9).ceil() as i64, (hi / step + 1e-9).floor() as i64);
+        (a..=b).map(|k| k as f64 * step).filter(|v| *v > lo + 1e-9 && *v < hi - 1e-9)
+            .map(|v| (v, degree_label(v, step, lon))).unzip()
+    };
+    let (lons, across) = set((middle - 180.0, middle + 180.0), counts.0, stated.0, true);
+    let (lats, up) = set(ends, counts.1, stated.1, false);
+    let place = crate::render::ticks::ticks_with_labels;
+    let x = place(lons.iter().map(|&v| geo.project(v, ends.0).0).collect(), across);
+    let y = place(lats.iter().map(|&v| geo.project(middle, v).1).collect(), up);
+    (x, y, Graticule { geo, lons, lats, edge: ends, earth: Some(ends), listed })
 }
 
 /// The ticks of a map of a region, and its degree lines.
@@ -312,28 +477,22 @@ pub(super) fn region_ticks(
     let geo = plane.geo;
     let reach = geo.reach(xs, ys);
     let near = |v: f64| v - 360.0 * ((v - (reach.0 .0 + reach.0 .1) / 2.0) / 360.0).round();
-    let write = |v: f64| match plane.from_zero {
-        true => v.rem_euclid(360.0),
-        false if v > 180.0 => v - 360.0,
-        false if v < -180.0 => v + 360.0,
-        false => v,
-    };
     let set = |shown: (f64, f64), over: (f64, f64), n: usize, stated: Option<Vec<f64>>, lon: bool| {
         let listed = stated.is_some();
         let (lines, numbers) = match stated {
             Some(at) => {
-                let t = crate::render::ticks::stated_ticks_at(&at, None, false);
+                let t = stated_degrees(&at, lon);
                 (at.iter().map(|&v| if lon { near(v) } else { v }).collect(), t)
             }
             None => {
                 let picked = crate::render::ticks::nice_ticks_within(shown.0, shown.1, n, Some(shown));
-                let step = picked.step;
+                let step = degree_step(picked.step, shown, n);
                 let (a, b) = ((over.0 / step - 1e-9).ceil() as i64, (over.1 / step + 1e-9).floor() as i64);
                 // Once around: 180 degrees west is 180 degrees east.
                 let b = if lon && (b - a) as f64 * step >= 360.0 - 1e-9 { b - 1 } else { b };
                 let lines: Vec<f64> = (a..=b).map(|k| k as f64 * step)
                     .filter(|v| lon || v.abs() < 90.0).collect();
-                let labels = lines.iter().map(|&v| crate::render::ticks::format_tick(if lon { write(v) } else { v }, step)).collect();
+                let labels = lines.iter().map(|&v| degree_label(v, step, lon)).collect();
                 let t = TickSpec { values: lines.clone(), labels, step, widened: picked.widened };
                 (lines, t)
             }
@@ -346,7 +505,7 @@ pub(super) fn region_ticks(
             let met = strokes.iter().flat_map(|s| [s[0], s[s.len() - 1]])
                 .find(|p| ((if lon { p.1 } else { p.0 }) - edge).abs() <= 1e-9 * wide.abs());
             if let Some(p) = met {
-                met_at.push((if lon { p.0 } else { p.1 }, v, format!("{label}°")));
+                met_at.push((if lon { p.0 } else { p.1 }, v, label.clone()));
             }
         }
         // **Lines crowd toward a corner the earth curves away from**, so their numbers
@@ -377,5 +536,5 @@ pub(super) fn region_ticks(
     };
     let (x, lons) = set(plane.shown.0, reach.0, counts.0, stated.0, true);
     let (y, lats) = set(plane.shown.1, reach.1, counts.1, stated.1, false);
-    (x, y, Graticule { geo, lons, lats, edge: (0.0, 0.0) })
+    (x, y, Graticule { geo, lons, lats, edge: (0.0, 0.0), earth: None, listed: false })
 }

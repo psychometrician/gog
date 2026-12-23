@@ -3463,7 +3463,7 @@ end
     @test "Mar 4" in labels(render_svg(data(days) + point + x(:orders) + y(:orders) + z(:day)))
 
     quakes = (east = [165.0, 170.0, 175.0, 180.0, 185.0], north = [-35.0, -30.0, -25.0, -20.0, -15.0])
-    degrees(; kw...) = Base.count(l -> endswith(l, "°"),
+    degrees(; kw...) = Base.count(l -> occursin(r"\u00b0[NSEW]?$", l),
                                   labels(render_svg(data(quakes) + point + x(:east; kw...) + y(:north) + map())))
     @test degrees(tick_count = 20) > degrees() + 5
 
@@ -6395,7 +6395,7 @@ end
     # Alone, the path is a map of its own part of the earth, which has no seam.
     @test strokes(route + map()) == 1
     svg = render_svg(data((lat = [0.0],); name = "eq") + rule + y(:lat) + map())
-    @test occursin(">100\u00b0</text>", svg)
+    @test occursin(">120\u00b0W</text>", svg)
 end
 
 # `stack` piles one value for each group at a position, so two rows of one group
@@ -7420,4 +7420,56 @@ end
         sprint(showerror, e)
     end
     @test occursin("does not draw it on a `map()`", refused)
+end
+
+# A world map is the whole earth inside its own edge, labeled with directions and with
+# no axis names; countries under other marks are land; a region with no value is gray
+# and said; `text` names each region once (ruled 2026-12-23). The same block runs in all
+# four bindings.
+@testset "a world map is the whole earth, its land and its missing values are gray, and `text` names each region once" begin
+    function told(p)
+        file, io = mktemp()
+        svg = redirect_stderr(() -> render_svg(p), io)
+        close(io)
+        svg, read(file, String)
+    end
+    has(svg, word) = length(collect(eachmatch(Regex("\\Q" * word * "\\E"), svg)))
+    lands = data((lon = [-100.0, -40, -40, -100, -100, 10, 90, 90, 10, 10, 100, 104, 104, 100, 100],
+                  lat = [0.0, 0, 40, 40, 0, 0, 0, 40, 40, 0, 0, 0, 4, 4, 0],
+                  land = [fill("West", 5); fill("East", 5); fill("A long name", 5)],
+                  life = [fill(70.0, 5); fill(missing, 5); fill(80.0, 5)]))
+    towns = data((lon = [-60.0, 50], lat = [10.0, 20], town = ["Aton", "Beton"]))
+    shapes = lands + zone + x(:lon) + y(:lat) + group(:land)
+    world, _ = told(shapes + towns + point + x(:lon) + y(:lat) + map())
+    @test all(w -> has(world, w) > 0, [">60\u00b0N<", ">120\u00b0W<", ">0\u00b0<"]) && has(world, ">Lon<") == 0
+    @test has(world, "fill=\"#cdd0d8\"") == 3 && has(world, "height=\"600\"") == 0
+    @test has(told(shapes + map() + x_label("Longitude"))[1], ">Longitude<") == 1
+    # Countries drawn alone keep the default color.
+    @test has(told(shapes + map())[1], "fill=\"#cdd0d8\"") == 0
+    filled, said = told(shapes + color(:life) + map())
+    @test has(filled, ">no data<") == 1 && has(filled, "fill=\"#cdd0d8\"") > 0 && said == ""
+    names = lands + group(:land) + x(:lon) + y(:lat) + zone + text + label(:land)
+    named, _ = told(names + map())
+    @test [has(named, w) for w in (">West<", ">East<", ">A long name<")] == [1, 1, 1]
+    crowded, said = told(names + style(size = 60) + map())
+    @test has(crowded, ">A long name<") == 0 && occursin("1 of 3 regions have no label", said)
+    refused = try
+        render_svg(towns + text + x(:lon) + y(:lat) + group(:town) + label(:town) + map())
+        ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("not the outline of one", refused)
+    # Limits that cover the whole earth put their middle in the middle of the map, and
+    # longitude is counted in them: -60 is 300.
+    pacific = [told(lands + zone + x(:lon, limits = (-30, 330)) + y(:lat) + group(:land) +
+                    data((lon = [west, 50.0], lat = [10.0, 20])) + point + x(:lon) + y(:lat) + map())
+               for west in (-60.0, 300.0)]
+    @test has(pacific[1][1], ">150\u00b0E<") == 1 && has(pacific[1][1], ">90\u00b0W<") == 1
+    @test has(pacific[1][1], "<circle") == 2 && pacific[1][2] == ""
+    @test pacific[1][1] == pacific[2][1]
+    # A map's height follows its shape, so it has decimals, and its block still shrinks
+    # to its column.
+    @test occursin(r"<svg[^>]* height=\"\d+\.\d+\" style=\"max-width:100%;height:auto;\"",
+                   svg_block(pacific[1][1]))
 end

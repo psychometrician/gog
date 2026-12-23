@@ -457,7 +457,9 @@ pub(super) fn check_group_gathers(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
 ) {
     let Some(def) = layer.encodings.get(&Channel::Group) else { return };
-    if !group_has_nothing_to_split(layer) {
+    // On a map it says which rows are one region, and names it once
+    // (`spaces::check_region_names`).
+    if !group_has_nothing_to_split(layer) || spec.names_regions(layer).is_some() {
         return;
     }
     let (name, field) = (mark_name(&layer.mark), def.field.as_str());

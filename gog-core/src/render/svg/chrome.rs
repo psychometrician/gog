@@ -263,8 +263,11 @@ impl SvgRenderer {
         degrees: Option<&super::plane::Graticule>,
     ) {
         writeln!(svg, r##"  <g stroke="#d2d2da" stroke-width="1">"##).unwrap();
-        if let Some(g) = degrees.filter(|g| !g.geo.straight_parallels()) {
-            let reach = g.geo.reach(xs, ys);
+        if let Some(g) = degrees.filter(|g| !g.geo.straight_parallels() || g.earth.is_some()) {
+            let reach = match g.earth {
+                Some(ends) => ((g.geo.middle().0 - 180.0, g.geo.middle().0 + 180.0), ends),
+                None => g.geo.reach(xs, ys),
+            };
             let meridians = g.lons.iter().filter(|_| !skip_vertical).map(|&v| g.geo.meridian(v, reach, xs, ys));
             let parallels = g.lats.iter().filter(|_| !skip_horizontal).map(|&v| g.geo.parallel(v, reach, xs, ys));
             for stroke in meridians.chain(parallels).flatten() {
@@ -350,6 +353,63 @@ impl SvgRenderer {
                 x0 = l.x0, y0 = l.y0, y1 = l.y1).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();
+    }
+
+    /// The ground of a map of the world, inside the earth's own edge. The marks are
+    /// clipped to the rectangle around it, so a dot on the edge keeps its whole circle.
+    pub(super) fn write_earth_background(&self, svg: &mut String, l: &Layout, clip: &str,
+                                         g: &super::plane::Graticule, (xs, ys): ((f64, f64), (f64, f64)),
+                                         theme: &ThemeSpec) {
+        writeln!(svg, r#"  <polygon points="{}" fill="{}"/>"#, earth_edge(l, g, xs, ys),
+            theme.background_or(PANEL_BG)).unwrap();
+        writeln!(svg,
+            r#"  <clipPath id="{clip}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath>"#,
+            x = l.x0, y = l.y0, w = l.w(), h = l.h()).unwrap();
+    }
+
+    /// The frame and the numbers of a map of the world: the earth's own edge, a
+    /// longitude under the bottom of it, and a latitude beside its left side, where each
+    /// line ends.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn write_earth(&self, svg: &mut String, l: &Layout, g: &super::plane::Graticule,
+                              (xs, ys): ((f64, f64), (f64, f64)), (x_ticks, y_ticks): (&TickSpec, &TickSpec),
+                              theme: &ThemeSpec, (draw_x, draw_y): (bool, bool)) {
+        if theme.frame_drawn() {
+            writeln!(svg, r##"  <polygon points="{}" fill="none" stroke="{}" stroke-width="1"/>"##,
+                earth_edge(l, g, xs, ys), crate::ir::THEME_FRAME_COLOR).unwrap();
+        }
+        let cap = estimate_cap_height(self.font_sm);
+        let open = |svg: &mut String, anchor: &str| writeln!(svg,
+            r##"  <g font-family="system-ui,sans-serif" font-size="{}" fill="#3c3c46" text-anchor="{anchor}">"##,
+            self.font_sm).unwrap();
+        if draw_x {
+            open(svg, "middle");
+            let at: Vec<f64> = x_ticks.values.iter().map(|&v| l.map_x(v, xs.0, xs.1)).collect();
+            let wide = x_ticks.labels.iter().map(|t| estimate_text_width(t, self.font_sm)).fold(0.0_f64, f64::max);
+            let gap = at.windows(2).map(|w| w[1] - w[0]).fold(f64::INFINITY, f64::min);
+            // The meridians come together at the pole, so their numbers may not all fit
+            // under it. Every second or every third is written then, counted from the
+            // middle of the map. A stated list is written whole, as on every axis.
+            let every = if g.listed { 1 } else { ((wide + 8.0) / gap).ceil().clamp(1.0, 6.0) as usize };
+            let middle = g.lons.iter().enumerate()
+                .min_by(|a, b| (a.1 - g.geo.middle().0).abs().total_cmp(&(b.1 - g.geo.middle().0).abs()))
+                .map_or(0, |(i, _)| i);
+            for (i, (sx, label)) in at.iter().zip(&x_ticks.labels).enumerate() {
+                if i.abs_diff(middle) % every == 0 {
+                    writeln!(svg, r#"    <text x="{sx:.2}" y="{:.2}">{}</text>"#, l.y1 + 5.0 + TICK_GAP + cap, esc(label)).unwrap();
+                }
+            }
+            writeln!(svg, "  </g>").unwrap();
+        }
+        if draw_y {
+            open(svg, "end");
+            for ((v, label), &lat) in y_ticks.values.iter().zip(&y_ticks.labels).zip(&g.lats) {
+                let x = l.map_x(g.geo.project(g.geo.middle().0 - 180.0, lat).0, xs.0, xs.1);
+                writeln!(svg, r#"    <text x="{:.2}" y="{:.2}">{}</text>"#,
+                    x - 5.0 - TICK_GAP, l.map_y(*v, ys.0, ys.1) + cap / 2.0, esc(label)).unwrap();
+            }
+            writeln!(svg, "  </g>").unwrap();
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -620,6 +680,13 @@ impl SvgRenderer {
         }
         y_name
     }
+}
+
+/// The earth's own edge on a panel, as a polygon's points.
+fn earth_edge(l: &Layout, g: &super::plane::Graticule, xs: (f64, f64), ys: (f64, f64)) -> String {
+    g.geo.edge(g.earth.unwrap_or((-90.0, 90.0))).iter()
+        .map(|p| format!("{:.2},{:.2}", l.map_x(p.0, xs.0, xs.1), l.map_y(p.1, ys.0, ys.1)))
+        .collect::<Vec<_>>().join(" ")
 }
 
 /// The air a tick label keeps around itself: between a flat axis's tick mark and

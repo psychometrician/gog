@@ -11,8 +11,8 @@ save_gif(gog, path, scale = 1)
 
 \item{path}{Where to write, ending in \code{.gif}.}
 
-\item{scale}{Multiplier on the plot's canvas. A plot is 800 by 600 unless its
-theme says otherwise, which is small for a post; \code{scale = 2} doubles it.}
+\item{scale}{Multiplier on the plot's canvas. A plot is 800 by 600, and a map
+is often less tall, unless its theme says otherwise. That is small for a post; \code{scale = 2} doubles it.}
 }
 \value{
 The path, invisibly.

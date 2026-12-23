@@ -33,6 +33,10 @@ poles. Rows on the far half are hidden behind the sphere, and gog says how
 many rather than dropping them in silence. On a web page, dragging the globe
 turns it.
 
+A region with no value in the column on \code{color()} is drawn in light gray, and
+the legend names that gray "no data". \code{text} with \code{group()} writes one label
+in each region, as it does on a \code{map()}.
+
 Both positions are used for the place. A \code{bar} can still measure along the
 radius with \code{z()}, one spike for each row; any other quantity goes on
 \code{size()} or \code{color()}. A spike's length is its value, measured from the

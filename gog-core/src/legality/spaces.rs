@@ -1322,6 +1322,86 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
     }
 }
 
+/// **`text + group(country)` on a map or a globe writes one label for each region**
+/// (ruled 2026-12-23; `PlotSpec::names_regions`), so its rows must be outlines, and each
+/// outline must hold one label. Refused where neither is so: a table with one row for
+/// each country has its labels placed already, and a column that changes along an
+/// outline has no one value to write inside it.
+pub(super) fn check_region_names(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
+    for layer in &spec.layers {
+        let Some(g) = spec.names_regions(layer) else { continue };
+        let Some(df) = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n)) else { continue };
+        let at = |c: Channel| spec.position_for(layer, &c).and_then(|d| df.float_col(&d.field));
+        let (Some(xs), Some(ys), Some(gs)) = (at(Channel::X), at(Channel::Y), df.str_col(g)) else { continue };
+        let n = xs.len().min(ys.len()).min(gs.len());
+        let runs = {
+            let mut runs: Vec<(usize, usize)> = Vec::new();
+            for i in 0..n {
+                match runs.last_mut() {
+                    Some(r) if gs[r.0] == gs[i] => r.1 = i + 1,
+                    _ => runs.push((i, i + 1)),
+                }
+            }
+            runs
+        };
+        let outline = |&(a, b): &(usize, usize)| {
+            let at: Vec<(f64, f64)> = (a..b).map(|r| (xs[r], ys[r]))
+                .filter(|p| p.0.is_finite() && p.1.is_finite()).collect();
+            let (rings, _) = crate::render::geo::rings(&at);
+            rings.iter().any(|&(i, j)| j >= i + 3 && at[i] == at[j])
+        };
+        if n > 0 && !runs.iter().any(outline) {
+            let (word, _) = geo_names(spec);
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `text + group({g})` on a `{word}()` writes one label inside each region, \
+                     and the rows of `{g}` here are not the outline of one: an outline is a \
+                     row for each corner, and repeats its first corner as its last. Drop \
+                     `group({g})` to write a label at every row, or name the regions from \
+                     the table that holds their outlines."
+                ),
+            });
+            continue;
+        }
+        for (channel, def) in &layer.encodings {
+            if matches!(channel, Channel::X | Channel::Y | Channel::Group | Channel::Play) {
+                continue;
+            }
+            let same = |a: usize, b: usize| match (df.str_col(&def.field), df.float_col(&def.field)) {
+                (Some(c), _) => c.get(a) == c.get(b),
+                (None, Some(c)) => c[a] == c[b] || (c[a].is_nan() && c[b].is_nan()),
+                (None, None) => true,
+            };
+            let split = runs.iter().find(|&&(a, b)| (a + 1..b).any(|r| !same(a, r)
+                && !frame_changes(spec, layer, df, a, r)));
+            if let Some(&(a, _)) = split {
+                let c = channel_name(channel);
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `text + group({g})` writes one label inside each region, and \
+                         `{field}` changes along the outline of `{region}`, so `{c}({field})` \
+                         has no one value there. Map a column that holds one value for each \
+                         `{g}`, or drop `group({g})` to write a label at every row.",
+                        field = def.field, region = gs[a],
+                    ),
+                });
+                break;
+            }
+        }
+    }
+}
+
+/// Whether two rows of a table are drawn in different panels or at different moments.
+fn frame_changes(spec: &PlotSpec, layer: &Layer, df: &DataFrame, a: usize, b: usize) -> bool {
+    let facets = spec.facet.iter().flat_map(|f| f.col.iter().chain(f.row.iter()));
+    facets.chain(layer.encodings.get(&Channel::Play).map(|d| &d.field)).any(|f| {
+        df.str_col(f).is_some_and(|c| c.get(a) != c.get(b))
+            || df.float_col(f).is_some_and(|c| c.get(a) != c.get(b))
+    })
+}
+
 /// Does this chain cut the plane into cells of its own, from the rows' positions?
 /// A `bin` or a `density` does, whether the cells then hold a tally or a summary
 /// of a named column (`zone * bin * mean`). The layouts place their rectangles

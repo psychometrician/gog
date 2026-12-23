@@ -457,7 +457,7 @@ check_prose <- function(dirs = "book", notes = c("CHANGELOG.md", "NEWS.md"),
               "GIF", "HTML", "CSS", "SQL", "CSV", "JSON", "Quarto", "Quarto's", "Posit",
               "Arrow", "Anthropic", "Wilkinson", "Playfair", "Herschel", "Bertin",
               "Tufte", "Sejong", "Hangeul", "Hunminjeongeum", "Mercator", "Sankey",
-              "Korean", "English", "American", "Law", "Part", "Jupyter",
+              "Korean", "English", "American", "Pacific", "Law", "Part", "Jupyter",
               "RStudio", "Windows", "macOS", "Linux", "CRAN", "PyPI", "ISO",
               "Cartesian", "Continuous", "Categorical", "Nine", "Laws",
               "R's", "Wilkinson's", "Hangeul's", "gog's", "Sejong's")

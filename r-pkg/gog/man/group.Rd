@@ -79,6 +79,9 @@ and adds no legend.
 It takes one column.  To split the rows by two, give the second a channel of
 its own: \code{group(country) + color(era)} draws one line for each country
 in each era.
+
+On a \code{map()} or a \code{globe()}, the rows of one group are the outline of one
+region: \code{zone} fills it, and \code{text} writes one label in it.
 }
 \examples{
 # One line for each tree, all drawn in one color.

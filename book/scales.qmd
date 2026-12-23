@@ -1756,8 +1756,9 @@ axis, grouped by piece, in the map space."*
 
 The scale is unchanged, so every point is drawn where it would be with the
 axes. The panel takes the room the axes would have used. The gridlines stay, and
-so does the frame: the two lines along the bottom and the left of the panel.
-Both belong to the whole plot rather than to one axis.
+so does the frame. On most plots the frame is the two lines along the bottom and
+the left of the panel, and on a map of the world it is the edge of the earth.
+The gridlines and the frame belong to the whole plot rather than to one axis.
 [`theme()`](style.qmd#axes-legends-gridlines-and-the-frame) removes them with
 `grid = "none"` and `frame = "none"`. In the
 section [One state over three elections](map.qmd#one-state-over-three-elections),

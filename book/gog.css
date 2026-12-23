@@ -28,13 +28,19 @@
  * *source* blocks; measured on a probe document, it leaves chunk **output**
  * untouched, which is the block a diagnostic lands in. Hence a rule of our own.
  *
+ * A message printed by a chunk that asks for its output as it is lands in a plain
+ * `<pre>` with no `cell-output` around it, as the four binding chapters' do. A
+ * block of code has the class `sourceCode`, so a `<pre>` without it is output too.
+ *
  * The PDF needs the same thing said in LaTeX, and `_quarto.yml` says it there with
  * `fvextra`'s `breaklines` — on both `Highlighting` and `verbatim`, for the same
  * source-versus-output reason.
  */
 
 .cell-output pre,
-.cell-output pre code {
+.cell-output pre code,
+pre:not(.sourceCode),
+pre:not(.sourceCode) > code {
   white-space: pre-wrap;
   /* `break-word` rather than `anywhere`: a diagnostic is prose and breaks at its
    * spaces, and this is only for the rare token with no space in it — a long
@@ -515,6 +521,41 @@ body.quarto-dark .nav-footer .nav-item .nav-link:focus-visible {
     margin-right: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * A grid of glyphs under a row of names.
+ *
+ * Each cell is one glyph and each name is a word, so the names set the width of
+ * the table. Turned on their side they take the width of a glyph, which is what
+ * keeps the grid inside its column and the page from scrolling sideways. In a
+ * window too narrow for the turned grid, the grid scrolls and the page does not.
+ * ------------------------------------------------------------------------- */
+
+.glyph-grid { overflow-x: auto; }
+
+.glyph-grid table { width: auto; }
+
+/* Pandoc gives a wide table's columns equal shares, the label column's too. */
+.glyph-grid col { width: auto !important; }
+
+.glyph-grid thead th { vertical-align: bottom; }
+
+/* The name is turned, not its cell, so it stands in the middle of its column. */
+.glyph-grid thead th:not(:first-child) code {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  line-height: 1.15;
+  padding: 0.2em 0;
+}
+
+.glyph-grid th:not(:first-child),
+.glyph-grid td:not(:first-child) {
+  text-align: center;
+  padding-left: 1px;
+  padding-right: 1px;
+}
+
+.glyph-grid td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 
 /* ---------------------------------------------------------------------------
  * The theme toggle

@@ -6678,7 +6678,7 @@ local({
   if (!("Mar 4" %in% lab)) stop("FAIL: a date on z should be ticked on the calendar")
 
   quakes <- data.frame(east = c(165, 170, 175, 180, 185), north = c(-35, -30, -25, -20, -15))
-  degrees <- function(...) sum(grepl("°$", tick_labels(render_svg(
+  degrees <- function(...) sum(grepl("\u00b0[NSEW]?$", tick_labels(render_svg(
     data(quakes) + point + x(east, ...) + y(north) + map()))))
   if (degrees(tick_count = 20) <= degrees() + 5)
     stop("FAIL: a stated count should reach a map's degree ticks")
@@ -10289,7 +10289,7 @@ local({
     stop("FAIL: a path across the seam should be two strokes, and one alone; drew ", toString(strokes))
   eq <- data.frame(lat = 0)
   svg <- render_svg(data(eq) + rule + y(lat) + map())
-  if (!grepl(">100\u00b0</text>", svg)) stop("FAIL: a map with no longitude should span the world")
+  if (!grepl(">120\u00b0W</text>", svg)) stop("FAIL: a map with no longitude should span the world")
   cat("PASS: a map cuts a path at the seam, and spans the world with no longitude\n")
 })
 
@@ -11365,4 +11365,70 @@ local({
   if (!grepl("does not draw it on a `map()`", refused, fixed = TRUE))
     stop("FAIL: `free` on a map is refused, got: ", refused)
   cat("PASS: a map is centered on its part of the earth, and `limits` cut a region at the edge\n")
+})
+
+# ---------------------------------------------------------------------------
+# A world map is the whole earth inside its own edge, labeled with directions and with
+# no axis names; countries under other marks are land; a region with no value is gray
+# and said; `text` names each region once (ruled 2026-12-23). The same block runs in all
+# four bindings.
+# ---------------------------------------------------------------------------
+local({
+  told <- function(p) {
+    said <- character()
+    svg <- withCallingHandlers(render_svg(p),
+                               message = function(m) { said <<- c(said, conditionMessage(m)); invokeRestart("muffleMessage") })
+    list(svg = as.character(svg), said = paste(said, collapse = ""))
+  }
+  has <- function(svg, words) all(vapply(words, grepl, NA, svg, fixed = TRUE))
+  count <- function(svg, word) lengths(regmatches(svg, gregexpr(word, svg, fixed = TRUE)))
+  lands <- data.frame(lon = c(-100, -40, -40, -100, -100, 10, 90, 90, 10, 10, 100, 104, 104, 100, 100),
+                      lat = c(0, 0, 40, 40, 0, 0, 0, 40, 40, 0, 0, 0, 4, 4, 0),
+                      land = rep(c("West", "East", "A long name"), each = 5),
+                      life = rep(c(70, NA, 80), each = 5))
+  towns <- data.frame(lon = c(-60, 50), lat = c(10, 20), town = c("Aton", "Beton"))
+  shapes <- data(lands) + zone + x(lon) + y(lat) + group(land)
+
+  world <- told(shapes + data(towns) + point + x(lon) + y(lat) + map())$svg
+  if (!has(world, c(">60\u00b0N<", ">120\u00b0W<", ">0\u00b0<")) || grepl(">Lon<", world, fixed = TRUE) ||
+      count(world, 'fill="#cdd0d8"') != 3L || grepl('height="600"', world, fixed = TRUE))
+    stop("FAIL: a world map is the whole earth, labeled with directions, with countries as land")
+  if (!grepl(">Longitude<", told(shapes + map() + x_label("Longitude"))$svg, fixed = TRUE))
+    stop("FAIL: `x_label()` names an axis of a map")
+  if (count(told(shapes + map())$svg, 'fill="#cdd0d8"') != 0L)
+    stop("FAIL: countries drawn alone keep the default color")
+
+  filled <- told(shapes + color(life) + map())
+  if (!has(filled$svg, c(">no data<", 'fill="#cdd0d8"')) || nzchar(filled$said))
+    stop("FAIL: a region with no value is drawn in gray, and the legend names it: ", filled$said)
+
+  named <- told(data(lands) + group(land) + x(lon) + y(lat) + zone + text + label(land) + map())
+  if (count(named$svg, ">West<") != 1L || count(named$svg, ">East<") != 1L ||
+      count(named$svg, ">A long name<") != 1L)
+    stop("FAIL: `text` with `group()` writes each region's name once")
+  crowded <- told(data(lands) + group(land) + x(lon) + y(lat) + zone + text + label(land) +
+                    style(size = 60) + map())
+  if (count(crowded$svg, ">A long name<") != 0L ||
+      !grepl("1 of 3 regions have no label", crowded$said, fixed = TRUE))
+    stop("FAIL: a name that covers a larger region's is left out and said: ", crowded$said)
+  refused <- tryCatch(render_svg(data(towns) + text + x(lon) + y(lat) + group(town) + label(town) + map()),
+                      error = conditionMessage)
+  if (!grepl("not the outline of one", refused, fixed = TRUE))
+    stop("FAIL: `group()` on `text` needs outlines, got: ", refused)
+
+  # Limits that cover the whole earth put their middle in the middle of the map, and
+  # longitude is counted in them: -60 is 300.
+  west <- transform(towns, lon = lon + 360 * (lon < 0))
+  pacific <- lapply(list(towns, west), function(t)
+    told(data(lands) + zone + x(lon, limits = c(-30, 330)) + y(lat) + group(land) +
+           data(t) + point + x(lon) + y(lat) + map()))
+  if (!has(pacific[[1]]$svg, c(">150\u00b0E<", ">90\u00b0W<")) || nzchar(pacific[[1]]$said) ||
+      count(pacific[[1]]$svg, "<circle") != 2L || pacific[[1]]$svg != pacific[[2]]$svg)
+    stop("FAIL: limits of 360 degrees center a world map: ", pacific[[1]]$said)
+  # A map's height follows its shape, so it has decimals, and its block still
+  # shrinks to its column.
+  if (!grepl('<svg[^>]* height="[0-9]+[.][0-9]+" style="max-width:100%;height:auto;"',
+             gog:::svg_block(pacific[[1]]$svg)))
+    stop("FAIL: a map should shrink to the width of its column")
+  cat("PASS: a world map is the whole earth, its land and its missing values are gray, and `text` names each region once\n")
 })

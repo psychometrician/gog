@@ -80,7 +80,7 @@ on the right:
      x_label("Gold") + y_label("Silver") +
      title('nudge = "up": named just above') +
      theme(background = "white"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"Given the medals: points and also text, x is gold, y is silver, label by
@@ -112,7 +112,7 @@ need a different direction.
      text + x(gold) + y(silver) + label(country) + style(nudge = "right") +
      x_label("Gold") + y_label("Silver") + title('nudge = "right"') +
      theme(background = "white")))) +
-  theme(width = 1000, height = 760)
+  theme(height = 860)
 ```
 
 *"Given the medals: points and also text, x is gold, y is silver, label by
@@ -535,7 +535,7 @@ bar, and `label(count)` prints each bin's own count on the same bar:
       text * bin * cumulative + label(count) + style(nudge = "up") +
       title("label(count): each bin on its own") +
       theme(background = "white"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"Given gapminder 2007: bars derived by bin and cumulative, x is life, and also
@@ -836,33 +836,32 @@ panel's background color around each letter, drawn under the text. It hides the
 mark next to each letter and does not change the letters. The ten most populous
 countries, from the `gm_populous` table shown in the section [`repel`: moving labels
 off each other](#repel-moving-labels-off-each-other), have names that
-cross other countries' dots. Here they are without a halo and with one. Neither plot draws
-the `life` axis, so the two are the same size and `repel` puts every name in the
-same place in both:
+cross other countries' dots. Here they are without a halo and with one. The two plots are the same size, so
+`repel` puts every name in the same place in both:
 
 ```{r}
 ((data(gapminder_2007) + point + style(color = "#9e9e9e") +
-    x(gdp, scale = "log") + y(life, axis = FALSE) +
+    x(gdp, scale = "log") + y(life) +
     data(gm_populous) + text * repel + label(country) +
     x_label("GDP per person") + title("No halo") +
-    theme(background = "white", grid = "none")) |
+    theme(background = "white", grid = "none")) /
    (data(gapminder_2007) + point + style(color = "#9e9e9e") +
-      x(gdp, scale = "log") + y(life, axis = FALSE) +
+      x(gdp, scale = "log") + y(life) +
       data(gm_populous) + text * repel + label(country) +
       style(border_size = 2) +
       x_label("GDP per person") + title("Names with a halo") +
       theme(background = "white", grid = "none"))) +
-  theme(width = 1100, height = 460)
+  theme(height = 700)
 ```
 
-*"Given gapminder 2007: points, x is gdp on a log scale, y is life without an
-axis, and also text from the ten most populous countries, derived by repel,
-label by country, beside points, x is gdp on a log scale, y is life without an
-axis, and also text from the ten most populous countries, derived by repel,
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, and
+also text from the ten most populous countries, derived by repel,
+label by country, above points, x is gdp on a log scale, y is life, and
+also text from the ten most populous countries, derived by repel,
 label by country, with border size 2."*
 
-On the left, the dots behind United States, Mexico and Brazil show through
-their letters. On the right, a thin band of the panel's color separates every
+In the top plot, the dots behind United States, Mexico and Brazil show through
+their letters. In the bottom plot, a thin band of the panel's color separates every
 letter from the dots behind it. `border_size` sets the width, in pixels, of the line drawn around each
 letter to make the halo. Half of that line lies under the letters, so a width of
 2 shows as a band 1 pixel wide.
@@ -931,7 +930,7 @@ expectancy of the twelve countries in one year, drawn on the line at that year:
       style(background = "steelblue") +
       y_label("Mean life expectancy") + title("Boxes in the line's color") +
       theme(background = "white"))) +
-  theme(width = 1100, height = 420)
+  theme(height = 420)
 ```
 
 *"Given the gapminder twelve: lines derived by mean, x is year, y is life, and
@@ -1133,23 +1132,23 @@ beside text derived by proportion, x is continent, label by proportion with 2
 decimal places, beside text derived by bin, x is life, label by count."*
 
 `density` gets a figure of its own. The curve is computed at 256 places unless
-you set `places`, so the left plot prints 256 numbers. They cover each other,
+you set `places`, so the top plot prints 256 numbers. They cover each other,
 and together they draw the shape of the curve rather than numbers you can read.
-On the right, `density(places = 12)` computes it at 12 places, and each number
+In the bottom plot, `density(places = 12)` computes it at 12 places, and each number
 is the curve's height at one of them:
 
 ```{r}
 ((data(gapminder_2007) + text * density + x(life) +
     label(density, decimals = 3) + title("text * density") +
-    theme(background = "white")) |
+    theme(background = "white")) /
    (data(gapminder_2007) + text * density(places = 12) + x(life) +
       label(density, decimals = 3) + title("text * density(places = 12)") +
       theme(background = "white"))) +
-  theme(width = 1100, height = 460)
+  theme(height = 700)
 ```
 
 *"Given gapminder 2007: text derived by density, x is life, label by density
-with 3 decimal places, beside text derived by density at 12 places, x is life,
+with 3 decimal places, above text derived by density at 12 places, x is life,
 label by density with 3 decimal places."*
 
 A curve is easier to read as a stroke, `line * density`, as the
@@ -1510,7 +1509,9 @@ On a `text` layer, `group` splits the rows in three cases: a statistic
 summarizes them, `dodge` sets them side by side ([Labels on dodged
 bars](#labels-on-dodged-bars)), or `stack` piles them up ([Labels on stacked
 bars](#labels-on-stacked-bars)). A `text` layer with none of these draws one
-label for each row, so `group` has nothing to split. A scatter has no
+label for each row, so `group` has nothing to split. A map and a globe are the
+exceptions: there `group` says which rows are one region, and `text` writes one label in each
+([A name in each country](../map.qmd#a-name-in-each-country)). A scatter has no
 categorical axis, so it has no bars for the labels to be printed on, and gog
 suggests `color` instead:
 

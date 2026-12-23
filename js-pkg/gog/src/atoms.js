@@ -484,6 +484,9 @@ export const ribbon = bareAtom("mark", { mark: "ribbon" });
  * that would pass the panel's edge, by up to about a quarter of the panel. A
  * label that the edge still cuts is named in a message.
  *
+ * On a `map()` or a `globe()`, `group()` writes one label in each region of a
+ * boundary, such as each country.
+ *
  * Write `text` bare, without parentheses. Calling it, as `text()`, throws a
  * `GogError`, because a mark takes no arguments.
  *
@@ -3441,6 +3444,10 @@ export const nest = callableAtom(new Atom("coord_nest", {}), (...raw) => {
  * page, `html_block()` lets the reader turn the globe. The two angles may also
  * be given in order: `globe(178, -18)`.
  *
+ * A region with no value in the column on `color()` is drawn in light gray, and
+ * the legend names that gray "no data". `text` with `group()` writes one label
+ * in each region, as it does on a `map()`.
+ *
  * `x` and `y` are both used for the place. A `bar` can still measure along the
  * radius with `z()`, one spike for each row; any other quantity goes on
  * `size()` or `color()`. A spike's length is its value, measured from the
@@ -3591,9 +3598,27 @@ export const network = callableAtom(
  * uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
  * Earth projection.
  *
+ * With "area", a map of the world shows the whole earth inside its own edge,
+ * with a line every 30 degrees. On a smaller part of the earth, the frame is a
+ * rectangle. The axis labels give each direction
+ * as a letter, N, S, E or W, so the axes have no names unless `x_label()` or
+ * `y_label()` writes them. A longitude may be counted past 180, so 190 is the
+ * place at -170. An image that holds only maps is no taller than the
+ * maps need, unless `theme({ height })` sets its height.
+ *
  * `limits` on `x` and `y`, in degrees, chooses the part of the earth to draw. A
  * region or an outline that crosses the edge of the map is cut there and keeps
  * its shape. The ones outside the map are left out, and gog says how many.
+ * Longitude `limits` that cover 360 degrees draw the whole earth with their middle
+ * in the middle of the map: `{ limits: [-30, 330] }` puts the Pacific there.
+ *
+ * `zone` with `group()` fills each region of a boundary, such as a country.
+ * When it has no color of its own and other layers are drawn with it, it is
+ * light gray, as land under their marks. A region with no value in the column
+ * on `color()` is drawn in the same gray, and the legend names that gray "no
+ * data". `text` with `group()` writes one label in each region, at the place
+ * where the region is widest. gog leaves out a label that would cover a larger
+ * region's label or be cut by the edge of the map, and a message counts them.
  *
  * No flat map of a sphere keeps both true areas and true angles. The panel is
  * shaped by the projection, so `theme({ ratio })` is refused here, and so is
@@ -3694,6 +3719,10 @@ function checkSpeed(speed) {
  * of numbers runs along a ramp from low to high. `color()` maps a column; to
  * paint every mark one color, use the setting instead,
  * `style({ color: "tomato" })`. `palette()` chooses the colors.
+ *
+ * On a `map()` or a `globe()`, a region that `zone` fills stays on the map when
+ * it has no value in this column. It is drawn in light gray, and the legend
+ * names that gray "no data".
  *
  * @param {Column} field The column to map. Categories pick colors from the
  *   palette; numbers run along a ramp.
@@ -4014,6 +4043,9 @@ export const opacity = scaledChannel("opacity");
  * It takes one column. To split the rows by two, give the second a channel of
  * its own: `group(col.country)` and `color(col.era)` in one plot draw one line
  * for each country in each era.
+ *
+ * On a `map()` or a `globe()`, the rows of one group are the outline of one
+ * region: `zone` fills it, and `text` writes one label in it.
  *
  * @param {Column} field The column whose values name the groups.
  * @param {object} [options] Settings, by name.
@@ -5095,7 +5127,8 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  *   left. Not to be confused with `ratio`, which shapes the panel inside
  *   whatever room the plot was given.
  * @param {number} [options.height] How many pixels high the plot is, at least
- *   40; 600 unless given. Composed, it is the height of the plot's cell.
+ *   40; 600 unless given, and a map takes only the height it needs. Composed,
+ *   it is the height of the plot's cell.
  * @param {number} [options.panel_width] How many pixels wide each panel is, at
  *   least 20. The image grows or shrinks around the panels to fit, so two plots
  *   with different legends or tick labels draw panels of one size, and each

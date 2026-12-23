@@ -1188,15 +1188,15 @@ food_groups <- data.frame(
 
 # -- Life expectancy joined to the outlines (Map) ---------------------------
 # Built here, not in the chapter. The outline is read as `data.R` reads it, so
-# the joined rows are the rows the chapter drew. A country is kept only when its
-# name is spelled the same way in both tables, which is the point Map makes.
+# the joined rows are the rows the chapter drew. Every country keeps its outline,
+# and one whose name the two tables do not spell the same way has no `life`: a map
+# draws it as a country with no data (2026-12-23).
 .borders <- read.csv(file.path(.gog_data_dir, "world_borders.csv"),
                      stringsAsFactors = FALSE, na.strings = "",
                      colClasses = c(country = "character", continent = "character",
                                     piece = "character"))
 filled <- .borders
 filled$life <- gapminder_2007$life[match(filled$country, gapminder_2007$country)]
-filled <- filled[!is.na(filled$life), ]
 
 # Each year joined to its own copy of the outline; `era` says which copy is which.
 .e57 <- gm_eras[gm_eras$era == "1957", ]
@@ -1208,7 +1208,6 @@ filled <- filled[!is.na(filled$life), ]
 .now$era <- "2007"
 .now$life <- .e07$life[match(.now$country, .e07$country)]
 eras <- rbind(.then, .now)
-eras <- eras[!is.na(eras$life), ]
 rm(.e57, .e07, .then, .now)
 
 # Lesotho, and South Africa around it, each with its 2007 life expectancy.

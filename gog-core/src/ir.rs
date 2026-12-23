@@ -3751,6 +3751,25 @@ pub struct PlotSpec {
     pub theme: ThemeSpec,
 }
 
+/// What a row of one table needs to be drawn ([`PlotSpec::row_needs`]).
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct RowNeeds {
+    /// A row with no value here is left out.
+    pub place: std::collections::HashSet<String>,
+    /// A row with no value here is kept: its region is drawn with no data, or no name.
+    pub look: std::collections::HashSet<String>,
+}
+
+impl RowNeeds {
+    /// What a row needs of several plots at once: a page's plots share its tables.
+    pub fn joined(mut self, other: RowNeeds) -> Self {
+        self.place.extend(other.place);
+        self.look.extend(other.look);
+        self.look.retain(|c| !self.place.contains(c));
+        self
+    }
+}
+
 impl PlotSpec {
     pub fn new() -> Self {
         Self {
@@ -3782,7 +3801,8 @@ impl PlotSpec {
     /// binding (the plot-scoped `x`/`y`/`z` and `channels`, and every layer's own
     /// encodings) plus the facet columns that assign a row to a panel.
     ///
-    /// The wire boundary drops a row only when one of *these* is missing in it,
+    /// The wire boundary drops a row only when one of *these* is missing in it, asked
+    /// of the table the row is in ([`PlotSpec::row_needs`]),
     /// the way a plot drops on the aesthetics it actually uses: a real dataset
     /// like penguins carries `NA` in columns a given plot never touches, and
     /// dropping a row for a missing value it does not read would be a silent lie
@@ -3817,6 +3837,83 @@ impl PlotSpec {
             fields.extend(f.col.iter().chain(f.row.iter()).cloned());
         }
         fields
+    }
+
+    /// The column whose regions this `text` layer names, or `None` for a layer that
+    /// writes one label for each row (ruled 2026-12-23).
+    ///
+    /// **On a map or a globe, `text + group(country)` names each country once**, inside
+    /// its outline. `group` says which rows are one region, as it does for a `zone`; a
+    /// country is a hundred rows there, and a label for each was a hundred copies of its
+    /// name along the coast.
+    ///
+    /// A `group` written for the whole plot reaches the labels only where a `zone`
+    /// fills the same table by it. Labels from a table of their own, one row for each
+    /// city, are not a country's outline, though they may hold its name.
+    pub fn names_regions<'a>(&'a self, layer: &'a Layer) -> Option<&'a str> {
+        let on_earth = matches!(self.coord, CoordSpace::Map(_) | CoordSpace::Globe(_));
+        if !on_earth || layer.mark != Mark::Text || layer.transforms.iter().any(|t| *t != Transform::Repel) {
+            return None;
+        }
+        if let Some(own) = layer.encodings.get(&Channel::Group) {
+            return Some(&own.field);
+        }
+        let plot = self.channels.get(&Channel::Group)?;
+        let table = |l: &'a Layer| l.data.as_ref().or(self.data.as_ref());
+        self.layers.iter()
+            .any(|l| l.mark == Mark::Zone && l.transforms.is_empty() && table(l) == table(layer)
+                && l.encodings.get(&Channel::Group).map_or(true, |own| own.field == plot.field))
+            .then_some(plot.field.as_str())
+    }
+
+    /// Which columns a row of `table` cannot be drawn without, and which leave it only
+    /// without a color or a name (ruled 2026-12-23).
+    ///
+    /// **The needs are the table's own.** Every layer's columns were counted against
+    /// every table, so on a map of points colored by life expectancy the land beneath
+    /// them lost each country with no `life` in the *land's* table, which the land
+    /// never reads.
+    ///
+    /// **A country with no value is still on the map.** Its outline places it, and only
+    /// its color is missing, so its rows stay and it is drawn as plain land with a "no
+    /// data" key. Left out, it was a hole in the land that read as sea. It holds while
+    /// the color of regions is the column's one use in the table: a column that also
+    /// places a row, splits the panels or sizes a dot is needed as it always was.
+    ///
+    /// The labels that name those regions follow it: `label(life)` writes nothing on a
+    /// country with no `life`, and the country stays.
+    pub fn row_needs(&self, table: &str) -> RowNeeds {
+        let mut needs = RowNeeds::default();
+        let reads = |l: &Layer| l.data.as_ref().or(self.data.as_ref()).map_or(true, |t| t == table);
+        if !self.layers.is_empty() && !self.layers.iter().any(reads) {
+            return needs;
+        }
+        needs.place.extend([self.x.as_ref(), self.y.as_ref(), self.z.as_ref()].into_iter().flatten()
+            .map(|d| d.field.clone()));
+        needs.place.extend(self.channels.iter().filter(|(c, _)| **c != Channel::Color).map(|(_, d)| d.field.clone()));
+        if let Some(f) = &self.facet {
+            needs.place.extend(f.col.iter().chain(f.row.iter()).cloned());
+        }
+        for layer in self.layers.iter().filter(|l| reads(l)) {
+            if self.names_regions(layer).is_some() {
+                let looks = |c: &Channel| !matches!(c, Channel::X | Channel::Y | Channel::Group | Channel::Play);
+                for (c, d) in self.channels.iter().chain(&layer.encodings) {
+                    if looks(c) { &mut needs.look } else { &mut needs.place }.insert(d.field.clone());
+                }
+                continue;
+            }
+            needs.place.extend(layer.encodings.iter().filter(|(c, _)| **c != Channel::Color).map(|(_, d)| d.field.clone()));
+            let region = layer.mark == Mark::Zone && layer.transforms.is_empty()
+                && (layer.encodings.contains_key(&Channel::Group) || self.channels.contains_key(&Channel::Group));
+            if let Some(d) = layer.encodings.get(&Channel::Color).or_else(|| self.channels.get(&Channel::Color)) {
+                if region { &mut needs.look } else { &mut needs.place }.insert(d.field.clone());
+            }
+        }
+        if self.layers.is_empty() {
+            needs.place.extend(self.channels.values().map(|d| d.field.clone()));
+        }
+        needs.look.retain(|c| !needs.place.contains(c));
+        needs
     }
 
     /// **Every column the engine can read for this plot**: `mapped_fields` and the

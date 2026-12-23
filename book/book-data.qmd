@@ -300,7 +300,7 @@ columns in these tables hold labels written as numbers. A CSV reader reads them
 as numbers, so the book lists them beside its tables, and `gog_table()` keeps
 each one as text. Twelve of their tables are in the list above. The other four are
 new: `eras` holds the outline of every country, with its life expectancy in
-1957 and 2007. `ohio_turnout` holds the share of each Ohio county's citizens who
+1957 and 2007 where Gapminder gives one. `ohio_turnout` holds the share of each Ohio county's citizens who
 voted in three elections. `sleep_trial` holds the extra sleep of ten patients
 under two drugs, and `chicks` the weight of 50 chicks on four diets. The list
 below names the sixteen columns.

@@ -208,7 +208,9 @@ fn render_figure_output(
                 spec,
                 data,
                 sized.ask(true).unwrap_or(CANVAS.0),
-                sized.ask(false).unwrap_or(CANVAS.1),
+                sized.ask(false).unwrap_or_else(|| {
+                    page_height(&sized, data, sized.ask(true).unwrap_or(CANVAS.0))
+                }),
                 output.pointer,
             );
             diagnostics.extend(remarks);
@@ -248,10 +250,17 @@ pub(crate) fn canvas_for(
     let theme = spec.theme.resolved();
     let mut width = theme.width.unwrap_or(CANVAS.0);
     let mut height = theme.height.unwrap_or(CANVAS.1);
+    let draw = |w: f64, h: f64| SvgRenderer::for_theme(&theme, w, h).draw(spec, data);
     if theme.panel_width.is_none() && theme.panel_height.is_none() {
+        // **A map with no stated height is as tall as it needs** (ruled 2026-12-23). Its
+        // shape is the projection's, so a map of the world left a third of the default
+        // image empty, above it and below. A map taller than the default is not made
+        // taller: it keeps the default height, and room at its sides.
+        if matches!(spec.coord, crate::ir::CoordSpace::Map(_)) && theme.height.is_none() {
+            height = hundredths(height - map_slack(&draw(width, height), height));
+        }
         return (width, height, false, false);
     }
-    let draw = |w: f64, h: f64| SvgRenderer::for_theme(&theme, w, h).draw(spec, data);
     let mut drawn = draw(width, height);
     let (wanted_w, wanted_h) = panel_target(spec, &drawn);
     for _ in 0..PANEL_PASSES {
@@ -264,6 +273,61 @@ pub(crate) fn canvas_for(
         drawn = draw(width, height);
     }
     (hundredths(width), hundredths(height), wanted_w.is_some(), wanted_h.is_some())
+}
+
+/// How much of a map's height is empty: the room above and below each panel, once for
+/// each row of panels, up to what the legends beside them need.
+///
+/// A legend starts level with the top of the map, which is centered in its room, so
+/// the room that is left still pushes a legend taller than the map down by half of it.
+fn map_slack(drawn: &Drawn, height: f64) -> f64 {
+    let rows = drawn.panel_grid.1 as f64;
+    let empty = (drawn.panel_room.1 - drawn.panel_size.1) * rows;
+    let half = 1.0 / (2.0 * rows);
+    let spare = (height - drawn.legend_need - empty * half) / (1.0 - half);
+    // A pixel short of the legend's need, so that rounding never leaves it out.
+    empty.min(if drawn.legend_need > 0.0 { spare - 1.0 } else { empty }).max(0.0)
+}
+
+/// The height of a page that nothing states: the default canvas, and on a page of maps
+/// only as much of it as they need, the rule of a map drawn alone (`canvas_for`). Maps
+/// side by side share their height, so the one with the least to spare decides, and
+/// maps in a stack each give up their own.
+fn page_height(sized: &Figure, data: &HashMap<String, DataFrame>, width: f64) -> f64 {
+    let maps = sized.plots().iter().all(|p| matches!(p.coord, crate::ir::CoordSpace::Map(_)));
+    let Figure::Page(page) = sized else { return CANVAS.1 };
+    if !maps || sized.plots().iter().any(|p| p.theme.resolved().height.is_some()) {
+        return CANVAS.1;
+    }
+    let mut height = CANVAS.1;
+    for _ in 0..PANEL_PASSES {
+        let cells = page::panel_rooms(page, data, width, height);
+        let gives: Vec<f64> = cells.iter().map(|(d, cell_h)| map_slack(d, *cell_h)).collect();
+        let spare = spare_height(sized, &gives, &mut 0);
+        if spare < 0.5 {
+            break;
+        }
+        height -= spare;
+    }
+    hundredths(height)
+}
+
+/// What a page can give up, from what each of its plots can, in reading order. Cells in
+/// a stack share the page's height evenly, so each gives as much as the least of them.
+fn spare_height(figure: &Figure, gives: &[f64], at: &mut usize) -> f64 {
+    match figure {
+        Figure::Plot(_) => {
+            *at += 1;
+            gives.get(*at - 1).copied().unwrap_or(0.0)
+        }
+        Figure::Page(page) => {
+            let least = page.cells.iter().map(|c| spare_height(c, gives, at)).fold(f64::INFINITY, f64::min);
+            match page.arrange {
+                crate::ir::Arrange::Beside => least,
+                _ => least * page.cells.len() as f64,
+            }
+        }
+    }
 }
 
 /// How many times a plot that sizes its panels is drawn again to settle them.
@@ -298,14 +362,7 @@ fn panel_target(spec: &PlotSpec, drawn: &Drawn) -> (Option<f64>, Option<f64>) {
 /// How much wider and taller the image has to be for its panels to reach the
 /// target: each panel's shortfall once for every column (and row) of panels.
 fn panel_shortfall(wanted: (Option<f64>, Option<f64>), drawn: &Drawn) -> (f64, f64) {
-    panel_shortfall_of(wanted, drawn.panel_room, drawn.panel_grid)
-}
-
-fn panel_shortfall_of(
-    wanted: (Option<f64>, Option<f64>),
-    (pw, ph): (f64, f64),
-    (cols, rows): (usize, usize),
-) -> (f64, f64) {
+    let ((pw, ph), (cols, rows)) = (drawn.panel_room, drawn.panel_grid);
     (wanted.0.map_or(0.0, |t| (t - pw) * cols as f64),
      wanted.1.map_or(0.0, |t| (t - ph) * rows as f64))
 }
@@ -343,7 +400,7 @@ fn panels_sized(figure: &Figure, data: &HashMap<String, DataFrame>) -> Figure {
             sized.ask(false).unwrap_or(CANVAS.1),
         );
         let moves: Vec<(f64, f64)> = targets.iter().zip(&rooms)
-            .map(|(&t, &(room, grid))| panel_shortfall_of(t, room, grid))
+            .map(|(&t, (drawn, _))| panel_shortfall(t, drawn))
             .collect();
         if moves.iter().all(|(dw, dh)| dw.abs() < 0.5 && dh.abs() < 0.5) {
             break;
@@ -576,6 +633,45 @@ mod tests {
     use super::*;
     use crate::ir::{Channel, Layer, Mark};
     use crate::legality::DiagnosticKind;
+
+    /// **A map is as tall as it needs, unless its height is stated** (ruled 2026-12-23):
+    /// alone, beside another map, and with a legend taller than the map beside it.
+    #[test]
+    fn a_map_with_no_stated_height_fits_its_image() {
+        let names = |n: usize| (0..n).map(|i| format!("g{i}")).collect::<Vec<_>>();
+        let df = DataFrame::new()
+            .with_float("lon", (0..12).map(|i| -165.0 + 30.0 * i as f64).collect())
+            .with_float("lat", (0..12).map(|i| -55.0 + 10.0 * i as f64).collect())
+            .with_str("g", names(12));
+        let data = HashMap::from([("w".to_string(), df)]);
+        let map = || PlotSpec::new().data("w").x("lon").y("lat")
+            .coord(crate::ir::CoordSpace::Map(crate::ir::MapView::default()))
+            .layer(Layer::new(Mark::Point));
+        let height = |f: Figure| -> f64 {
+            let svg = render_figure_with(&f, &data, Strictness::Strict).expect("a map").svg;
+            svg.split("height=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+        };
+        let alone = height(map().into());
+        assert!(alone > 350.0 && alone < 450.0, "{alone}");
+        let mut tall = map();
+        tall.theme.height = Some(600.0);
+        assert_eq!(height(tall.into()), 600.0);
+
+        let page = |arrange| Figure::Page(crate::ir::PageSpec {
+            arrange, cells: vec![map().into(), map().into()], theme: Default::default(),
+        });
+        let beside = height(page(crate::ir::Arrange::Beside));
+        assert!(beside > 180.0 && beside < 260.0, "two half as wide are half as tall: {beside}");
+        assert_eq!(height(page(crate::ir::Arrange::Below)), 600.0, "a stack fills the default");
+
+        // Twelve names need more height than a map 480 px wide, and all are kept.
+        let mut keyed = map();
+        keyed.theme.width = Some(480.0);
+        keyed.layers[0] = Layer::new(Mark::Point).encode(Channel::Color, "g");
+        let svg = render_figure_with(&keyed.clone().into(), &data, Strictness::Strict).expect("a map").svg;
+        assert!(names(12).iter().all(|n| svg.contains(&format!(">{n}</text>"))), "{svg}");
+        assert!(height(keyed.into()) < 600.0);
+    }
 
     /// The gapminder-shaped three rows the recorded repro used.
     fn data() -> HashMap<String, DataFrame> {

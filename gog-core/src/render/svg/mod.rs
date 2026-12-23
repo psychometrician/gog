@@ -1000,6 +1000,13 @@ impl SvgRenderer {
             // feature is small: a shared axis was never the same question
             // as a shared column *name*.
             let base = resolve_positions(base, spec, layer);
+            // A map's stated window counts longitude in one turn, before a cut or a
+            // statistic reads it. A shape is cut to the window later (`plane::lay_out`).
+            let base = match crate::legality::longitude_turn(spec) {
+                Some(turn) if !crate::legality::traces_a_shape(spec, layer) => crate::render::geo::once_around(
+                    &base, x_field, y_field, crate::render::geo::Around::Places, turn),
+                _ => base,
+            };
             // A stated domain (spec §10) excludes rows the way a facet
             // does, and for the same reason it runs *here*: every
             // statistic below must see the stated range as if it were the
@@ -2050,6 +2057,15 @@ impl SvgRenderer {
                 }
             }
         }
+        // The names of a globe's regions, placed on the earth rather than on the view, so a
+        // name turns with its country. A map places them once it has projected them.
+        if matches!(spec.coord, CoordSpace::Globe(_)) {
+            for (li, df) in panel_eff.iter_mut().flat_map(|p| p.iter_mut().enumerate()) {
+                if let Some((l, g)) = spec.layers.get(li).and_then(|l| Some((l, spec.names_regions(l)?))) {
+                    *df = crate::render::geo::name_places(df, l, x_field, y_field, g, true);
+                }
+            }
+        }
         // **The map space happens here**, after the panels are cut and before the scales
         // are fitted, which is the only correct place: cutting reads the facet's own
         // column and does not care, while fitting has to see projected numbers or the
@@ -2997,15 +3013,22 @@ impl SvgRenderer {
                     (scale::ticks_of(spec.axis_def(&Channel::X)), scale::ticks_of(spec.axis_def(&Channel::Y))));
                 (x, y, Some(lines))
             }
+            Some(m) if m.earth.is_some() => {
+                let count = |c: Channel| scale::tick_count_of(spec.axis_def(&c));
+                let (x, y, lines) = plane::earth_ticks(m, m.earth.unwrap_or((-90.0, 90.0)),
+                    (count(Channel::X), count(Channel::Y)),
+                    (scale::ticks_of(spec.axis_def(&Channel::X)), scale::ticks_of(spec.axis_def(&Channel::Y))));
+                (x, y, Some(lines))
+            }
             Some(plane::MapPlane { geo, lon, lat, .. }) => {
                 let edge = (geo.lat_at_y(ys.0.min(ys.1)), geo.lat_at_y(ys.0.max(ys.1)));
                 let degrees = |(lo, hi): (f64, f64), n: usize, at: &dyn Fn(f64) -> f64, panel: (f64, f64),
-                               stated: Option<Vec<f64>>| {
+                               stated: Option<Vec<f64>>, across: bool| {
                     // A stated list is in degrees, placed by the projection as the
                     // map's own ticks are (ruled 2026-12-03).
                     let picked = match stated {
-                        Some(at) => stated_ticks_at(&at, None, false),
-                        None => crate::render::ticks::nice_ticks_within(lo, hi, n, Some((lo, hi))),
+                        Some(at) => plane::stated_degrees(&at, across),
+                        None => plane::degree_ticks((lo, hi), n, across),
                     };
                     let (pmin, pmax) = (panel.0.min(panel.1), panel.0.max(panel.1));
                     let slack = 1e-9 * (pmax - pmin).abs().max(1e-12);
@@ -3014,7 +3037,7 @@ impl SvgRenderer {
                         .iter()
                         .zip(picked.labels.iter())
                         .filter(|(v, _)| **v >= lo && **v <= hi)
-                        .map(|(v, l)| (*v, at(*v), format!("{l}°")))
+                        .map(|(v, l)| (*v, at(*v), l.clone()))
                         .filter(|(_, p, _)| *p >= pmin - slack && *p <= pmax + slack)
                         .collect();
                     let spec = TickSpec {
@@ -3040,10 +3063,10 @@ impl SvgRenderer {
                 };
                 let (lon, lat) = (span(Channel::X, *lon), span(Channel::Y, *lat));
                 let (xt, lons) = degrees(lon, count(Channel::X, 7), &|v| geo.project(v, edge.0).0, xs,
-                                         scale::ticks_of(spec.axis_def(&Channel::X)));
+                                         scale::ticks_of(spec.axis_def(&Channel::X)), true);
                 let (yt, _) = degrees(lat, count(Channel::Y, 5), &|v| geo.project(lon.0, v).1, ys,
-                                      scale::ticks_of(spec.axis_def(&Channel::Y)));
-                (xt, yt, Some(plane::Graticule { geo: *geo, lons, lats: Vec::new(), edge }))
+                                      scale::ticks_of(spec.axis_def(&Channel::Y)), false);
+                (xt, yt, Some(plane::Graticule { geo: *geo, lons, lats: Vec::new(), edge, earth: None, listed: false }))
             }
             None => (x_ticks, y_ticks, None),
         };
@@ -3341,6 +3364,9 @@ impl SvgRenderer {
         // `label =` still wins, being a word the reader chose knowing all this.
         let axis_label = |channel, override_label: Option<&str>, measured: bool| {
             if let Some(l) = override_label { return l.to_string() }
+            // A map's numbers say which way they count, `100°W` and `50°N`, so its two
+            // axes need no name, and a stated one is still drawn (ruled 2026-12-23).
+            if map_plane.is_some() { return String::new() }
             if measured && share_stacked(spec) { return "Share".to_string() }
             // A statistic's result divided into shares is read as shares, whatever
             // column the statistic read (F2): `bar * sum * proportion +
@@ -3932,9 +3958,11 @@ impl SvgRenderer {
         // A single mosaic's sides carry names at numeric places, and they are
         // spaced as names below (`space_mosaic`), never thinned as numbers.
         let single_mosaic = !is_polar && partition_at.is_some() && mosaic.is_some();
-        let x_numbers = !is_polar && !cell_x && cat_x.is_none() && x_labeled && !shared_x_names
+        // A map of the world thins its own longitudes from its middle (`write_earth`).
+        let earth_edge = map_plane.as_ref().is_some_and(|m| m.earth.is_some());
+        let x_numbers = !is_polar && !earth_edge && !cell_x && cat_x.is_none() && x_labeled && !shared_x_names
             && !single_mosaic;
-        let y_numbers = !is_polar && !cell_y && cat_y.is_none() && y_labeled && !shared_y_names
+        let y_numbers = !is_polar && !earth_edge && !cell_y && cat_y.is_none() && y_labeled && !shared_y_names
             && !single_mosaic;
         let across = crate::render::layout::name_pitch(self.font_sm);
         let widths = |t: &TickSpec| -> Vec<f64> {
@@ -4548,8 +4576,10 @@ impl SvgRenderer {
                                                        &spec.theme.resolved()),
                 (None, Some(p)) => self.write_polar_frame(&mut svg, p, x_ticks, xs, y_ticks, ys,
                                                           &clip, &spec.theme.resolved(), inner_edge),
-                (None, None) => self.write_panel_background(&mut svg, l, &clip,
-                                                            &spec.theme.resolved()),
+                (None, None) => match meridians.as_ref().filter(|g| g.earth.is_some()) {
+                    Some(g) => self.write_earth_background(&mut svg, l, &clip, g, (xs, ys), &spec.theme.resolved()),
+                    None => self.write_panel_background(&mut svg, l, &clip, &spec.theme.resolved()),
+                },
             }
             // What a browser needs, and the only thing it needs: where this panel
             // is and what its axes measure. Written only when a brush is declared,
@@ -5231,6 +5261,11 @@ impl SvgRenderer {
                 // and the cells' own edges are what the reader has instead.
                 None if is_nest || is_network => {}
                 None => {
+                    if let Some(g) = meridians.as_ref().filter(|g| g.earth.is_some()) {
+                        self.write_earth(&mut svg, l, g, (xs, ys), (&x_ticks, &y_ticks), &spec.theme.resolved(),
+                                         (grid.labels_x(panel) && draw_x_axis, grid.labels_y(panel) && draw_y_axis));
+                        continue;
+                    }
                     self.write_axes(&mut svg, l, &spec.theme.resolved());
                     // A shared axis is one axis, so it is ticked once — by the
                     // plot nearest the edge it lives on. The same sentence
@@ -5372,6 +5407,11 @@ impl SvgRenderer {
             estimate_cap_height(self.font_sm), tick_angle);
         let y_name = self.write_labels(&mut svg, &grid.outer, inset, grid.moved_x, room, outer_xl,
                           outer_yl, spec, !grid_xt.labels.is_empty(), x_band);
+        let legend_need = match legends.is_empty() || side.across() {
+            true => 0.0,
+            false => grid.outer.y0 + legends.iter().map(|lb| lb.height(self.font_md) + crate::render::legend::LEGEND_BOX_GAP).sum::<f64>()
+                - crate::render::legend::LEGEND_BOX_GAP + self.height - floor,
+        };
         if !legends.is_empty() {
             // The canvas is the floor, not the panel — a legend has always been
             // allowed to run past the panel's bottom edge into the margin beside
@@ -5554,6 +5594,10 @@ impl SvgRenderer {
         // the same rows, so they still print one line, through the dedup below.
         if let Some(v) = globe_view {
             for (layer, &(hidden, total, sunk)) in spec.layers.iter().zip(&globe_tally) {
+                // The regions a `zone` fills say it for their names.
+                if spec.names_regions(layer).is_some() && spec.layers.iter().any(|l| l.mark == Mark::Zone) {
+                    continue;
+                }
                 let of = layer.data.as_ref().or(spec.data.as_ref())
                     .map(|t| format!(" of `{t}`")).unwrap_or_default();
                 if hidden > 0 {
@@ -5752,6 +5796,7 @@ impl SvgRenderer {
             panel_size,
             panel_room: (panel_size.0 + 2.0 * grid.inset.0, panel_size.1 + 2.0 * grid.inset.1),
             panel_grid: (grid.ncols.max(1), grid.nrows.max(1)),
+            legend_need,
             x: facts(x_offered, fit_xs, cat_x.as_ref(), x_warped, x_warp, shared.x_extent,
                      estimate_rows(true)),
             y: facts(y_offered, fit_ys, cat_y.as_ref(), y_warped, y_warp, shared.y_extent,

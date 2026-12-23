@@ -88,6 +88,46 @@ pub(crate) struct Geo {
     lat0: f64,
 }
 
+/// The middle of the turn a stretch of longitude is counted in: 0 for -180 to 180, 180
+/// for 0 to 360, and its own middle for any other within one turn.
+fn turn_middle((west, east): (f64, f64)) -> f64 {
+    match east - west <= 360.0 {
+        _ if west >= -180.0 && east <= 180.0 => 0.0,
+        _ if west >= 0.0 && east <= 360.0 => 180.0,
+        true => (west + east) / 2.0,
+        false => 0.0,
+    }
+}
+
+/// The turn a map's longitudes are counted in where `limits` states both ends.
+///
+/// **A stated window is a part of the earth, not a range of the column** (ruled
+/// 2026-12-23). -178 and 182 are one place, so a map from 163 to 195 holds a row at
+/// -178, and one from -30 to 330 holds the Americas of a table that counts from -180.
+/// Read on the table's own count, those were left out, and the message asked for wider
+/// limits than the whole earth. An open end says nothing about the count, so it is read
+/// on the table's.
+pub(crate) fn window_turn(limits: (Option<f64>, Option<f64>)) -> Option<(f64, f64)> {
+    let (Some(west), Some(east)) = limits else { return None };
+    (west < east && east - west <= 360.0 + 1e-9).then(|| {
+        let middle = turn_middle((west, east));
+        (middle - 180.0, middle + 180.0)
+    })
+}
+
+/// A longitude counted within a turn of 360 degrees.
+pub(crate) fn within_turn(lon: f64, turn: (f64, f64)) -> f64 {
+    match lon >= turn.0 && lon <= turn.1 {
+        true => lon,
+        false => lon - 360.0 * ((lon - (turn.0 + turn.1) / 2.0) / 360.0).round(),
+    }
+}
+
+/// Whether the equal-area map of this stretch of longitude is one of a region.
+pub(crate) fn is_region(view: &MapView, (west, east): (f64, f64)) -> bool {
+    matches!(view.preserve, Preserve::Area) && east - west <= REGION_WIDTH
+}
+
 /// The latitude past which a map cannot draw, which is Mercator's cut and nothing
 /// else's: both equal-area maps reach the poles.
 pub(crate) fn lat_limit(view: &MapView) -> Option<f64> {
@@ -111,17 +151,12 @@ impl Geo {
     pub(crate) fn new(view: &MapView, lon: (f64, f64), lat: (f64, f64)) -> Self {
         let (flat, lon0, lat0) = match view.preserve {
             Preserve::Angle => (Flat::Angle, 0.0, 0.0),
-            Preserve::Area if lon.1 - lon.0 <= REGION_WIDTH => (
+            Preserve::Area if is_region(view, lon) => (
                 Flat::Region,
                 (lon.0 + lon.1) / 2.0,
                 ((lat.0 + lat.1) / 2.0).clamp(-90.0, 90.0),
             ),
-            Preserve::Area => (Flat::World, match lon {
-                (w, e) if w >= -180.0 && e <= 180.0 => 0.0,
-                (w, e) if w >= 0.0 && e <= 360.0 => 180.0,
-                (w, e) if e - w <= 360.0 => (w + e) / 2.0,
-                _ => 0.0,
-            }, 0.0),
+            Preserve::Area => (Flat::World, turn_middle(lon), 0.0),
         };
         Geo { flat, lon0, lat0 }
     }
@@ -214,6 +249,20 @@ impl Geo {
     /// and under Mercator, and bends around the pole on a map of a region.
     pub(crate) fn straight_parallels(&self) -> bool {
         self.flat != Flat::Region
+    }
+
+    /// Whether this is the equal-area map of the world, whose edge is the earth's own.
+    pub(crate) fn is_world(&self) -> bool {
+        self.flat == Flat::World
+    }
+
+    /// The edge of a map of the world between two parallels, as one closed ring in
+    /// projected units: up the meridian half a turn west of the middle, along the
+    /// northern parallel, down the one half a turn east, and back.
+    pub(crate) fn edge(&self, (south, north): (f64, f64)) -> Vec<(f64, f64)> {
+        let up = (0..=LINE_STEPS).map(|k| south + (north - south) * k as f64 / LINE_STEPS as f64);
+        let west = up.clone().map(|lat| self.project(self.lon0 - 180.0, lat));
+        west.chain(up.rev().map(|lat| self.project(self.lon0 + 180.0, lat))).collect()
     }
 
     /// Whether the map has a seam: a meridian that is both its left and its right
@@ -634,6 +683,138 @@ pub(crate) fn rings(at: &[(f64, f64)]) -> (Vec<(usize, usize)>, bool) {
     (out, whole)
 }
 
+/// The column [`name_places`] keeps each region's area in: a name yields to the name of
+/// a larger region (`TextRegions`). Named so that no table's own column meets it.
+pub(crate) const REGION_AREA: &str = "gog:region_area";
+
+/// **One row for each region, at the place its name fits best** (ruled 2026-12-23), for
+/// a `text` that names regions (`PlotSpec::names_regions`).
+///
+/// The place is the middle of the largest ellipse that fits inside the region, twice as
+/// wide as it is tall, since a name is wider than it is tall. The middle of a region's
+/// corners is not used: it falls in the sea off a coast that bends, and Alaska pulls
+/// the United States' name to the north.
+///
+/// The frame's positions are a map's, already projected, or a globe's degrees
+/// (`degrees`), which are laid flat about each region's own middle first. A region with
+/// no value to write, or none for its color or its size, is left without a name.
+pub(crate) fn name_places(
+    df: &crate::data::DataFrame, layer: &crate::ir::Layer, x_field: &str, y_field: &str,
+    group_field: &str, degrees: bool,
+) -> crate::data::DataFrame {
+    use crate::ir::Channel;
+    let mapped: Vec<&str> = layer.encodings.iter()
+        .filter(|(c, _)| !matches!(c, Channel::X | Channel::Y | Channel::Group | Channel::Play))
+        .map(|(_, d)| d.field.as_str()).collect();
+    let blank = |r: usize| mapped.iter().any(|f| match (df.str_col(f), df.measured_col(f)) {
+        (Some(c), _) => c.get(r).map_or(true, |v| v == crate::data::NO_CATEGORY),
+        (None, Some(c)) => c.get(r).map_or(true, |v| !v.is_finite()),
+        (None, None) => false,
+    });
+    let (Some(xs), Some(ys), Some(groups)) =
+        (df.float_col(x_field), df.float_col(y_field), df.str_col(group_field))
+    else {
+        return df.clone();
+    };
+    let n = xs.len().min(ys.len()).min(groups.len());
+    let (mut idx, mut at_x, mut at_y, mut areas) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut start = 0usize;
+    for i in 1..=n {
+        if i < n && groups[i] == groups[start] {
+            continue;
+        }
+        let at: Vec<(f64, f64)> = (start..i).map(|r| (xs[r], ys[r]))
+            .filter(|p| p.0.is_finite() && p.1.is_finite()).collect();
+        let geo = degrees.then(|| {
+            let turned: Vec<(f64, f64)> = rings(&at).0.iter()
+                .map(|&(a, b)| at[a..=b].iter().fold((f64::INFINITY, f64::NEG_INFINITY),
+                    |(lo, hi), p| (lo.min(p.0), hi.max(p.0)))).collect();
+            let up = at.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p.1), hi.max(p.1)));
+            Geo::new(&MapView::default(), stretch(&turned).unwrap_or((-180.0, 180.0)), up)
+        });
+        let flat: Vec<(f64, f64)> = match &geo {
+            Some(g) => at.iter().map(|p| g.project(p.0, p.1)).collect(),
+            None => at,
+        };
+        let place = widest(&flat).and_then(|(p, area)| match &geo {
+            Some(g) => g.place(p.0, p.1).map(|p| (p, area)),
+            None => Some((p, area)),
+        });
+        if let Some(((x, y), area)) = place.filter(|_| !blank(start)) {
+            idx.push(start);
+            at_x.push(x);
+            at_y.push(y);
+            areas.push(area);
+        }
+        start = i;
+    }
+    df.take_rows(&idx).with_float(x_field, at_x).with_float(y_field, at_y).with_float(REGION_AREA, areas)
+}
+
+/// Where a name fits best inside a region's rings, and the area of its largest ring:
+/// the point farthest from every side, with the width read at half its length. Found by
+/// dividing the box into quarters and keeping those that may hold a farther point.
+fn widest(at: &[(f64, f64)]) -> Option<((f64, f64), f64)> {
+    let at: Vec<(f64, f64)> = at.iter().map(|p| (p.0 / 2.0, p.1)).collect();
+    let rings: Vec<&[(f64, f64)]> = rings(&at).0.into_iter().filter(|(a, b)| b - a >= 2).map(|(a, b)| &at[a..=b]).collect();
+    let area = |r: &[(f64, f64)]| (0..r.len()).map(|i| {
+        let (a, b) = (r[i], r[(i + 1) % r.len()]);
+        a.0 * b.1 - b.0 * a.1
+    }).sum::<f64>().abs() / 2.0;
+    let (main, size) = rings.iter().map(|r| (*r, area(r))).max_by(|a, b| a.1.total_cmp(&b.1))?;
+    // How far inside the region a point is, or below zero outside it. The holes count.
+    let depth = |x: f64, y: f64| {
+        let (mut inside, mut near) = (false, f64::INFINITY);
+        for r in &rings {
+            for i in 0..r.len() {
+                let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
+                    inside = !inside;
+                }
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let len = dx * dx + dy * dy;
+                let t = if len > 0.0 { (((x - a.0) * dx + (y - a.1) * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+                near = near.min((x - a.0 - t * dx).powi(2) + (y - a.1 - t * dy).powi(2));
+            }
+        }
+        if inside { near.sqrt() } else { -near.sqrt() }
+    };
+    let span = |f: fn(&(f64, f64)) -> f64| main.iter().map(f)
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+    let ((x0, x1), (y0, y1)) = (span(|p| p.0), span(|p| p.1));
+    let side = (x1 - x0).min(y1 - y0);
+    if !(side > 0.0) {
+        return None;
+    }
+    let fine = (x1 - x0).max(y1 - y0) / 100.0;
+    let half = side / 2.0;
+    let mut cells: Vec<(f64, f64, f64, f64)> = Vec::new();
+    let cell = |x: f64, y: f64, h: f64| (x, y, h, depth(x, y));
+    let (nx, ny) = (((x1 - x0) / side).ceil().min(200.0) as usize, ((y1 - y0) / side).ceil().min(200.0) as usize);
+    for i in 0..nx {
+        for j in 0..ny {
+            cells.push(cell(x0 + side * i as f64 + half, y0 + side * j as f64 + half, half));
+        }
+    }
+    let mut best = cell((x0 + x1) / 2.0, (y0 + y1) / 2.0, 0.0);
+    // The farthest a point of a cell can be inside the region.
+    let most = |c: &(f64, f64, f64, f64)| c.3 + c.2 * std::f64::consts::SQRT_2;
+    while let Some(k) = (0..cells.len()).max_by(|&a, &b| most(&cells[a]).total_cmp(&most(&cells[b]))) {
+        let c = cells.swap_remove(k);
+        if c.3 > best.3 {
+            best = c;
+        }
+        if most(&c) - best.3 <= fine {
+            break;
+        }
+        let h = c.2 / 2.0;
+        for (sx, sy) in [(-h, -h), (h, -h), (-h, h), (h, h)] {
+            cells.push(cell(c.0 + sx, c.1 + sy, h));
+        }
+    }
+    Some(((best.0 * 2.0, best.1), size * 2.0))
+}
+
 /// One region's or one path's vertices in degrees, each beside the row it came from.
 type Vertices = Vec<(f64, f64, usize)>;
 
@@ -727,7 +908,10 @@ pub(crate) fn regions_in_box(
         for (from, to) in rings(&at).0 {
             for turn in if turns { &[0.0, -360.0, 360.0][..] } else { &[0.0][..] } {
                 let ring: Vertices = (from..=to).map(|k| (at[k].0 + turn, at[k].1, rows[k])).collect();
-                let cut = ring_in_box(&ring, lon, lat);
+                let mut cut = ring_in_box(&ring, lon, lat);
+                if lat.0 == f64::NEG_INFINITY && lon.0.is_finite() {
+                    cut = along_seam(cut, lon);
+                }
                 if !cut.is_empty() {
                     kept.insert(groups[start].clone());
                 }
@@ -909,6 +1093,7 @@ pub(crate) fn cut_at_seam(
     lon_field: &str,
     lat_field: &str,
     series: &[&str],
+    turn: Option<(f64, f64)>,
 ) -> crate::data::DataFrame {
     let (Some(lon), Some(lat)) = (df.float_col(lon_field), df.float_col(lat_field)) else {
         return df.clone();
@@ -919,13 +1104,15 @@ pub(crate) fn cut_at_seam(
     // Fiji keeps counting past 180), they are 0 and 360. A table that mixes the two
     // has no one seam to name, and is left as it stands. Read before any cut: the
     // first form assumed -180..180, so 340, 350, 10, 20 was cut at ±180 at a
-    // latitude no row holds, two long false strokes (found by the review).
+    // latitude no row holds, two long false strokes (found by the review). A map
+    // framed by the earth's edge says where its own seam is (`turn`).
     let finite = || lon[..n].iter().copied().filter(|v| v.is_finite());
     let (lo, hi) = finite().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
-    let (west, east) = match (lo >= -180.0 && hi <= 180.0, lo >= 0.0 && hi <= 360.0) {
-        (true, _) => (-180.0, 180.0),
-        (false, true) => (0.0, 360.0),
-        (false, false) => return df.clone(),
+    let (west, east) = match (turn, lo >= -180.0 && hi <= 180.0, lo >= 0.0 && hi <= 360.0) {
+        (Some(turn), ..) => turn,
+        (None, true, _) => (-180.0, 180.0),
+        (None, false, true) => (0.0, 360.0),
+        (None, false, false) => return df.clone(),
     };
     let key = |i: usize| series_key(df, series, i);
     let crossing = |i: usize| -> Option<(f64, f64)> {
@@ -968,6 +1155,106 @@ pub(crate) fn cut_at_seam(
     }
     df.take_rows(&idx).with_float(lon_field, lons).with_float(lat_field, lats)
         .with_float(SEAM_CUT, cut)
+}
+
+/// A ring cut at the seam, with the side the cut made sampled as finely as a cell's: the
+/// seam is a meridian, and the earth's edge bends with it.
+fn along_seam(ring: Vertices, turn: (f64, f64)) -> Vertices {
+    let mut out: Vertices = Vec::with_capacity(ring.len());
+    for (k, &p) in ring.iter().enumerate() {
+        out.push(p);
+        let Some(&q) = ring.get(k + 1) else { break };
+        if p.0 == q.0 && (p.0 == turn.0 || p.0 == turn.1) {
+            let parts = ((q.1 - p.1).abs() / CELL_EDGE_STEP).ceil() as usize;
+            out.extend((1..parts).map(|i| (p.0, p.1 + (q.1 - p.1) * i as f64 / parts as f64, q.2)));
+        }
+    }
+    out
+}
+
+/// What a layer's rows are, for [`once_around`].
+pub(crate) enum Around<'a> {
+    /// Places, each on its own.
+    Places,
+    /// Paths, split into strokes by these columns.
+    Paths(&'a [&'a str]),
+    /// The outlines of the regions a column names.
+    Regions(&'a str),
+    /// Rings numbered by [`FIELD_RING`](crate::transform::FIELD_RING): cells, and the
+    /// bands of a density or a contour.
+    Rings,
+}
+
+/// **On a map framed by the earth's edge, and in a stated window, every row is counted
+/// within one turn** (ruled 2026-12-23). A table may count longitude past 180, or from 0 to 360 beside one
+/// that counts from -180, and 185 is 175 degrees west. The projection of the world is
+/// defined over one turn, so such a row was placed past the edge, off the earth. A place
+/// moves by whole turns. A shape across the seam is cut there, and each piece moves.
+///
+/// Called on degrees. A path is left with a step across the seam, for [`cut_at_seam`].
+pub(crate) fn once_around(
+    df: &crate::data::DataFrame, lon_field: &str, lat_field: &str, of: Around, turn: (f64, f64),
+) -> crate::data::DataFrame {
+    let Some(lon) = df.float_col(lon_field) else { return df.clone() };
+    if !lon.iter().any(|v| v.is_finite() && (*v < turn.0 - 1e-9 || *v > turn.1 + 1e-9)) {
+        return df.clone();
+    }
+    let near = |v: f64| within_turn(v, turn);
+    let open = (f64::NEG_INFINITY, f64::INFINITY);
+    match (of, df.float_col(lat_field)) {
+        (Around::Regions(group), Some(_)) =>
+            regions_in_box(df, lon_field, lat_field, group, turn, open, true).df,
+        (Around::Rings, Some(lat)) => {
+            let Some(ring) = df.float_col(crate::transform::FIELD_RING) else { return df.clone() };
+            let n = lon.len().min(lat.len()).min(ring.len());
+            let (mut idx, mut lons, mut lats, mut numbers) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let mut from = 0;
+            for i in 1..=n {
+                if i < n && ring[i] == ring[from] {
+                    continue;
+                }
+                for (k, by) in [0.0, -360.0, 360.0].into_iter().enumerate() {
+                    let moved: Vertices = (from..i).map(|r| (lon[r] + by, lat[r], r)).collect();
+                    for (x, y, r) in along_seam(ring_in_box(&moved, turn, open), turn) {
+                        idx.push(r);
+                        lons.push(x);
+                        lats.push(y);
+                        // Each piece is a ring of its own.
+                        numbers.push(ring[from] * 3.0 + k as f64);
+                    }
+                }
+                from = i;
+            }
+            df.take_rows(&idx).with_float(lon_field, lons).with_float(lat_field, lats)
+                .with_float(crate::transform::FIELD_RING, numbers)
+        }
+        (Around::Paths(series), Some(lat)) => {
+            // A step of a whole turn goes all the way around, and moved to the turn its
+            // two ends are one place. So it is taken in thirds.
+            let n = lon.len().min(lat.len());
+            let (mut idx, mut lons, mut lats) = (Vec::new(), Vec::new(), Vec::new());
+            for i in 0..n {
+                idx.push(i);
+                lons.push(near(lon[i]));
+                lats.push(lat[i]);
+                if i + 1 == n {
+                    break;
+                }
+                let step = lon[i + 1] - lon[i];
+                if step.is_finite() && step.abs() >= 360.0 && series_key(df, series, i) == series_key(df, series, i + 1) {
+                    let parts = (step.abs() / 120.0).ceil() as usize;
+                    for k in 1..parts {
+                        let t = k as f64 / parts as f64;
+                        idx.push(i);
+                        lons.push(near(lon[i] + step * t));
+                        lats.push(lat[i] + (lat[i + 1] - lat[i]) * t);
+                    }
+                }
+            }
+            df.take_rows(&idx).with_float(lon_field, lons).with_float(lat_field, lats)
+        }
+        _ => df.clone().with_float(lon_field, lon.iter().map(|&v| near(v)).collect()),
+    }
 }
 
 /// The column [`cut_at_seam`] marks its inserted rows in, and [`paths_in_box`] the
@@ -1192,7 +1479,7 @@ mod tests {
             .with_float("lon", vec![175.0, -175.0])
             .with_float("lat", vec![0.0, 10.0])
             .with_str("g", s(&["a", "a"]));
-        let cut = cut_at_seam(&df, "lon", "lat", &["g"]);
+        let cut = cut_at_seam(&df, "lon", "lat", &["g"], None);
         let lon = cut.float_col("lon").unwrap();
         let lat = cut.float_col("lat").unwrap();
         assert_eq!(cut.len(), 5);
@@ -1201,20 +1488,20 @@ mod tests {
         assert_eq!((lon[3], lat[3]), (-180.0, 5.0));
         assert_eq!(cut.str_col("g").unwrap(), &s(&["a", "a", "a", "a", "a"]));
         let apart = df.clone().with_str("g", s(&["a", "b"]));
-        assert_eq!(cut_at_seam(&apart, "lon", "lat", &["g"]).len(), 2, "two series are never joined");
+        assert_eq!(cut_at_seam(&apart, "lon", "lat", &["g"], None).len(), 2, "two series are never joined");
         let short = df.clone().with_float("lon", vec![10.0, 20.0]);
-        assert_eq!(cut_at_seam(&short, "lon", "lat", &["g"]).len(), 2);
+        assert_eq!(cut_at_seam(&short, "lon", "lat", &["g"], None).len(), 2);
         // Longitude written from 0 to 360: the seam is at 0 and 360, so 350 to 10
         // is cut there, halfway, and never at ±180.
         let wide = df.clone().with_float("lon", vec![350.0, 10.0]);
-        let cut = cut_at_seam(&wide, "lon", "lat", &["g"]);
+        let cut = cut_at_seam(&wide, "lon", "lat", &["g"], None);
         let lon = cut.float_col("lon").unwrap();
         assert_eq!((lon[1], lon[3]), (360.0, 0.0));
         assert_eq!(cut.float_col("lat").unwrap()[1], 5.0);
         // A table mixing the two conventions has no one seam, and one meridian
         // written two ways is no step: neither is cut, and nothing divides by zero.
         let mixed = df.clone().with_float("lon", vec![190.0, -170.0]);
-        assert_eq!(cut_at_seam(&mixed, "lon", "lat", &["g"]).len(), 2);
+        assert_eq!(cut_at_seam(&mixed, "lon", "lat", &["g"], None).len(), 2);
     }
 
     /// **A cell cut in degrees is a ring the projection bends** (ruled 2026-12-04):
@@ -1335,6 +1622,23 @@ mod tests {
         assert_eq!(rings(&[a, b, c, a, d, e]), (vec![(0, 3), (4, 5)], false));
         assert_eq!(rings(&[]), (vec![], true));
         assert_eq!(rings(&[(0.0, 0.0), b, c, (-0.0, 0.0)]).1, true, "one zero, two ways to write it");
+    }
+
+    /// A name stands in the widest part of a region: out of its hole, and on the arm of an
+    /// L that is wide rather than the one that is tall.
+    #[test]
+    fn a_name_stands_where_it_fits_best() {
+        let l = [(0.0, 0.0), (10.0, 0.0), (10.0, 2.0), (2.0, 2.0), (2.0, 10.0), (0.0, 10.0), (0.0, 0.0)];
+        let ((x, y), area) = widest(&l).unwrap();
+        assert!(y > 0.5 && y < 1.5 && x > 1.5 && x < 8.5, "{x}, {y}");
+        assert!((area - 36.0).abs() < 1e-9, "{area}");
+        let mut holed = vec![(0.0, 0.0), (12.0, 0.0), (12.0, 6.0), (0.0, 6.0), (0.0, 0.0)];
+        holed.extend([(1.0, 1.0), (8.0, 1.0), (8.0, 5.0), (1.0, 5.0), (1.0, 1.0)]);
+        let ((x, _), area) = widest(&holed).unwrap();
+        assert!(x > 8.0, "{x}");
+        assert!((area - 72.0).abs() < 1e-9);
+        assert_eq!(widest(&[(0.0, 0.0), (1.0, 1.0)]), None);
+        assert_eq!(widest(&[(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (0.0, 0.0)]), None);
     }
 
     /// A region cut to a box is closed along it, keeps its rows' other columns, and is

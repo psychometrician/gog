@@ -692,8 +692,10 @@ data(patchy) + bar * bin + x(weight) + color(batch) +
 *"Given the patchy table: bars derived by bin, x is weight, color by batch."*
 
 So a missing value in a column the plot never reads changes nothing. A missing
-value in a column the plot maps always drops the row, and the message says
-which column.
+value in a column the plot maps drops the row, and the message says
+which column. One case is different. On a map, a country is placed by its
+outline, so a country whose color is missing stays on the map, in gray
+([Life expectancy on the map](map.qmd#life-expectancy-on-the-map)).
 
 A mark that joins its rows into one stroke breaks where a row was dropped for a
 missing measurement. A `line`, an `area` and a `step` outline break where `y`

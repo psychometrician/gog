@@ -203,8 +203,8 @@ fn settled<'a>(
     (cells, fits, specs)
 }
 
-/// Each plot's panel room and its columns and rows of panels, as the page draws
-/// them at this size, in reading order (`Figure::plots`). What
+/// Each plot as the page draws it at this size, with its cell's height, in reading order (`Figure::plots`),
+/// for its panel room and its columns and rows of panels. What
 /// `plot::panels_sized` measures to give a plot that states its panels' size the
 /// cell those panels need: a plot drawn alone keeps the y axis that the plot
 /// beside it draws on a page, so its panel comes out wider there.
@@ -213,7 +213,7 @@ pub(crate) fn panel_rooms(
     data: &HashMap<String, DataFrame>,
     width: f64,
     height: f64,
-) -> Vec<((f64, f64), (usize, usize))> {
+) -> Vec<(Drawn, f64)> {
     let root = Figure::Page(page.clone());
     let (cells, fits, specs) = settled(&root, width, height, data, &mut Vec::new());
     cells.iter().enumerate().map(|(i, cell)| {
@@ -224,7 +224,7 @@ pub(crate) fn panel_rooms(
             ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
         }
         .draw(&specs[i], data);
-        (drawn.panel_room, drawn.panel_grid)
+        (drawn, height_of(cell))
     }).collect()
 }
 
@@ -2353,6 +2353,43 @@ mod tests {
         assert_eq!(cells[0].1, cells[1].1, "and so are their names: {cells:?}");
     }
 
+    /// A y name stays inside its cell when the page's scale widens the tick
+    /// labels. A panel's margin is measured before the scales are shared, so a
+    /// plot whose own axis is ticked 0 to 8 was handed back a margin with room for
+    /// one digit, and once the shared scale brought in `10` its name was drawn that
+    /// much further left, cut by the edge.
+    #[test]
+    fn a_y_name_stays_in_its_cell_when_the_shared_scale_has_wider_labels() {
+        // Two clumps, and one density per plot, each smoother than the last. The
+        // smoother it is, the further its own y axis runs.
+        let mut data = HashMap::new();
+        let clump = |x: f64, y: f64| (0..30).map(move |i| {
+            let a = i as f64 * 2.4;
+            let r = 0.35 * (i as f64 / 30.0).sqrt();
+            (x + r * a.cos(), y + 1.6 * r * a.sin())
+        });
+        let rows: Vec<(f64, f64)> = clump(5.0, 1.5).chain(clump(6.3, 5.0)).collect();
+        data.insert("t".to_string(), DataFrame::new()
+            .with_float("v", rows.iter().map(|r| r.0).collect())
+            .with_float("w", rows.iter().map(|r| r.1).collect()));
+        let plot = |adjust: f64| -> Figure {
+            let mut rings = Layer::new(Mark::Path).transform(Transform::Density);
+            rings.density = Some(crate::ir::DensitySpec { adjust: Some(adjust), ..Default::default() });
+            PlotSpec::new().data("t").x("v").y("w").layer(rings).into()
+        };
+        let two = |arrange: Arrange, a: Figure, b: Figure| PageSpec {
+            arrange, cells: vec![a, b], theme: ThemeSpec::default(),
+        };
+        let page = two(Arrange::Below,
+            Figure::Page(two(Arrange::Beside, plot(0.5), plot(1.0))),
+            Figure::Page(two(Arrange::Beside, plot(2.0), plot(4.0))));
+        let (svg, _) = render(&page, &data, 1000.0, 800.0);
+        let names: Vec<f64> = svg.split("<text transform=\"rotate(-90 ").skip(1)
+            .map(|at| at.split(' ').next().unwrap().parse().unwrap()).collect();
+        assert_eq!(names.len(), 4, "the premise: every plot names its own y axis");
+        assert!(names.iter().all(|&x| x >= 11.0), "a y name is cut by the edge of its cell: {names:?}");
+    }
+
     /// Lined-up names move in with a panel a map narrows. A map takes its
     /// panel's shape from its projection, so its panel is inset in its cell, and
     /// the panels stacked with it line up on it. Their names stayed at the edge,
@@ -2380,7 +2417,7 @@ mod tests {
             }).collect()
         };
         let map_of = |preserve: crate::ir::Preserve| {
-            PlotSpec::new().data("w").x("lon").y("lat")
+            PlotSpec::new().data("w").x("lon").y("lat").y_label("Latitude")
                 .coord(crate::ir::CoordSpace::Map(crate::ir::MapView { preserve }))
                 .layer(Layer::new(Mark::Path))
         };

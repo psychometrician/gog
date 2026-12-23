@@ -539,6 +539,68 @@ impl SvgRenderer {
                 turn: turn_at(*k).unwrap_or(0.0),
             }
         }).collect();
+        // **A name gives way to the name of a larger region** (ruled 2026-12-23). Names
+        // stand at one size where their regions are, so in the middle of Europe they lay
+        // on one another. The larger region is named first, and a name that would cover
+        // one already written is left out and said. `repel` writes them all, each with a
+        // line to its place.
+        //
+        // So is a name the edge of the map would cut: `limits` leave a strip of Spain
+        // above Morocco, and half of its name. Its reach is kept, so an edge that the rows
+        // set moves out to hold it, and only an edge the plot states leaves it out.
+        let reach = |k: usize, word: &Word| {
+            let (i, bx, by) = rows[k];
+            let (mut left, mut right, mut up, mut down) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            for (cx, cy) in word.corners(pad(fs * share_at(k))) {
+                left = left.max(bx - cx);
+                right = right.max(cx - bx);
+                up = up.max(by - cy);
+                down = down.max(cy - by);
+            }
+            let (air_x, air_y) = (label_air(l.w()), label_air(l.h()));
+            LabelInk {
+                at: (x_vals[i], y_vals[i]),
+                left: left + air_x, right: right + air_x,
+                up: up + air_y, down: down + air_y,
+                panel: (l.w(), l.h()),
+            }
+        };
+        let (mut covered, mut cut) = (0usize, 0usize);
+        let regions = layer.encodings.get(&Channel::Group).and_then(|g| df.str_col(&g.field));
+        let mut hidden: Vec<String> = Vec::new();
+        let (placed, words) = match df.float_col(crate::render::geo::REGION_AREA).filter(|_| !repel) {
+            Some(area) => {
+                let of = |j: usize| area.get(rows[placed[j].0].0).copied().unwrap_or(0.0);
+                let mut order: Vec<usize> = (0..placed.len()).collect();
+                order.sort_by(|&a, &b| of(b).total_cmp(&of(a)));
+                let mut taken: Vec<(f64, f64, f64, f64)> = Vec::new();
+                let mut keep = vec![false; placed.len()];
+                for j in order {
+                    let at = words[j].corners(pad(fs * share_at(placed[j].0)));
+                    let b = at.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+                        |b, p| (b.0.min(p.0), b.1.min(p.1), b.2.max(p.0), b.3.max(p.1)));
+                    let air = 1.5;
+                    let past = globe.is_none() && (b.0 < l.x0 || b.2 > l.x1 || b.1 < l.y0 || b.3 > l.y1);
+                    let over = !past && taken.iter().any(|t| b.0 < t.2 + air && t.0 < b.2 + air && b.1 < t.3 + air && t.1 < b.3 + air);
+                    if past {
+                        ink.ink.push(reach(placed[j].0, &words[j]));
+                    }
+                    if past || over {
+                        if past { cut += 1 } else { covered += 1 }
+                        let i = rows[placed[j].0].0;
+                        hidden.push(regions.and_then(|g| g.get(i)).unwrap_or(placed[j].4).clone());
+                    } else {
+                        keep[j] = true;
+                        taken.push(b);
+                    }
+                }
+                placed.into_iter().zip(words).zip(keep).filter(|(_, k)| *k).map(|(p, _)| p).unzip()
+            }
+            None => (placed, words),
+        };
+        if let Some(message) = names_left_out(&hidden, placed.len(), covered, cut) {
+            remarks.push(Diagnostic { kind: DiagnosticKind::Assumption, message });
+        }
         // Each label's box: its word, its size, and whether it has any words.
         let boxes_of = |inks: Option<&[String]>| -> Vec<BoxedWord> {
             placed.iter().zip(&words).enumerate()
@@ -608,23 +670,7 @@ impl SvgRenderer {
         // The letters' reach past each point, measured on the glyph as written
         // here: its anchor, its baseline, its size and its turn.
         if polar.is_none() && globe.is_none() && scene.is_none() && repelled.is_none() {
-            for ((k, ..), word) in placed.iter().zip(&words) {
-                let (i, bx, by) = rows[*k];
-                let (mut left, mut right, mut up, mut down) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
-                for (cx, cy) in word.corners(pad(fs * share_at(*k))) {
-                    left = left.max(bx - cx);
-                    right = right.max(cx - bx);
-                    up = up.max(by - cy);
-                    down = down.max(cy - by);
-                }
-                let (air_x, air_y) = (label_air(l.w()), label_air(l.h()));
-                ink.ink.push(LabelInk {
-                    at: (x_vals[i], y_vals[i]),
-                    left: left + air_x, right: right + air_x,
-                    up: up + air_y, down: down + air_y,
-                    panel: (l.w(), l.h()),
-                });
-            }
+            ink.ink.extend(placed.iter().zip(&words).map(|((k, ..), word)| reach(*k, word)));
         }
         // The panel's edge cuts whatever runs past it, so what it cuts is written
         // down: the letters, at the widths a font draws them.
@@ -807,6 +853,38 @@ impl SvgRenderer {
             remarks.push(Diagnostic { kind: DiagnosticKind::Assumption, message });
         }
     }
+}
+
+/// The sentence that accounts for the labels a map had no room for, or `None` when every
+/// region has one. The larger regions left out are named first, up to six.
+fn names_left_out(hidden: &[String], drawn: usize, covered: usize, cut: usize) -> Option<String> {
+    let (k, all) = (hidden.len(), hidden.len() + drawn);
+    if k == 0 {
+        return None;
+    }
+    let mut named: Vec<String> = hidden.iter().take(6).map(|n| format!("`{n}`")).collect();
+    if k > 6 {
+        named.push(format!("{} more", k - 6));
+    }
+    let list = match named.as_slice() {
+        [one] => one.clone(),
+        [init @ .., last] => format!("{} and {last}", init.join(", ")),
+        [] => String::new(),
+    };
+    let why = match (covered, cut) {
+        (_, 0) => "cover the label of a larger region",
+        (0, _) => "run past the edge of the map",
+        _ => "cover the label of a larger region or run past the edge of the map",
+    };
+    let fix = match covered {
+        0 => "or write `limits` on `x` and `y` that reach further.",
+        _ => "make the plot larger with `theme(width = )`, or write every label, moved off \
+              the others, with `text * repel`.",
+    };
+    Some(format!(
+        "gog: {k} of {all} regions have no label, since each label would {why}: {list}. \
+         Write the labels smaller with `style(size = )`, {fix}"
+    ))
 }
 
 /// The sentence that accounts for the names with no region to be drawn in, or

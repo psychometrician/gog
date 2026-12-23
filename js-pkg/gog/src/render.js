@@ -944,8 +944,10 @@ function drawSvg(plot, salt, pointer = false) {
 // as that was the only canvas, so `size()` on a plot quietly opted it out of
 // fitting. Anchored inside the opening `<svg` tag, because `[^>]` cannot cross
 // the tag's own `>` — which keeps it off the background `<rect>` carrying the
-// same two numbers a few characters later.
-const FIT = [/(<svg[^>]*) width="(\d+)" height="(\d+)"/,
+// same two numbers a few characters later. The numbers may have decimals: a map's
+// height follows its shape, 417.11 for the whole earth, and whole numbers alone
+// left every map wider than its column.
+const FIT = [/(<svg[^>]*) width="([\d.]+)" height="([\d.]+)"/,
              '$1 width="$2" height="$3" style="max-width:100%;height:auto;"'];
 
 /**
@@ -1116,8 +1118,8 @@ export function save_svg(plot, file) {
  *   refused, and the message gives the path with `.gif` in its place.
  * @param {object} [options] Settings, by name.
  * @param {number} [options.scale] A multiplier on the plot's canvas, one
- *   positive number; 1 unless given. A plot is 800 by 600 pixels unless its
- *   theme says otherwise, which is small for a post, so `{ scale: 2 }` doubles
+ *   positive number; 1 unless given. A plot is 800 by 600 pixels, and a map is
+ *   often less tall, unless its theme says otherwise. That is small for a post, so `{ scale: 2 }` doubles
  *   it.
  * @returns {string} The path, as given.
  *
@@ -1216,8 +1218,8 @@ export function save_gif(plot, file, options = {}) {
  *   refused, and the message gives the path with `.png` in its place.
  * @param {object} [options] Settings, by name.
  * @param {number} [options.scale] A multiplier on the plot's canvas, one
- *   positive number; 2 unless given. A plot is 800 by 600 pixels unless its
- *   theme says otherwise, so the default writes 1600 by 1200.
+ *   positive number; 2 unless given. A plot is 800 by 600 pixels, and a map is
+ *   often less tall, unless its theme says otherwise, so the default writes 1600 by 1200.
  * @returns {string} The path, as given.
  *
  * @example

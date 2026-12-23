@@ -33,11 +33,13 @@ space."*
 That is a thousand earthquakes recorded near Fiji, drawn twice from the same
 columns. `x` is longitude and `y` is latitude. The left plot has no `map()`, so
 the two columns are plain numbers in an ordinary scatter plot. The right plot
-adds `map()`, the only word that makes it a map. Its axes are labeled in
-degrees, and its gridlines bend, as the
+adds `map()`, the only word that makes it a map. Its axis labels are in degrees,
+with a letter for the direction: `20°S` is 20 degrees south. The letter shows
+which axis is which, so the axes of a map have no names. Its gridlines bend, as the
 section [Meridians and parallels](#meridians-and-parallels) shows. Every
 `north` value is negative, because Fiji lies south of the equator. `east` goes above 180 instead
-of becoming negative, so 185 means 175 degrees west.
+of becoming negative, so 185 means 175 degrees west. The map labels its
+last gridline `170°W`, the longitude that `east` writes as 190.
 
 In the web edition, the buttons under the plot work here too: the two
 magnifiers zoom in and out, and the frame button shows the whole map again. Once you
@@ -121,10 +123,10 @@ map is usually read by comparing how much area each region covers. A projection 
 large makes every region there look bigger than it is.
 
 An `"area"` map of the whole earth changes the shapes of many countries. A map
-of a smaller part changes them much less. So when a map covers 180 degrees of
-longitude or less, half the way around the earth, the default projection is
-centered on the middle of that part. Every region keeps its area. In the middle
-of the map, north is straight up; toward the sides, the meridians lean. The map
+of 180 degrees of longitude or less, half the way around the earth, changes them
+much less, because its projection is centered on the middle of that part. Every
+region keeps its area. In the middle of the map, north is straight up. Toward
+the sides, the meridians, the lines at one longitude, lean. The map
 of the earthquakes at the start of this chapter is drawn this way, and so is
 every later map of one region, such as Africa or the United States.
 
@@ -197,24 +199,28 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
 given quakes Fiji: points, x is east, y is north, in the map space."*
 
-The earthquakes are now drawn on a world map, north of New Zealand and east of
-Australia, so a reader can see where they are. Nothing in the sentence is new:
-two tables, two marks, and the second `data()` binds to the mark that follows
-it.
+The earthquakes are now drawn on a world map, so a reader can see where they
+are: north of New Zealand and east of Australia. They are at both edges of the
+map, because the left edge and the right edge are the same longitude, 180
+degrees. An `east` above 180 is a longitude west of 0 degrees, as 185 is 175
+degrees west, and those longitudes start at the left edge. So 708 of the 1,000
+earthquakes are drawn there.
+
+Nothing in the sentence is new: two tables, two marks, and the second `data()`
+binds to the mark that follows it.
 
 The earthquake layer reads two other columns, `east` and `north`. Its points
 are still drawn on the same axes as the outlines. Every layer of a plot shares
-one `x` axis and one `y` axis. The axes are named `Lon` and `Lat`, after `lon`
-and `lat`, the first columns written for them. In the map space, `x` is
+one `x` axis and one `y` axis. In the map space, `x` is
 longitude and `y` is latitude in every layer. So in any table you add to a
 map, the column on `x` must hold longitudes and the column on `y` must hold
 latitudes. Their names do not matter
 ([One axis, and which column each layer reads](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)).
 
-On a map of the whole world, the thousand points overlap and form one patch.
-To see how the earthquakes are spread, give both axes `limits`, so that the
-map covers only the region around Fiji. Then draw each earthquake as a hollow
-circle:
+On a map of the whole world, the points overlap, so you cannot see where the
+earthquakes are close together. To see that, give both axes `limits`, so that
+the map covers only the region around Fiji. Then draw each earthquake as a
+hollow circle:
 
 ```{r}
 data(world_borders) + path + x(lon, limits = c(163, 195)) +
@@ -234,7 +240,8 @@ space."*
 ([`limits`: stating the range yourself](scales.qmd#limits-stating-the-range-yourself)).
 It is written on `lon` and `lat`, in the outline layer. The earthquakes share
 those axes, so the same range applies to them, and every earthquake lies
-inside it. Zooming with the buttons changes only the view. `limits` changes
+inside it. The range of `lon` runs past 180, so this map is not cut there, and
+the earthquakes are drawn together. Zooming with the buttons changes only the view. `limits` changes
 what is drawn. An outline outside the map is left out, and one that crosses the
 edge of the map is cut there. The gridlines bend and the panel is a rectangle,
 so the corners show places outside the range, and the axis can have ticks there.
@@ -246,6 +253,40 @@ six digits are tomato, and the last two, `59`, make it 35% opaque
 many circles overlap, the color is darker, so the darkest places are where the
 most earthquakes happened.
 
+## A world map centered on the Pacific {#a-world-map-centered-on-the-pacific}
+
+The earth is round, so a flat map of all of it has to be cut along one meridian,
+a line from pole to pole. That meridian is then both the left edge and the right
+edge of the map. The world map of the earthquakes is cut at 180 degrees, in the
+Pacific Ocean, so the earthquakes are on both sides of the cut
+([The data as a second layer](#the-second-layer-is-the-data)).
+
+`limits` that cover 360 degrees choose where the cut is, because their two ends
+are the two edges of the map. Limits from -30 to 330 cut it at 30 degrees west,
+in the Atlantic Ocean, since -30 and 330 are the same longitude. The middle of
+the map is then 150 degrees east:
+
+```{r}
+data(world_borders) + path + x(lon, limits = c(-30, 330)) + y(lat) +
+  group(piece) + style(color = "#c9ccd6") +
+  data(quakes_fiji) + point + x(east) + y(north) +
+  style(color = "tomato", opacity = 0.35, size = 3) +
+  map() + title("The Pacific in the middle")
+```
+
+*"Given the world borders: paths, x is lon from -30 to 330, y is lat, grouped by
+piece; then given quakes Fiji: points, x is east, y is north, in the map
+space."*
+
+All the earthquakes are now drawn together, east of Australia. The new cut
+passes through Greenland, so a part of Greenland is at each edge.
+
+In `world_borders`, the east coast of the United States is near -75, which is
+outside the limits. Adding 360 gives 285, the same longitude, which is inside
+them. So North and South America are in the right half of the map. In your own
+table, you can write this longitude as -75 or as 285, and gog draws the same
+place.
+
 ## Quantities on size and color {#a-quantity-goes-on-a-channel}
 
 The earthquakes differ in magnitude, and the picture so far shows only where
@@ -255,7 +296,8 @@ left for a quantity, because longitude and latitude take both position
 channels, `x` and `y`.
 
 So a quantity goes on another channel, `size` or `color`. Here `size` carries
-each earthquake's magnitude. As in the plot above, the map covers only the region around Fiji:
+each earthquake's magnitude. As in the plot with hollow circles, the map covers
+only the region around Fiji:
 
 ```{r}
 data(world_borders) + path + x(lon, limits = c(163, 195)) +
@@ -370,14 +412,17 @@ it near the top and the bottom, because keeping every region's area draws the
 meridians closer together near the poles. Under `preserve = "angle"`, every
 meridian is a straight vertical line.
 
-The faint lines behind the outlines are gridlines, drawn at the longitudes and
-latitudes the axes label. Together they are the map's **graticule**: its
-gridlines at one longitude are meridians, and those at one latitude are
-parallels. Under `"area"`, its meridians at 100 degrees west and 100 degrees
-east curve too, and together they form the gray oval on every `"area"` world
-map. On an `"area"` map of a smaller part of the earth, such as the map of the
-region around Fiji, only the meridian in the middle is straight, and most
-parallels bend.
+The faint lines behind the outlines are gridlines. Together they are the map's
+**graticule**: its gridlines at one longitude are meridians, and those at one
+latitude are parallels. On an `"area"` map of the world, the gridlines are 30
+degrees apart, and the labels below the map name every second meridian. The dark
+line around the map is its frame. Its two curved sides are one meridian, the one
+where the map is cut. Each pole is a single point on the earth, but this map
+draws it as a straight line, one at the top and one at the bottom.
+
+On an `"area"` map of 180 degrees of longitude or less, such as the one of the
+region around Fiji, the panel is a rectangle and the parallels bend. The
+meridian nearest the middle is almost straight.
 
 ## Naming places {#naming-places}
 
@@ -411,12 +456,9 @@ so `data(capitals)` is written twice: once before `point` and once before
 `text`. `style(nudge = "up")` moves each name up so that it does not cover its
 dot.
 
-The outlines of the countries set the edges of that map. Without the outlines,
-the five cities set the edges, and a name beside the city furthest east can
-reach past the right edge. The map is then widened to hold the name, as an axis
-is widened in the section
-[The axis fits your data](scales.qmd#the-axis-fits-your-data). That city is
-Canberra, and its name is printed whole:
+The outlines do not set the edges of that map. The five cities are spread over
+more than 180 degrees of longitude, and without `limits` a map that wide shows
+the whole earth. It does so without the outlines too:
 
 ```{r}
 data(capitals) + point + text + x(lon) + y(lat) + label(name) +
@@ -425,6 +467,10 @@ data(capitals) + point + text + x(lon) + y(lat) + label(name) +
 
 *"Given the capitals: points and also text, x is lon, y is lat, label by name,
 with nudge right, in the map space."*
+
+A map of a smaller part of the earth is fitted to its rows instead. It is also
+widened to hold a name written beside the place furthest east, as an axis is in the
+section [The axis fits your data](scales.qmd#the-axis-fits-your-data).
 
 ## What a map refuses {#what-a-map-refuses}
 
@@ -562,11 +608,8 @@ most earthquakes form one long strip just east of 180 degrees, from about 15
 degrees south down toward New Zealand.
 
 This time the earthquake layer comes first, so the cells are drawn under the
-coastlines. The axes are now named `East` and `North`, after the first columns
-written for them. So `limits` is now written on `east` and `north`: a plot
-gives an axis its range once, on the first column written for it. To name the
-axes `Lon` and `Lat` again, write `x_label("Lon")` and `y_label("Lat")`
-([Labels](grammar.qmd#labels-the-words-on-the-plot)).
+coastlines. So `limits` is now written on `east` and `north`: a plot
+gives an axis its range once, on the first column written for it.
 
 The cells are cut in degrees, so they are the same cells that `zone * bin` cuts
 without `map()`. The projection then draws each cell as it draws a coastline, so
@@ -657,10 +700,10 @@ country with `zone` instead:
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
    color(continent) + map() + title("path + group(piece)") +
-   theme(height = 560, legend = "bottom")) /
+   theme(height = 480, legend = "bottom")) /
   (data(world_borders) + zone + x(lon) + y(lat) + group(country) +
      color(continent) + map() + title("zone + group(country)") +
-     theme(height = 560, legend = "bottom"))
+     theme(height = 480, legend = "bottom"))
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece, color by
@@ -671,6 +714,22 @@ Apart from the title, only two things changed: `path` became `zone`, and
 `group(piece)` became `group(country)`. A `path` traces one ring at a time, so
 it groups by ring. A `zone` fills a whole country, so it groups by country.
 
+Filled countries can also be the background of another layer. When another mark
+follows and the `zone` has no `color`, the countries are drawn in light gray, as
+land under that mark:
+
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(country) +
+  data(capitals) + point + x(lon) + y(lat) + style(color = "tomato", size = 6) +
+  map() + title("Five capitals on land")
+```
+
+*"Given the world borders: zones, x is lon, y is lat, grouped by country; then
+given the capitals: points, x is lon, y is lat, colored tomato, at size 6, in
+the map space."*
+
+`style(color = )` on the `zone` gives the land another color.
+
 ## Life expectancy on the map {#life-expectancy-on-the-map}
 
 Where in the world do people live longest? `color` accepts a quantity as well
@@ -679,8 +738,9 @@ That column comes from a table you already know: `gapminder_2007`, the same 142
 countries that the chapter [A first plot](first-plot.qmd) draws.
 
 Joining two tables is the host language's job, not the grammar's, so this book
-has made the join for you. The `filled` table holds the outline of each country
-whose name also appears in `gapminder_2007`, with that country's `life` value:
+has made the join for you. The `filled` table holds the outline of every country
+in `world_borders`. Its `life` column holds the country's life expectancy, and
+it is empty where `gapminder_2007` has no country of that name:
 
 ```{r}
 #| echo: false
@@ -688,25 +748,25 @@ peek(filled)
 ```
 
 ```{r}
-data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#e6e6ec") +
-  data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
+data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
   map() + title("Life expectancy at birth, 2007")
 ```
 
-*"Given the world borders: zones, x is lon, y is lat, grouped by country; then
-given the filled table: zones, x is lon, y is lat, grouped by country, colored
+*"Given the filled table: zones, x is lon, y is lat, grouped by country, colored
 by life, in the map space."*
 
-Two layers again. The first draws all 176 countries in pale gray, and the second
-colors the countries that `filled` holds. A name matches only when both tables
-spell it the same way. Of the 142 countries in `gapminder_2007`, 120 are
-colored. Another 15 stay gray because the two tables spell their names
-differently: for example, the outline says *United States of America*, and
-`gapminder_2007` says *United States*. The other 41 gray countries are not in
-`gapminder_2007` at all. The remaining 7 countries, such as Singapore and
-Bahrain, have no outline of their own in `world_borders`. Without the gray layer, the 56 gray countries are
-absent, and a reader cannot tell "no match" from "no country".
+A country with no value in `life` is drawn in the light gray of land, and the
+legend names that gray *no data*. A missing value in a mapped column usually
+drops the row ([Missing values](data.qmd#missing-values)). A country keeps its
+place on the map, because its outline is known. Only its color is missing.
+
+Of the 176 countries, 120 are colored and 56 are gray. A name matches only when
+both tables spell it the same way. In 15 of the gray countries, the two tables
+spell the name differently: for example, the outline says *United States of
+America*, and `gapminder_2007` says *United States*. The other 41 are not in
+`gapminder_2007` at all. Seven countries of `gapminder_2007`, such as Singapore
+and Bahrain, are not on the map, because `world_borders` has no outline for
+them.
 
 Compare the map with the scatter plot in the chapter [A first plot](first-plot.qmd),
 which shows life expectancy against GDP per person, one point per country. The map
@@ -722,29 +782,86 @@ south to 38 degrees north:
 
 ```{r}
 #| message: true
-data(world_borders) + zone + x(lon, limits = c(-20, 52)) +
-  y(lat, limits = c(-36, 38)) + group(country) +
-  style(color = "#e6e6ec", border_color = "white") +
-  data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
+data(filled) + zone + x(lon, limits = c(-20, 52)) +
+  y(lat, limits = c(-36, 38)) + group(country) + color(life) +
   style(border_color = "white") +
   map() + title("Life expectancy in Africa, 2007")
 ```
 
-*"Given the world borders: zones, x is lon from -20 to 52, y is lat from -36 to
-38, grouped by country, with border color white; then given the filled table:
-zones, x is lon, y is lat, grouped by country, colored by life, with border
-color white, in the map space."*
+*"Given the filled table: zones, x is lon from -20 to 52, y is lat from -36 to
+38, grouped by country, colored by life, with border color white, in the map
+space."*
 
 This is the sentence of the previous section, with `limits` and a white border
 added. A country that crosses the edge of the map, such as
 Iran, is cut at the edge, and the part inside the map keeps its shape. The
-message above the plot counts the countries outside the map, for each layer: 103 of the 176 countries in `world_borders`, and 63 of the 120 in
-`filled`. A place drawn with `point` or `text` is one row, so a place outside the
-limits is left out, as on any other plot.
+message above the plot counts the countries outside the map: 103 of the 176. A
+city drawn with `point` is one row, so a city outside the limits is left out, as
+on any other plot.
 
 In 2007, life expectancy was above 70 years in five of the 42 colored countries
 of Africa, all of them on its north coast: Libya, Tunisia, Algeria, Egypt and
 Morocco. It was below 50 years in 14 countries, all of them south of the Sahara.
+
+## A name in each country {#a-name-in-each-country}
+
+A reader who does not know Africa well cannot say which country is which. The
+names of the five capitals ([Naming places](#naming-places)) came from a table
+with one row for each city. Here
+each country has many rows, one for each point of its outline. `group` says
+which rows are one region, for `text` as it does for `zone`, so `text` writes
+one label in each region:
+
+```{r}
+#| message: true
+data(filled) + group(country) + x(lon, limits = c(-20, 52)) +
+  y(lat, limits = c(-36, 38)) + zone + color(life) +
+  style(border_color = "white") + text + label(country) + style(size = 10) +
+  map() + title("The countries of Africa")
+```
+
+*"Given the filled table: grouped by country, x is lon from -20 to 52, y is lat
+from -36 to 38; zones, colored by life, with border color white; and also text,
+label by country, at size 10, in the map space."*
+
+`group(country)` is written once, before the two marks, so both use it. Each
+name is written where the country is widest, so that as much of the name as
+possible is inside it. A long name in a small country still runs past its
+border. Where two names would overlap, the larger country keeps its name and the
+smaller one has none. `limits` fix the edges of this map, so a name that an edge
+would cut is left out too, such as Spain's at the top. The second message counts
+the countries with no name and lists the largest of them. It also gives three
+ways to name more of them. One is `text * repel`, which moves the names off each
+other and writes all of them
+([`repel`: moving labels off each other](marks/text.qmd#repel-moving-labels-off-each-other)).
+
+A label can also be the value the color shows. `label(life, decimals = 0)`
+writes each country's life expectancy as a whole number:
+
+```{r}
+data(filled) + group(country) + x(lon, limits = c(-20, 52)) +
+  y(lat, limits = c(-36, 38)) + zone + color(life) +
+  style(border_color = "white") + text + label(life, decimals = 0) +
+  map() + title("Life expectancy in Africa, 2007, in years")
+```
+
+*"Given the filled table: grouped by country, x is lon from -20 to 52, y is lat
+from -36 to 38; zones, colored by life, with border color white; and also text,
+label by life with 0 decimals, in the map space."*
+
+The gray countries have no value, so nothing is written in them. A number is
+shorter than a name, so more of the colored countries have a label.
+
+`group` on `text` needs the outlines of the regions. The `capitals` table has one
+row for each city, so each name already has its own position, and gog refuses
+`group` there:
+
+```{r}
+#| error: true
+data(capitals) + text + x(lon) + y(lat) + group(name) + label(name) + map()
+```
+
+The message says to drop `group(name)`, and gog then writes a name at every row.
 
 ## Two years on one color scale {#two-years-on-one-color-scale}
 
@@ -771,16 +888,12 @@ peek(eras)
 ```
 
 ```{r}
-#| message: true
-data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#e6e6ec") +
-  data(eras) + zone + x(lon) + y(lat) + group(country) + color(life) +
+data(eras) + zone + x(lon) + y(lat) + group(country) + color(life) +
   palette("viridis") + map() +
   title("Life expectancy at birth, 1957 and 2007") / facet(era)
 ```
 
-*"Given the world borders: zones, x is lon, y is lat, grouped by country; then
-given the eras table: zones, x is lon, y is lat, grouped by country, colored by
+*"Given the eras table: zones, x is lon, y is lat, grouped by country, colored by
 life, with the viridis palette, in the map space, split into panel rows by
 era."*
 
@@ -796,35 +909,24 @@ Counted from the table, life expectancy rose in 117 of the 120 colored
 countries, and the median rose from 48 years to 72. Life expectancy fell only in
 Lesotho, Zambia and Zimbabwe, all three in the south of Africa.
 
-The gray layer appears in both panels. Its table, `world_borders`, has no `era`
-column, and a layer whose table does not have the facet column is drawn in
-every panel ([A layer without the facet column](faceting.qmd#a-layer-without-the-facet-column)).
-The message printed before the plot says this. If the layer should be split
-too, the message says to add `era` to its table.
-
 The two-year map uses `palette("viridis")` instead of the default colors, and
 the plot below shows why. It draws the 2007 map from the section [Life expectancy on the
 map](#life-expectancy-on-the-map), once with the default colors and once with
 `palette("viridis")`:
 
 ```{r}
-(data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-   style(color = "#e6e6ec") +
-   data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
+(data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
    map() + title("Default colors")) /
-  (data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-     style(color = "#e6e6ec") +
-     data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
+  (data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
      palette("viridis") + map() + title("palette(\"viridis\")"))
 ```
 
-*"Given the world borders: zones, x is lon, y is lat, grouped by country; then
-given the filled table: zones, x is lon, y is lat, grouped by country, colored
+*"Given the filled table: zones, x is lon, y is lat, grouped by country, colored
 by life, in the map space, above the same with the viridis palette."*
 
 With the default colors, the shortest life expectancy is light blue, close to
-the pale gray of the unmatched countries. Dark purple is clearly different from
-that gray, so a short life expectancy never looks like a missing value.
+the light gray of the countries with no data. Dark purple is clearly different
+from that gray, so a short life expectancy never looks like a missing value.
 
 ## Rings, and the country inside another country {#rings-and-the-country-inside-another-country}
 
@@ -836,7 +938,8 @@ it started from. Most boundary data is written that way, so nothing extra has
 to be said.
 
 Finding rings this way is what lets a country contain a hole. Lesotho, one of
-the three countries above, is the hole in South Africa's outline. The `enclave`
+the three countries where life expectancy fell, is the hole in South Africa's
+outline. The `enclave`
 table, shown in the
 section [Drawing the outlines](#drawing-the-outlines), holds the outlines of the two
 countries, each with its 2007 life expectancy:
@@ -906,16 +1009,21 @@ peek(south_america)
 ring, from `p01` to `p15`. Argentina and Chile each have two rings, one for the
 mainland and one for Tierra del Fuego. The properties, `country` and `life`,
 come after these columns, and each feature's values are repeated on every row of
-its outline. `lon`, `lat`, `piece` and `country` are named as in `world_borders`,
-so the sentences above that use only these columns draw this table too:
+its outline. The columns `lon`, `lat`, `piece` and `country` have the same names
+as in `world_borders`, and `life` has the same name as in `filled`. So the
+sentence that drew life expectancy on the world map draws this table too. Here it
+has a white border:
 
 ```{r}
-data(south_america) + zone + x(lon) + y(lat) + group(country) +
+data(south_america) + zone + x(lon) + y(lat) + group(country) + color(life) +
   style(border_color = "white") + map()
 ```
 
-*"Given South America: zones, x is lon, y is lat, grouped by country, with
-border color white, in the map space."*
+*"Given South America: zones, x is lon, y is lat, grouped by country, colored by
+life, with border color white, in the map space."*
+
+The three places with no value, Guyana, Suriname and the Falkland Islands, are
+gray.
 
 Each point has to be a longitude and a latitude in degrees. Some files store
 each point already projected onto a flat map, usually as meters east and north
@@ -977,8 +1085,7 @@ the map](#life-expectancy-on-the-map):
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) + color(poverty) +
   palette(c("seashell", "sandybrown", "chocolate", "saddlebrown")) +
-  map() +
-  title("Poverty rate by county, 2023") + theme(height = 470)
+  map() + title("Poverty rate by county, 2023")
 ```
 
 *"Given the US counties: zones, x is lon, y is lat, grouped by county, color by
@@ -987,14 +1094,14 @@ the map space."*
 
 `group(county)` says which rows make one county, and `color(poverty)` shades
 each county by its rate. This map differs from the one in the section [Life
-expectancy on the map](#life-expectancy-on-the-map) in its colors and its height. First,
+expectancy on the map](#life-expectancy-on-the-map) in its colors.
 `palette()` names four colors, from seashell (almost white) to saddlebrown, so a
 county with a higher rate is drawn darker.
 
-Second, `theme(height = 470)` sets the image's height to 470 pixels, shorter
-than the default of 600. A map keeps the proportions its projection gives it, so it
-never stretches to fill a tall image. Without the setting, the image keeps its
-default height, with empty space above and below the map.
+This image is less tall than the image of most plots, as the images of the world
+maps are. A map keeps the proportions its projection gives it, so it never
+stretches to fill a tall image. An image that holds only maps is no taller than
+its maps need, unless `theme(height = )` sets a height.
 
 `map()` keeps the area of every county, so you can compare how much land each
 dark region covers ([Choosing a projection](#choosing-a-projection)).
@@ -1040,7 +1147,7 @@ peek(ohio_turnout)
 ```{r}
 data(ohio_turnout) + zone + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
   group(county) + color(turnout) + palette("viridis") + map() +
-  theme(grid = "none", frame = "none", background = "white", height = 300) +
+  theme(grid = "none", frame = "none", background = "white") +
   title("Turnout by county in Ohio") | facet(election)
 ```
 
@@ -1051,7 +1158,7 @@ space, split into panel columns by election."*
 `| facet(election)` puts the three elections side by side, one panel each. The
 three panels share one color scale, as the two years did in the section [Two years on one
 color scale](#two-years-on-one-color-scale). `axis = FALSE` on `x` and on `y`
-leaves out both axes: their numbers, their tick marks and their names. A reader
+leaves out both axes: their numbers and their tick marks. A reader
 finds a county by its place on the map, not by its longitude and latitude. In
 three small panels, axis numbers take space the maps need. The
 `theme()` settings remove the gridlines and the panel's frame and make each
@@ -1076,13 +1183,12 @@ too high.
 
 `map()` draws `x` as longitude and `y` as latitude, and `preserve` chooses what
 the projection keeps: area, the default, or angle, which is Mercator. `limits`
-on `x` and `y` chooses the part of the earth the map covers. The
-outline is a `path` grouped by ring, and your data is a second layer over it. A
-quantity goes on `size` or `color`. A `rule` draws the equator and
-meridians, and `text` names places. A map refuses a mark that measures along
-an axis, a position that is not a place, `free`, and `theme(ratio = )`.
-`zone * bin` and `zone * density` show where rows gather. A `zone` grouped by
-country fills each region and makes a choropleth.
+on `x` and `y` chooses the part of the earth the map covers. A `path` grouped by
+ring draws outlines, and your data is a second layer over them. A quantity goes
+on `size` or `color`. A map refuses a mark that measures along an axis and a
+position that is not a place. `zone * bin` and `zone * density` show where rows
+gather. A `zone` grouped by country fills each region and makes a choropleth, and
+a country with no value is gray. `text` with the same `group` names each region.
 
 ## What comes next {#what-comes-next}
 

@@ -39,7 +39,7 @@ data(gapminder_asia) + ribbon * range + x(year) + y(life) +
       y_label("Life expectancy") + title("line * range")) |
    (data(gapminder_asia) + ribbon * range + x(year) + y(life) +
       y_label("Life expectancy") + title("ribbon * range"))) +
-  theme(width = 1100, height = 420)
+  theme(height = 420)
 ```
 
 *"gapminder Asia에서: range로 도출한 interval, x는 year, y는 life, 그 옆에 range로 도출한 line, x는 year, y는 life, 그 옆에 range로 도출한 ribbon, x는 year, y는 life."*
@@ -168,7 +168,7 @@ band를 칠하지 않고 그려야 하는 그래프도 있습니다. band는 낮
       point + style(color = "steelblue", size = 2.4) +
       y_label("Expected true score") + x_label("Raw score") +
       title("Unfilled: line * bounds, dashed"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"score band에서: x는 score, y는 expected, lower부터 upper까지의 ribbon, 그리고 또 line과 point, 그 옆에 x는 score, y는 expected, lower부터 upper까지의 line, 그리고 또 line과 point."*
@@ -232,7 +232,7 @@ peek(forecast_from_2024)
       line + style(color = "steelblue", pattern = "dashed") +
       data(actuals) + line + style(color = "steelblue") +
       y_label("Sales") + title("The forecast has no 2023 row"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"forecast bands에서: x는 year, y는 sales, lower 80부터 upper 80까지의 ribbon, 그리고 또 lower 50부터 upper 50까지의 ribbon, 그리고 또 line; 그다음 actuals에서: line, 그 옆에 forecast from 2024에서 그린 같은 그래프."*
@@ -429,7 +429,7 @@ data(gapminder_2007) + area * density + x(life) + y(continent) +
       y_label("Life expectancy") + title("area, category on x: the half violin")) |
      (data(gapminder_2007) + area * density + x(life) + y(continent) +
         x_label("Life expectancy") + title("area, category on y: the ridgeline"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"gapminder 2007에서: density로 도출한 ribbon, x는 continent, y는 life, 그 옆에 density로 도출한 ribbon, x는 life, y는 continent; 그 아래에 density로 도출한 area, x는 continent, y는 life, 그 옆에 density로 도출한 area, x는 life, y는 continent."*

@@ -61,7 +61,7 @@ data(medals) + text + x(gold) + y(silver) + label(country) +
      x_label("Gold") + y_label("Silver") +
      title('nudge = "up": named just above') +
      theme(background = "white"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"medals에서: point 그리고 또 text, x는 gold, y는 silver, label은 country별, 그 옆에 point 그리고 또 text, x는 gold, y는 silver, label은 country별, nudge는 up."*
@@ -87,7 +87,7 @@ data(medals) + text + x(gold) + y(silver) + label(country) +
      text + x(gold) + y(silver) + label(country) + style(nudge = "right") +
      x_label("Gold") + y_label("Silver") + title('nudge = "right"') +
      theme(background = "white")))) +
-  theme(width = 1000, height = 760)
+  theme(height = 860)
 ```
 
 *"medals에서: point 그리고 또 text, x는 gold, y는 silver, label은 country별, nudge는 up, 그 옆에 point 그리고 또 text, x는 gold, y는 silver, label은 country별, nudge는 down; 그 아래에 point 그리고 또 text, x는 gold, y는 silver, label은 country별, nudge는 left, 그 옆에 point 그리고 또 text, x는 gold, y는 silver, label은 country별, nudge는 right."*
@@ -349,7 +349,7 @@ data(gapminder_2007) + bar * bin * proportion + x(life) +
       text * bin * cumulative + label(count) + style(nudge = "up") +
       title("label(count): each bin on its own") +
       theme(background = "white"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"gapminder 2007에서: bin과 cumulative로 도출한 bar, x는 life, 그리고 또 bin과 cumulative로 도출한 text, label은 cumulative별, nudge는 up, 그 옆에 bin과 cumulative로 도출한 bar, x는 life, 그리고 또 bin과 cumulative로 도출한 text, label은 count별, nudge는 up."*
@@ -528,26 +528,26 @@ data(medals) + point + text * repel + x(gold) + y(silver) + z(bronze) +
 
 ## 레이블 둘레의 테두리 {#a-halo-around-each-label}
 
-점이나 선 위에 그린 레이블은 읽기 어려울 수 있습니다. 글씨 둘레에 그 마크가 보이기 때문입니다. `style(border_size = )`를 쓰면 글씨마다 둘레를 패널의 배경색으로 두르는데, 이것을 **테두리**(halo)라고 합니다. 테두리는 글씨 아래에 그려지며, 글씨 바로 옆의 마크를 가릴 뿐 글씨 자체는 바꾸지 않습니다. [`repel`: 겹친 레이블 떼어 놓기](#repel-moving-labels-off-each-other) 부분에서 살펴본 `gm_populous` 데이터의 인구가 가장 많은 열 나라는, 이름이 다른 나라의 점 위에 걸칩니다. 아래는 이 그래프를 테두리 없이, 그리고 테두리를 둘러 그린 것입니다. 두 그래프 모두 `life` 축을 그리지 않았으므로 두 그래프의 크기가 같고, `repel`이 이름을 두 그래프에서 똑같은 자리에 놓습니다.
+점이나 선 위에 그린 레이블은 읽기 어려울 수 있습니다. 글씨 둘레에 그 마크가 보이기 때문입니다. `style(border_size = )`를 쓰면 글씨마다 둘레를 패널의 배경색으로 두르는데, 이것을 **테두리**(halo)라고 합니다. 테두리는 글씨 아래에 그려지며, 글씨 바로 옆의 마크를 가릴 뿐 글씨 자체는 바꾸지 않습니다. [`repel`: 겹친 레이블 떼어 놓기](#repel-moving-labels-off-each-other) 부분에서 살펴본 `gm_populous` 데이터의 인구가 가장 많은 열 나라는, 이름이 다른 나라의 점 위에 걸칩니다. 아래는 이 그래프를 테두리 없이, 그리고 테두리를 둘러 그린 것입니다. 두 그래프의 크기가 같으므로, `repel`은 이름을 두 그래프에서 똑같은 자리에 놓습니다.
 
 ```{r}
 ((data(gapminder_2007) + point + style(color = "#9e9e9e") +
-    x(gdp, scale = "log") + y(life, axis = FALSE) +
+    x(gdp, scale = "log") + y(life) +
     data(gm_populous) + text * repel + label(country) +
     x_label("GDP per person") + title("No halo") +
-    theme(background = "white", grid = "none")) |
+    theme(background = "white", grid = "none")) /
    (data(gapminder_2007) + point + style(color = "#9e9e9e") +
-      x(gdp, scale = "log") + y(life, axis = FALSE) +
+      x(gdp, scale = "log") + y(life) +
       data(gm_populous) + text * repel + label(country) +
       style(border_size = 2) +
       x_label("GDP per person") + title("Names with a halo") +
       theme(background = "white", grid = "none"))) +
-  theme(width = 1100, height = 460)
+  theme(height = 700)
 ```
 
-*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 축 없는 life, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별, 그 옆에 point, x는 log 척도의 gdp, y는 축 없는 life, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별, border size는 2."*
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별, 그 아래에 point, x는 log 척도의 gdp, y는 life, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별, border size는 2."*
 
-왼쪽 그래프에서는 United States, Mexico, Brazil의 글씨 사이로 뒤에 있는 점이 비쳐 보입니다. 오른쪽 그래프에서는 글씨마다 패널 배경색의 얇은 테두리가 둘러져 있어서, 글씨와 그 뒤의 점이 구별됩니다. `border_size`는 테두리를 만들려고 글씨마다 둘레에 긋는 선의 굵기를 픽셀 단위로 정합니다. 이 선의 절반은 글씨 아래에 깔리므로, 굵기를 2로 정하면 테두리가 1픽셀 폭으로 보입니다. 테두리를 배경색이 아닌 다른 색으로 그리려면 `border_color`로 색을 정합니다. 둘 가운데 하나만 써도 테두리가 생기는데, 굵기를 정하지 않으면 3픽셀로, 색을 정하지 않으면 패널의 배경색으로 그립니다. 둘 다 쓰지 않으면 테두리가 없습니다.
+위 그래프에서는 United States, Mexico, Brazil의 글씨 사이로 뒤에 있는 점이 비쳐 보입니다. 아래 그래프에서는 글씨마다 패널 배경색의 얇은 테두리가 둘러져 있어서, 글씨와 그 뒤의 점이 구별됩니다. `border_size`는 테두리를 만들려고 글씨마다 둘레에 긋는 선의 굵기를 픽셀 단위로 정합니다. 이 선의 절반은 글씨 아래에 깔리므로, 굵기를 2로 정하면 테두리가 1픽셀 폭으로 보입니다. 테두리를 배경색이 아닌 다른 색으로 그리려면 `border_color`로 색을 정합니다. 둘 가운데 하나만 써도 테두리가 생기는데, 굵기를 정하지 않으면 3픽셀로, 색을 정하지 않으면 패널의 배경색으로 그립니다. 둘 다 쓰지 않으면 테두리가 없습니다.
 
 `repel`은 이름이 없는 점에서는 이름을 조금만 비켜 놓고, 레이블을 옮기는 설정은 모든 이름을 같은 쪽으로 옮기므로 이름이 다른 점 위에 놓이기 쉽습니다. 테두리는 이름을 옮기지 않고도 읽기 쉽게 합니다. 제자리에 있어야 하는 레이블에도 알맞습니다. [레이블 돌리기](#turning-a-label) 부분에서처럼 설명하는 선을 따라 적는 주석이나, [함께 쓸 수 있는 변환](#transforms-it-takes) 부분에서처럼 뒤로 선이 지나가는 네트워크 노드의 이름이 그런 예입니다.
 
@@ -585,7 +585,7 @@ data(gapminder_2007) + point + style(color = "#9e9e9e") +
       style(background = "steelblue") +
       y_label("Mean life expectancy") + title("Boxes in the line's color") +
       theme(background = "white"))) +
-  theme(width = 1100, height = 420)
+  theme(height = 420)
 ```
 
 *"gapminder twelve에서: mean으로 도출한 line, x는 year, y는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 0자리, background는 white, border color는 steelblue, border size는 1.5, 그 옆에 mean으로 도출한 line, x는 year, y는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 0자리, background는 steelblue."*
@@ -701,19 +701,19 @@ mark_transforms("text")
 
 *"gapminder 2007에서: count로 도출한 text, x는 continent, label은 count별, 그 옆에 proportion으로 도출한 text, x는 continent, label은 proportion별, 소수점 아래 2자리, 그 옆에 bin으로 도출한 text, x는 life, label은 count별."*
 
-`density`는 그림을 따로 두었습니다. `places`를 정하지 않으면 곡선을 256개 지점에서 계산하므로, 왼쪽 그래프에는 숫자가 256개 적힙니다. 숫자가 서로 겹쳐서 하나도 읽을 수 없고, 겹친 숫자들이 곡선의 모양을 그릴 뿐입니다. 오른쪽 그래프처럼 `density(places = 12)`라고 쓰면 12개 지점에서 계산하며, 적힌 숫자는 저마다 그 지점에서 잰 곡선의 높이입니다.
+`density`는 그림을 따로 두었습니다. `places`를 정하지 않으면 곡선을 256개 지점에서 계산하므로, 위 그래프에는 숫자가 256개 적힙니다. 숫자가 서로 겹쳐서 하나도 읽을 수 없고, 겹친 숫자들이 곡선의 모양을 그릴 뿐입니다. 아래 그래프처럼 `density(places = 12)`라고 쓰면 12개 지점에서 계산하며, 적힌 숫자는 저마다 그 지점에서 잰 곡선의 높이입니다.
 
 ```{r}
 ((data(gapminder_2007) + text * density + x(life) +
     label(density, decimals = 3) + title("text * density") +
-    theme(background = "white")) |
+    theme(background = "white")) /
    (data(gapminder_2007) + text * density(places = 12) + x(life) +
       label(density, decimals = 3) + title("text * density(places = 12)") +
       theme(background = "white"))) +
-  theme(width = 1100, height = 460)
+  theme(height = 700)
 ```
 
-*"gapminder 2007에서: density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리, 그 옆에 12개 지점의 density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리."*
+*"gapminder 2007에서: density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리, 그 아래에 12개 지점의 density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리."*
 
 곡선은 `line * density`처럼 선(stroke)으로 그려야 읽기 쉽습니다. [`density`: 밀도 추정(kernel density estimate)](../counting.qmd#density-kernel-density-estimate) 부분에서 그렇게 그립니다.
 
@@ -927,7 +927,7 @@ data(medals) + text + x(gold) + y(silver) + label(country) +
   style(pattern = "hatch")
 ```
 
-`text` 레이어에서 `group`이 행을 나누는 경우는 세 가지입니다. 통계값을 계산하는 변환이 행을 요약할 때, `dodge`가 행을 나란히 놓을 때([나란히 놓은 막대 위의 레이블](#labels-on-dodged-bars)), `stack`이 행을 쌓을 때([쌓은 막대 위의 레이블](#labels-on-stacked-bars))입니다. 이 세 가지가 모두 없으면 `text` 레이어에는 행마다 레이블이 하나씩 그려지므로, `group`으로 나눌 것이 없습니다. scatter plot에는 범주 축이 없으므로 레이블을 적을 막대도 없습니다. 메시지에는 대신 `color`를 쓰라는 안내가 나옵니다.
+`text` 레이어에서 `group`이 행을 나누는 경우는 세 가지입니다. 통계값을 계산하는 변환이 행을 요약할 때, `dodge`가 행을 나란히 놓을 때([나란히 놓은 막대 위의 레이블](#labels-on-dodged-bars)), `stack`이 행을 쌓을 때([쌓은 막대 위의 레이블](#labels-on-stacked-bars))입니다. 이 세 가지가 모두 없으면 `text` 레이어에는 행마다 레이블이 하나씩 그려지므로, `group`으로 나눌 것이 없습니다. 지도와 지구본은 예외입니다. 여기서는 `group`이 어느 행들이 한 지역인지를 정하고, `text`는 지역마다 레이블을 하나씩 적습니다([나라마다 이름 적기](../map.qmd#a-name-in-each-country)). scatter plot에는 범주 축이 없으므로 레이블을 적을 막대도 없습니다. 메시지에는 대신 `color`를 쓰라는 안내가 나옵니다.
 
 ```{r}
 #| error: true

@@ -273,6 +273,10 @@ pub(crate) struct Drawn {
     pub(crate) panel_size: (f64, f64),
     pub(crate) panel_room: (f64, f64),
     pub(crate) panel_grid: (usize, usize),
+    /// The height the legends beside the panels need, from the image's top to its
+    /// foot, once the first panel starts at the top of its room. 0 with none there.
+    /// `plot::map_slack` never makes a map's image shorter than this.
+    pub(crate) legend_need: f64,
     pub(crate) x: AxisFacts,
     pub(crate) y: AxisFacts,
     /// Where the y axis's name was written, turned beside the panel, as an x in

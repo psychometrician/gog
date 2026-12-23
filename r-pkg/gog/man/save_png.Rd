@@ -11,8 +11,9 @@ save_png(gog, path, scale = 2)
 
 \item{path}{Where to write, ending in \code{.png}.}
 
-\item{scale}{Multiplier on the plot's canvas. A plot is 800 by 600 unless its
-theme says otherwise, so the default \code{scale = 2} writes 1600 by 1200.}
+\item{scale}{Multiplier on the plot's canvas. A plot is 800 by 600, and a map
+is often less tall, unless its theme says otherwise, so the default
+\code{scale = 2} writes 1600 by 1200.}
 }
 \value{
 The path, invisibly.

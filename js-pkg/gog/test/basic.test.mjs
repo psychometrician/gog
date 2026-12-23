@@ -122,6 +122,7 @@ import {
   zone,
   surface,
   html_block,
+  svg_block,
   show,
   to_wire,
   color_label,
@@ -3840,7 +3841,7 @@ test("counts on every axis, calendar z, shared ticks, one key, and the rest", ()
 
   const quakes = { east: [165, 170, 175, 180, 185], north: [-35, -30, -25, -20, -15] };
   const degrees = (opts = {}) => labels(render_svg(
-    plot(data(quakes), point, x(col.east, opts), y(col.north), map()))).filter((l) => l.endsWith("\u00b0")).length;
+    plot(data(quakes), point, x(col.east, opts), y(col.north), map()))).filter((l) => /\u00b0[NSEW]?$/.test(l)).length;
   assert.ok(degrees({ tick_count: 20 }) > degrees() + 5, `${degrees({ tick_count: 20 })} vs ${degrees()}`);
 
   const page = beside(
@@ -7177,7 +7178,7 @@ test("a map cuts a path at the seam, and spans the world with no longitude", () 
   assert.equal(strokes(), 1, "one stroke on a map of the Pacific");
   let svg;
   svg = render_svg(plot(data({ lat: [0] }, { name: "eq" }), layer(rule), y(col.lat), map()));
-  assert.ok(svg.includes(">100\u00b0</text>"), "a map with no longitude spans the world");
+  assert.ok(svg.includes(">120\u00b0W</text>"), "a map with no longitude spans the world");
 });
 
 // `stack` piles one value for each group at a position, so two rows of one group
@@ -8031,4 +8032,56 @@ test("a map is centered on its part of the earth, and `limits` cut a region at t
   assert.ok(!svg.includes(">far<"));
   assert.throws(() => render_svg(plot(lands, point, x(col.lon, { free: true }), y(col.lat), map(), across(col.land))),
     /does not draw it on a `map\(\)`/);
+});
+
+// A world map is the whole earth inside its own edge, labeled with directions and with
+// no axis names; countries under other marks are land; a region with no value is gray
+// and said; `text` names each region once (ruled 2026-12-23). The same block runs in all
+// four bindings.
+test("a world map is the whole earth, its land and its missing values are gray, and `text` names each region once", () => {
+  const told = (...atoms) => {
+    const said = [];
+    const write = process.stderr.write;
+    process.stderr.write = (chunk) => { said.push(String(chunk)); return true; };
+    try {
+      return { svg: render_svg(plot(...atoms)), said: said.join("") };
+    } finally { process.stderr.write = write; }
+  };
+  const has = (svg, word) => svg.split(word).length - 1;
+  const five = (word) => Array(5).fill(word);
+  const lands = data({
+    lon: [-100, -40, -40, -100, -100, 10, 90, 90, 10, 10, 100, 104, 104, 100, 100],
+    lat: [0, 0, 40, 40, 0, 0, 0, 40, 40, 0, 0, 0, 4, 4, 0],
+    land: [...five("West"), ...five("East"), ...five("A long name")],
+    life: [...five(70), ...five(null), ...five(80)],
+  });
+  const towns = data({ lon: [-60, 50], lat: [10, 20], town: ["Aton", "Beton"] });
+  const shapes = [lands, zone, x(col.lon), y(col.lat), group(col.land)];
+  const world = told(...shapes, towns, point, x(col.lon), y(col.lat), map()).svg;
+  for (const word of [">60\u00b0N<", ">120\u00b0W<", ">0\u00b0<"]) assert.ok(world.includes(word), word);
+  assert.deepEqual([has(world, ">Lon<"), has(world, 'fill="#cdd0d8"'), has(world, 'height="600"')], [0, 3, 0]);
+  assert.equal(has(told(...shapes, map(), x_label("Longitude")).svg, ">Longitude<"), 1);
+  assert.equal(has(told(...shapes, map()).svg, 'fill="#cdd0d8"'), 0, "countries drawn alone keep the default color");
+  const filled = told(...shapes, color(col.life), map());
+  assert.ok(has(filled.svg, ">no data<") === 1 && has(filled.svg, 'fill="#cdd0d8"') > 0);
+  assert.equal(filled.said, "");
+  const names = [lands, group(col.land), x(col.lon), y(col.lat), zone, text, label(col.land)];
+  const named = told(...names, map()).svg;
+  assert.deepEqual([">West<", ">East<", ">A long name<"].map((w) => has(named, w)), [1, 1, 1]);
+  const crowded = told(...names, style({ size: 60 }), map());
+  assert.equal(has(crowded.svg, ">A long name<"), 0);
+  assert.match(crowded.said, /1 of 3 regions have no label/);
+  assert.throws(() => render_svg(plot(towns, text, x(col.lon), y(col.lat), group(col.town), label(col.town), map())),
+    /not the outline of one/);
+  // Limits that cover the whole earth put their middle in the middle of the map, and
+  // longitude is counted in them: -60 is 300.
+  const pacific = [-60, 300].map((west) => told(lands, zone, x(col.lon, { limits: [-30, 330] }), y(col.lat),
+    group(col.land), data({ lon: [west, 50], lat: [10, 20] }), point, x(col.lon), y(col.lat), map()));
+  assert.deepEqual([has(pacific[0].svg, ">150\u00b0E<"), has(pacific[0].svg, ">90\u00b0W<"), has(pacific[0].svg, "<circle")], [1, 1, 2]);
+  assert.equal(pacific[0].said, "");
+  assert.equal(pacific[0].svg, pacific[1].svg);
+  // A map's height follows its shape, so it has decimals, and its block still shrinks
+  // to its column.
+  assert.match(svg_block(pacific[0].svg),
+    /<svg[^>]* height="\d+\.\d+" style="max-width:100%;height:auto;"/);
 });

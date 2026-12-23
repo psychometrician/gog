@@ -718,7 +718,8 @@ of several plots must match, and `width` when the image must fit a fixed space.
 ## How big is the arrangement itself? {#how-big-is-the-arrangement-itself}
 
 An arrangement that states no size is 800 by 600 pixels, the same as a plot that states
-none. Its plots can decide a different size. Plots one above the other that all
+none. An image that holds only maps is less tall when its maps need less room. The plots
+of an arrangement can also decide a different size. Plots one above the other that all
 ask for a height make the arrangement as tall as their heights plus the gaps. Plots
 side by side that all ask for a width make it as wide as their widths plus the
 gaps. The marginal plot stays 800 by 600 pixels as a whole, because its scatter

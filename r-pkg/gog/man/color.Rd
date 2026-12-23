@@ -101,7 +101,9 @@ equal to", as a sign, before that end's value. Only with \code{limits}.}
 A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
-Map fill/stroke color to a column.
+On a \code{map()} or a \code{globe()}, a region that \code{zone} fills stays on the map when
+it has no value in this column. It is drawn in light gray, and the legend
+names that gray "no data".
 }
 \examples{
 # A category: one color for each species, and a legend.

@@ -28,7 +28,7 @@ peek(gapminder_asia)
       title("path, no group")) |
      (data(gapminder_asia) + path + x(year) + y(life) + group(country) +
         title("path + group(country)"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"gapminder Asia에서: line, x는 year, y는 life, 그 옆에 country별로 묶은 같은 그래프; 그 아래에 path, x는 year, y는 life, 그 옆에 country별로 묶은 같은 그래프."*
@@ -119,7 +119,7 @@ peek(gm_twelve)
     title("line: joined in rank order")) |
    (data(gm_twelve) + x(year) + y(rank) + color(country) + path + point +
       title("path: joined in year order"))) +
-  theme(width = 1100, height = 480)
+  theme(height = 480)
 ```
 
 *"gapminder twelve에서: x는 year, y는 rank, color는 country별, line 그리고 또 point, 그 옆에 path로 바꾼 같은 그래프."*
@@ -232,7 +232,7 @@ data(iris_flowers) + path * density +
     title("zone * density")) |
    (data(iris_flowers) + surface * density + x(sepal_length) + y(petal_length) +
       space() + title("surface * density"))) +
-  theme(width = 1000, height = 420)
+  theme(height = 420)
 ```
 
 *"iris flowers에서: density로 도출한 zone, x는 sepal length, y는 petal length, 그 옆에 density로 도출한 surface, x는 sepal length, y는 petal length, 정육면체 안에서."*
@@ -291,7 +291,7 @@ data(gapminder_2007) + line * density(levels = 4) + x(life)
       x(sepal_length) + y(petal_length) + title("adjust = 2: smoother")) |
      (data(iris_flowers) + path * density(adjust = 4) +
         x(sepal_length) + y(petal_length) + title("adjust = 4: much smoother"))) +
-  theme(width = 1000, height = 800)
+  theme(height = 800)
 ```
 
 *"iris flowers에서: 0.5배로 조정한 density로 도출한 path, x는 sepal length, y는 petal length, 그 옆에 조정하지 않은 같은 그래프; 그 아래에 2배로 조정한 같은 그래프, 그 옆에 4배로 조정한 같은 그래프."*
@@ -441,7 +441,7 @@ peek(continents_2007)
     title("line: closed")) |
    (data(continents_2007) + path + x(continent) + y(mean_gdp) + polar() +
       title("path: left open"))) +
-  theme(width = 1000, height = 460)
+  theme(height = 400)
 ```
 
 *"continents 2007에서: line, x는 continent, y는 mean gdp, polar 공간에서, 그 옆에 path로 바꾼 같은 그래프."*

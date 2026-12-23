@@ -4134,7 +4134,7 @@ _quakes = {"east": [165.0, 170.0, 175.0, 180.0, 185.0], "north": [-35.0, -30.0, 
 
 
 def _degrees(**kw):
-    return builtins.sum(l.endswith("°") for l in _labels(render_svg(
+    return builtins.sum(bool(re.search("\u00b0[NSEW]?$", l)) for l in _labels(render_svg(
         data(_quakes, name="quakes") + point + x(col.east, **kw) + y(col.north) + map())))
 
 
@@ -7423,7 +7423,7 @@ _strokes = [len(_re.findall(r'<polyline[^>]*stroke="#4e79a7"', render_svg(_p)))
 # Alone, the path is a map of its own part of the earth, which has no seam.
 assert _strokes == [2, 1], f"a path across the seam should be two strokes, and one alone; drew {_strokes}"
 _svg = render_svg(data({"lat": [0.0]}, name="eq") + rule + y(col.lat) + map())
-assert ">100\u00b0</text>" in _svg, "a map with no longitude spans the world"
+assert ">120\u00b0W</text>" in _svg, "a map with no longitude spans the world"
 print("PASS: a map cuts a path at the seam, and spans the world with no longitude")
 
 # `stack` piles one value for each group at a position, so two rows of one group
@@ -8594,3 +8594,51 @@ try:
 except GogError as _e:
     assert "does not draw it on a `map()`" in str(_e), _e
 ok("a map is centered on its part of the earth, and `limits` cut a region at the edge")
+
+
+# A world map is the whole earth inside its own edge, labeled with directions and with
+# no axis names; countries under other marks are land; a region with no value is gray
+# and said; `text` names each region once (ruled 2026-12-23). The same block runs in all
+# four bindings.
+def _quiet(p):
+    with warnings.catch_warnings(), contextlib.redirect_stderr(io.StringIO()):
+        warnings.simplefilter("ignore")
+        return render_svg(p)
+
+
+_lands = data({"lon": [-100, -40, -40, -100, -100, 10, 90, 90, 10, 10, 100, 104, 104, 100, 100],
+               "lat": [0, 0, 40, 40, 0, 0, 0, 40, 40, 0, 0, 0, 4, 4, 0],
+               "land": ["West"] * 5 + ["East"] * 5 + ["A long name"] * 5,
+               "life": [70.0] * 5 + [None] * 5 + [80.0] * 5})
+_towns = data({"lon": [-60, 50], "lat": [10, 20], "town": ["Aton", "Beton"]})
+_shapes = _lands + zone + x(col.lon) + y(col.lat) + group(col.land)
+_world = _quiet(_shapes + _towns + point + x(col.lon) + y(col.lat) + map())
+assert all(w in _world for w in (">60\u00b0N<", ">120\u00b0W<", ">0\u00b0<")) and ">Lon<" not in _world
+assert _world.count('fill="#cdd0d8"') == 3 and 'height="600"' not in _world
+assert ">Longitude<" in _quiet(_shapes + map() + x_label("Longitude"))
+assert 'fill="#cdd0d8"' not in _quiet(_shapes + map()), "countries drawn alone keep the default color"
+_filled = _shapes + color(col.life) + map()
+assert ">no data<" in _quiet(_filled) and 'fill="#cdd0d8"' in _quiet(_filled) and _heard(_filled) == "", _heard(_filled)
+_names = _lands + group(col.land) + x(col.lon) + y(col.lat) + zone + text + label(col.land)
+_named = _quiet(_names + map())
+assert [_named.count(w) for w in (">West<", ">East<", ">A long name<")] == [1, 1, 1]
+_crowded = _names + style(size=60) + map()
+assert ">A long name<" not in _quiet(_crowded) and "1 of 3 regions have no label" in _heard(_crowded), _heard(_crowded)
+try:
+    render_svg(_towns + text + x(col.lon) + y(col.lat) + group(col.town) + label(col.town) + map())
+    raise AssertionError("`group()` on `text` should need outlines")
+except GogError as _e:
+    assert "not the outline of one" in str(_e), _e
+# Limits that cover the whole earth put their middle in the middle of the map, and
+# longitude is counted in them: -60 is 300.
+_pacific = [_lands + zone + x(col.lon, limits=[-30, 330]) + y(col.lat) + group(col.land)
+            + data({"lon": [_w, 50], "lat": [10, 20]}) + point + x(col.lon) + y(col.lat) + map()
+            for _w in (-60, 300)]
+assert all(_quiet(_pacific[0]).count(w) == n for w, n in ((">150\u00b0E<", 1), (">90\u00b0W<", 1), ("<circle", 2)))
+assert _heard(_pacific[0]) == "", _heard(_pacific[0])
+assert _quiet(_pacific[0]) == _quiet(_pacific[1])
+# A map's height follows its shape, so it has decimals, and its block still shrinks to
+# its column.
+assert re.search(r'<svg[^>]* height="\d+\.\d+" style="max-width:100%;height:auto;"',
+                 _R.svg_block(_quiet(_pacific[0]))), "a map should shrink to the width of its column"
+ok("a world map is the whole earth, its land and its missing values are gray, and `text` names each region once")

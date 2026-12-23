@@ -91,7 +91,8 @@ title or a label with a character that has no handwritten form, such as a Korean
 letter, is written entirely in the reader's system font. \code{theme("sketch")} sets it with no gridlines on a
 white panel, the look matplotlib calls \code{plt.xkcd()}.}
 
-\item{width, height}{How many pixels the plot asks for. For a plot on its own,
+\item{width, height}{How many pixels the plot asks for; 800 by 600 unless
+given, and a map takes only the height it needs. For a plot on its own,
 this is the size of the image. In an arrangement made with \code{|} or \code{/}, it is
 the size of the plot's cell, and plots that give no size share the space
 that is left. So a small histogram beside a larger plot can be made narrow

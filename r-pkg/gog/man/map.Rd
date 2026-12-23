@@ -46,9 +46,27 @@ middle of the part it shows, so a country or a continent is drawn upright. It
 uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
 Earth projection.
 
+With "area", a map of the world shows the whole earth inside its own edge,
+with a line every 30 degrees. On a smaller part of the earth, the frame is a
+rectangle. The axis labels give each direction
+as a letter, N, S, E or W, so the axes have no names unless \code{x_label()} or
+\code{y_label()} writes them. A longitude may be counted past 180, so 190 is the
+place at -170. An image that holds only maps is no taller than the
+maps need, unless \code{theme(height = )} sets its height.
+
 \code{limits} on \code{x} and \code{y}, in degrees, chooses the part of the earth to draw. A
 region or an outline that crosses the edge of the map is cut there and keeps
 its shape. The ones outside the map are left out, and gog says how many.
+Longitude \code{limits} that cover 360 degrees draw the whole earth with their middle
+in the middle of the map: \code{limits = c(-30, 330)} puts the Pacific there.
+
+\code{zone} with \code{group()} fills each region of a boundary, such as a country.
+When it has no color of its own and other layers are drawn with it, it is
+light gray, as land under their marks. A region with no value in the column
+on \code{color()} is drawn in the same gray, and the legend names that gray "no
+data". \code{text} with \code{group()} writes one label in each region, at the place
+where the region is widest. gog leaves out a label that would cover a larger
+region's label or be cut by the edge of the map, and a message counts them.
 
 The panel is shaped by the projection rather than by the page, so
 \code{theme(ratio = )} is refused here: an equal-area map stretched to fit a box is

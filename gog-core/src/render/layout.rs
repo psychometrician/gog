@@ -653,7 +653,11 @@ impl PanelGrid {
             }).collect()
         });
 
-        let moved_x = outer.x0 - margin_x0;
+        // Never outward: a page only takes room away (`page::align`), so an edge it
+        // hands back left of this plot's own margin is the margin measured before a
+        // shared scale widened the tick labels. Following it there drew the y name
+        // off the edge of the cell.
+        let moved_x = (outer.x0 - margin_x0).max(0.0);
         PanelGrid { outer, panels, nrows, ncols, col_values, row_values, wrap_values,
                     group_strips, inset: (inset_x, inset_y), moved_x,
                     play_strip, free }

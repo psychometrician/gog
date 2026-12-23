@@ -21,7 +21,7 @@ use crate::data::{categories_across, DataFrame};
 use crate::ir::{Channel, ChannelDef, Layer, Mark, PlotSpec, ThemeSpec};
 use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::number::NumberFormat;
-use crate::render::palette::{ramp_at, ColorMaps, NEUTRAL_INK, PALETTE_GOG};
+use crate::render::palette::{ramp_at, ColorMaps, LAND, NEUTRAL_INK, PALETTE_GOG};
 use crate::render::pattern::{pattern_dasharray, FillTexture, PatternTable};
 use crate::render::shape::{write_shape, ShapeKind, ShapeTable};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
@@ -301,6 +301,9 @@ pub(crate) struct LegendBox {
     /// The `rows` are still built, and still carry the min/mid/max labels and
     /// the widths the box is sized from; only the swatch column is replaced.
     pub(crate) gradient: Option<Vec<String>>,
+    /// Whether some region the plot drew has no value to color it. A strip of colors
+    /// then has one key more, under it or after it; among swatches it is one of the rows.
+    pub(crate) no_data: bool,
     /// The opacity the decoded layer was set to (`style(opacity = )`), which its
     /// swatches take so a key matches its marks. `None` keeps each swatch's own
     /// default. A set opacity was ignored here: areas drawn at 1.0 or at 0.3 were
@@ -312,6 +315,26 @@ pub(crate) struct LegendBox {
     /// it off (`color(country)`). A key carrying two channels names the first;
     /// `legend` set to false on either leaves the key out ([`keyed`]).
     pub(crate) key_of: Option<(Channel, String)>,
+}
+
+/// What a region with no value is called in the legend.
+const NO_DATA: &str = "no data";
+
+/// The key of the regions with no value: a swatch of [`LAND`].
+fn no_data_row() -> LegendRow {
+    LegendRow { label: NO_DATA.to_string(), swatch: LegendSwatch::ColorRect(LAND.to_string()) }
+}
+
+/// Whether a region this layer drew has no value in the color column.
+fn has_no_data(layer: &Layer, drawn: Option<&DataFrame>, field: &str) -> bool {
+    let Some(df) = drawn.filter(|_| layer.mark == Mark::Zone && layer.encodings.contains_key(&Channel::Group)) else {
+        return false;
+    };
+    match (df.str_col(field), df.measured_col(field)) {
+        (Some(c), _) => c.iter().any(|v| v == crate::data::NO_CATEGORY),
+        (None, Some(c)) => c.iter().any(|v| !v.is_finite()),
+        (None, None) => false,
+    }
 }
 
 impl LegendBox {
@@ -349,8 +372,8 @@ impl LegendBox {
     /// its panel's width.
     pub(crate) fn width(&self, font_sm: f64, font_md: f64) -> f64 {
         let col = self.swatch_col_w();
-        let widest_row = self.rows.iter()
-            .map(|r| col + LEGEND_SWATCH_GAP + estimate_text_width(&r.label, font_sm))
+        let widest_row = self.rows.iter().map(|r| r.label.as_str()).chain(self.no_data.then_some(NO_DATA))
+            .map(|label| col + LEGEND_SWATCH_GAP + estimate_text_width(label, font_sm))
             .fold(0.0_f64, f64::max);
         let title = estimate_text_width(self.shown(), font_md);
         LEGEND_PADDING + widest_row.max(title) + LEGEND_PADDING
@@ -369,6 +392,7 @@ impl LegendBox {
             _ if self.gradient.is_some() => LEGEND_RAMP_ROW_H,
             _ => LEGEND_ROW_H,
         }).sum();
+        let rows_h = rows_h + if self.no_data { LEGEND_ROW_H } else { 0.0 };
         LEGEND_PADDING + self.head_h(font_md) + rows_h + LEGEND_PADDING
     }
 }
@@ -445,6 +469,7 @@ fn keyed(spec: &PlotSpec, channel: &Channel, column: &str) -> bool {
 /// Runs on the renderer's resolved copy of the spec, so nothing the author wrote
 /// changes.
 pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
+    land_under_marks(spec);
     let guided = spec.layers.iter().any(|l| {
         crate::legality::color_column(spec, l).is_some_and(|c| keyed(spec, &Channel::Color, c))
     });
@@ -460,6 +485,25 @@ pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
                 && layer.transforms.contains(&crate::ir::Transform::Flow));
         if !described {
             layer.style.color = Some(NEUTRAL_INK.to_string());
+        }
+    }
+}
+
+/// **Countries drawn with something else are land** (ruled 2026-12-23). A `zone` that
+/// fills each `group` on a map or a globe is the ground the other layers stand on, and
+/// it was drawn as one of them: beside a color legend it took [`NEUTRAL_INK`], nearly
+/// black under the points, and with no legend it took the points' own blue. So when it
+/// says nothing with a color, a texture or an opacity, it is drawn in [`LAND`]. Alone on
+/// its plot it is the plot, and keeps the default ink.
+fn land_under_marks(spec: &mut PlotSpec) {
+    let on_earth = matches!(spec.coord, crate::ir::CoordSpace::Map(_) | crate::ir::CoordSpace::Globe(_));
+    if !on_earth || spec.layers.len() < 2 {
+        return;
+    }
+    for layer in spec.layers.iter_mut().filter(|l| l.mark == Mark::Zone && l.encodings.contains_key(&Channel::Group)) {
+        let plain = layer.encodings.keys().all(|c| matches!(c, Channel::X | Channel::Y | Channel::Group));
+        if plain && layer.style.color.is_none() && layer.style.opacity.is_none() {
+            layer.style.color = Some(LAND.to_string());
         }
     }
 }
@@ -518,7 +562,7 @@ pub(crate) fn collect_legends(
                 })
                 .collect();
             if !rows.is_empty() {
-                boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None,
+                boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false,
                                        opacity: layer.style.opacity });
                 decodes.push(vec![Channel::Color]);
                 columns.push(def.field.clone());
@@ -572,8 +616,11 @@ pub(crate) fn collect_legends(
                 Some(LegendRow { label, swatch: LegendSwatch::ColorRect(color) })
             })
             .collect();
+        let blank = spec.layers.iter().enumerate().any(|(i, l)|
+            l.encodings.get(&Channel::Color).is_some_and(|d| d.field == def.field) && has_no_data(l, eff.get(i), &def.field));
+        let rows: Vec<LegendRow> = rows.into_iter().chain(blank.then(no_data_row)).collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: layer.style.opacity });
             decodes.push(vec![Channel::Color]);
             columns.push(def.field.clone());
             keyed_color.push(def.field.clone());
@@ -636,6 +683,17 @@ pub(crate) fn collect_legends(
         };
         let Some(df)  = src                  else { continue };
         let Some(col) = df.measured_col(field)  else { continue };
+        let no_data = spec.layers.iter().enumerate().any(|(i, l)|
+            crate::legality::color_column(spec, l) == Some(column) && has_no_data(l, eff.get(i), field));
+        // No region has a value: there is no scale to show, only what the gray means.
+        if no_data && !col.iter().any(|v| v.is_finite()) {
+            boxes.push(LegendBox { title: auto_label(field), heading: None, key_of: None, rows: vec![no_data_row()],
+                                   gradient: None, no_data: false, opacity: None });
+            decodes.push(vec![Channel::Color]);
+            columns.push(column.to_string());
+            keyed_color.push(column.to_string());
+            continue;
+        }
         let sc = drawn_scale(wholes.get(i), &Channel::Color, col, field, def);
         let ramp = &ramps[i];
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
@@ -663,7 +721,7 @@ pub(crate) fn collect_legends(
                 label: continuous_label(df, field, v, &format, largest),
                 swatch: LegendSwatch::ColorRect(ramp_at(&stops, sc.fraction(v))),
             }).collect();
-            boxes.push(LegendBox { title: auto_label(field), heading: None, key_of: None, rows, gradient: None, opacity: None });
+            boxes.push(LegendBox { title: auto_label(field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: None });
             decodes.push(vec![Channel::Color]);
             columns.push(column.to_string());
             keyed_color.push(column.to_string());
@@ -702,6 +760,7 @@ pub(crate) fn collect_legends(
                 if sc.turn(0.0) > 0.5 { strip.reverse() }
                 Some(strip)
             },
+            no_data,
             opacity: None,
         });
         decodes.push(vec![Channel::Color]);
@@ -741,7 +800,7 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: layer.style.opacity });
             // The one key for both when `color` maps the same column, so either
             // channel's written name names it.
             decodes.push(if colored { vec![Channel::Shape, Channel::Color] } else { vec![Channel::Shape] });
@@ -808,7 +867,7 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: layer.style.opacity });
             decodes.push(if same { vec![Channel::Pattern, Channel::Color] } else { vec![Channel::Pattern] });
             columns.push(def.field.clone());
             keyed_pattern.push(def.field.clone());
@@ -839,7 +898,7 @@ pub(crate) fn collect_legends(
                 }).collect()),
             }
         }).collect();
-        boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: None });
         decodes.push(vec![Channel::Size]);
         columns.push(def.field.clone());
         keyed_size.push(def.field.clone());
@@ -899,7 +958,7 @@ pub(crate) fn collect_legends(
             decodes[at].push(Channel::Opacity);
             continue;
         }
-        boxes.push(LegendBox { title, heading: None, key_of: None, rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title, heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: None });
         decodes.push(vec![Channel::Opacity]);
         columns.push(def.field.clone());
     }
@@ -1072,7 +1131,7 @@ pub(crate) fn place_column(boxes: &[LegendBox], fonts: (f64, f64), top: f64, bot
         // label, and for a gradient that is all it holds, so the floor is the
         // text itself plus enough air to keep two labels apart.
         let min_row = estimate_cap_height(font_sm) + 6.0;
-        let n_rows = lb.rows.len().max(1) as f64;
+        let n_rows = (lb.rows.len().max(1) + usize::from(lb.no_data)) as f64;
         let squeezable = lb.gradient.is_some();
         let floor_rows = if squeezable { min_row * n_rows } else { natural_rows };
 
@@ -1288,6 +1347,12 @@ pub(crate) fn write_legends(
                     label = esc(&row.label)).unwrap();
                 row_y += row_h;
             }
+            if lb.no_data {
+                let cy = row_y + LEGEND_ROW_H * squeeze / 2.0;
+                write_swatch(svg, &LegendSwatch::ColorRect(LAND.to_string()), swatch_cx, cy, Some(1.0), &mut swatch_tex);
+                writeln!(svg, r#"    <text x="{text_x:.2}" y="{:.2}">{NO_DATA}</text>"#,
+                    cy + estimate_cap_height(font_sm) / 2.0).unwrap();
+            }
             writeln!(svg, "  </g>").unwrap();
         }
     }
@@ -1481,7 +1546,11 @@ impl LegendBox {
             let over_l = widths.first().copied().unwrap_or(0.0) / 2.0;
             let over_r = widths.last().copied().unwrap_or(0.0) / 2.0;
             let line = LEGEND_RAMP_ACROSS_H + 4.0 + estimate_cap_height(font_sm) + 4.0;
-            let width = head + over_l + len + over_r + LEGEND_PADDING;
+            let last = match self.no_data {
+                true => LEGEND_KEY_GAP + LEGEND_SWATCH_W + LEGEND_SWATCH_GAP + estimate_text_width(NO_DATA, font_sm),
+                false => 0.0,
+            };
+            let width = head + over_l + len + over_r + last + LEGEND_PADDING;
             return Across {
                 width,
                 height: 2.0 * LEGEND_PADDING + line,
@@ -1650,6 +1719,15 @@ fn write_card_across(
                 r#"    <text x="{tx:.2}" y="{text_y:.2}" text-anchor="middle">{label}</text>"#,
                 tx = strip_x + len * i as f64 / (n - 1.0), label = esc(&row.label)
             ).unwrap();
+        }
+        if lb.no_data {
+            let words = estimate_text_width(NO_DATA, font_sm);
+            let text_x = x + card.width - LEGEND_PADDING - words;
+            let cy = y + card.height / 2.0;
+            write_swatch(svg, &LegendSwatch::ColorRect(LAND.to_string()),
+                text_x - LEGEND_SWATCH_GAP - LEGEND_SWATCH_W / 2.0, cy, Some(1.0), &mut FillTexture::new());
+            writeln!(svg, r#"    <text x="{text_x:.2}" y="{:.2}">{NO_DATA}</text>"#,
+                cy + estimate_cap_height(font_sm) / 2.0).unwrap();
         }
     } else {
         let col = lb.swatch_col_w();
