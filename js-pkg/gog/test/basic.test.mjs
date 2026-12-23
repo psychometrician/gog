@@ -1626,6 +1626,21 @@ test("a shared flow draws the arc diagram flat and the chord diagram in polar", 
   refuses(() => flow(col.from, col.to, { shared: true }), /calls this setting `same_places`/);
 });
 
+// Its names stay beside the places they name, and it draws no axis, so what
+// would move a name or name an axis is refused, where it was accepted and ignored
+// (2026-12-22). `style({ angle })` turns the names, round the ring too.
+test("a flow with no axis refuses an axis's settings, and its names turn but do not move", () => {
+  const tp = { from: ["a", "a", "b", "c"], to: ["b", "c", "c", "a"], n: [3, 2, 4, 1] };
+  const names = (...more) => render_svg(plot(data(tp, { name: "tp" }), y(col.n),
+    layer(zone, flow(col.from, col.to, { same_places: true })),
+    layer(text, flow(col.from, col.to, { same_places: true })), label(col.name), ...more));
+  refuses(() => names(style({ nudge: "up" })), /beyond the place it names/);
+  refuses(() => names(x_label("Trips")), /Drop `x_label\(\)`/);
+  refuses(() => names(y(col.n, { tick_count: 3 })), /Drop `tick_count`/);
+  assert.notEqual(names(style({ angle: 0 }), polar()), names(polar()),
+    "style({ angle: 0 }) writes a chord diagram's names level");
+});
+
 // A list of links whose places stand in layers is the Sankey diagram: six links
 // are six bands, seven places seven thin slots; a brush on `name` keeps the
 // place's own links; links that form a cycle are refused.

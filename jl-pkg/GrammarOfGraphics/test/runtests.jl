@@ -1343,6 +1343,16 @@ end
     frame_line = "<g stroke=\"#5a5a64\" stroke-width=\"1.5\" fill=\"none\">"
     @test !occursin(frame_line, flat)
     @test occursin(frame_line, render_svg(shared_flow + theme(frame = "axes")))
+
+    # Its names stay beside the places they name, and it draws no axis, so what
+    # would move a name or name an axis is refused, where it was accepted and
+    # ignored (2026-12-22). `style(angle = )` turns the names, round the ring too.
+    names = shared_flow + text * flow(:from, :to; same_places = true) + label(:name)
+    @refuses render_svg(names + style(nudge = "up")) "beyond the place it names"
+    @refuses render_svg(shared_flow + x_label("Trips")) "Drop `x_label()`"
+    @refuses render_svg(data(tp; name = "tp") + y(:n, tick_count = 3) +
+                        ribbon * flow(:from, :to; same_places = true)) "Drop `tick_count`"
+    @test render_svg(names + style(angle = 0) + polar()) != render_svg(names + polar())
 end
 
 # A list of links whose places stand in layers is the Sankey diagram: six links

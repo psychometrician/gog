@@ -1962,6 +1962,12 @@ The stage axis comes from the columns given to `flow()`, so `x()` or `y()`
 carries only the count, never a stage. To reorder the stages, reorder the
 arguments.
 
+With `same_places` or `layered`, described below, the plot draws no axis, so
+`x_label()`, `y_label()`, `ticks` and `tick_count` are refused; say what the
+bands measure in `title()` or `subtitle()`. Each name stays beside the place it
+names, so `style(nudge = )` and `repel` are refused there too, and
+`style(angle = )` on the `text` layer turns the names.
+
 # Arguments
 - `stages...`: the stage columns, as symbols, in reading order. At least two,
   since a flow goes from one stage to another.
@@ -4027,7 +4033,9 @@ so is a column symbol given as a value.
 - `center`: on an `interval`, `true` (the default) draws the center dot that
   `confidence` supplies; `false` hides it.
 - `nudge`: which way a `text` label moves from its point: `"up"`, `"down"`,
-  `"left"` or `"right"`. The distance follows from the size of the text.
+  `"left"` or `"right"`. The distance follows from the size of the text. The
+  names of a `flow()` with `same_places` or `layered` are already beside what
+  they name, and refuse it.
 - `pattern`: a stroke pattern on a stroke (`"solid"`, `"dashed"`, `"dotted"`,
   `"dotdash"`, `"longdash"`) or a fill texture on a fill (`"solid"`, `"hatch"`,
   `"crosshatch"`, `"stripes"`, `"grid"`, `"dots"`).

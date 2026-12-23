@@ -3280,15 +3280,21 @@ impl SvgRenderer {
         // How far turned x names hang left of the first column (`PanelGrid`'s
         // `x_lean`), measured once the angle is known, below.
         let x_lean = std::cell::Cell::new(0.0_f64);
-        // How far below the panel a shared flow's own names reach, likewise.
-        let names_foot = std::cell::Cell::new(0.0_f64);
+        // How far a flat shared flow's names reach past each panel's left, right, top
+        // and foot (`shared_names_past`), measured below like the lean. One panel's
+        // names stand in the plot's margins. In a facet every panel writes its own, so
+        // every cell owes them the room, as a freed axis's cells do.
+        let names_room = std::cell::Cell::new([0.0_f64; 4]);
+        let own_names_room = shared_flow && !is_polar && npanels > 1;
         let cell_axis = |angle: Option<f64>| -> (f64, f64) {
             let h = match cell_x {
                 true => crate::render::layout::turned_height(
                     own_x_widest.get(), estimate_cap_height(self.font_sm), angle) + 8.0,
                 false => 0.0,
             };
-            (cell_y_w, h)
+            let [left, _, _, foot] = names_room.get();
+            let owed = |room: f64| if own_names_room && room > 0.0 { room + 2.0 } else { 0.0 };
+            (cell_y_w.max(owed(left)), h.max(owed(foot)))
         };
         // **A faceted mosaic names its top and its right in every panel too**
         // (2026-11-24). Its strip sits where a single mosaic writes the third
@@ -3693,26 +3699,30 @@ impl SvgRenderer {
         // fed empty ones and the cube takes the whole panel. The ranges above
         // are still needed to normalize coordinates; only the layout hints change.
         let no_ticks = TickSpec::empty();
-        // The places a flat shared flow names beyond its slots, each at its slot's
-        // middle on the count axis, read off the first panel's `text * flow`
-        // frame: the tick list the layout sizes their room from, and turns.
-        let shared_names: Option<TickSpec> = if shared_flow && !is_polar {
-            spec.layers.iter().position(|l| l.mark == Mark::Text && l.flow_is_shared())
-                .and_then(|li| panel_eff.first().and_then(|f| f.get(li)))
-                .and_then(|df| {
-                    let (lo_name, hi_name) = if shared_down {
-                        (crate::transform::CELL_START, crate::transform::CELL_END)
-                    } else {
-                        (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER)
-                    };
-                    let names = df.str_col(crate::transform::NODE_NAME)?;
-                    let (lo, hi) = (df.float_col(lo_name)?, df.float_col(hi_name)?);
-                    let values = lo.iter().zip(hi).map(|(a, b)| (a + b) / 2.0).collect();
-                    Some(TickSpec { values, labels: names.clone(), step: 1.0, widened: None })
-                })
-        } else {
-            None
-        };
+        // The places a flat shared flow names beyond its slots, in each panel: the
+        // names, and each slot's two ends on the count axis.
+        let shared_text = spec.layers.iter().position(|l| l.mark == Mark::Text && l.flow_is_shared())
+            .filter(|_| shared_flow && !is_polar);
+        let flow_names: Vec<(usize, &[String], &[f64], &[f64])> = shared_text.map_or_else(Vec::new, |li| {
+            let field = spec.layers[li].encodings.get(&Channel::Label)
+                .map_or(crate::transform::NODE_NAME, |c| c.field.as_str());
+            let (lo, hi) = if shared_down {
+                (crate::transform::CELL_START, crate::transform::CELL_END)
+            } else {
+                (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER)
+            };
+            panel_eff.iter().enumerate().filter_map(|(i, layers)| {
+                let df = layers.get(li)?;
+                Some((i % npanels, df.str_col(field)?.as_slice(), df.float_col(lo)?.as_slice(), df.float_col(hi)?.as_slice()))
+            }).collect()
+        });
+        // One panel's names as a tick list, each at its slot's middle: what the layout
+        // sizes the count axis's margin from. A facet's are in its cells instead.
+        let shared_names: Option<TickSpec> = flow_names.first().filter(|_| !own_names_room)
+            .map(|(_, names, lo, hi)| TickSpec {
+                values: lo.iter().zip(*hi).map(|(a, b)| (a + b) / 2.0).collect(),
+                labels: names.to_vec(), step: 1.0, widened: None,
+            });
         // A polar plot reserves no tick-label margin either — its angular labels
         // ring the circle and its radial ones run up the spoke, both *inside* the
         // panel. It keeps the axis names, though, unlike 3-D: they still say what
@@ -3820,15 +3830,15 @@ impl SvgRenderer {
                 col_values.clone(), row_values.clone(),
                 axes_ratio.or(spec.theme.resolved().shape()),
                 angle,
-                x_lean.get(),
-                names_foot.get(),
+                x_lean.get().max(if own_names_room { 0.0 } else { names_room.get()[0] }),
+                if own_names_room { 0.0 } else { names_room.get()[3] },
                 Self::axis_label_beside_theme(&spec.theme.resolved()),
                 play_def.is_some(),
                 facet_wrap,
                 nest.as_ref(),
                 (cell_x, cell_y),
                 cell_axis(angle),
-                cell_sides,
+                (cell_sides.0 + names_room.get()[2], cell_sides.1 + names_room.get()[1]),
                 fit,
             );
         let stated_angle = spec.theme.resolved().tick_angle;
@@ -3984,26 +3994,9 @@ impl SvgRenderer {
         let own_x_at = |r: &Layout, a: &PanelAxes| -> Vec<f64> {
             a.x_ticks.values.iter().map(|&v| r.map_x(v, a.xs.0, a.xs.1)).collect()
         };
-        // **A flat shared flow's names are measured as the `text` layer writes them**
-        // (2026-12-22): in its own size, turned by its own `angle`, in its box. They
-        // were measured as the axis's small letters, so `style(size = 26)` cut
-        // "South" to "outh" on an upright arc diagram, `style(angle = 90)` left two
-        // letters of each name under a level one, and a box at the default size lost
-        // its end.
-        let names_style = spec.layers.iter()
-            .find(|l| l.mark == Mark::Text && l.flow_is_shared())
-            .filter(|_| shared_x_names || shared_y_names)
-            .map(|l| &l.style);
-        let stated_angle = names_style.filter(|_| shared_x_names).and_then(|st| st.angle).or(stated_angle);
-        let name_width = |s: &str| -> f64 {
-            names_style.map_or_else(|| estimate_text_width(s, self.font_sm), |st| {
-                let fs = st.size.unwrap_or(self.font_md);
-                estimate_text_width(s, fs) + 2.0 * crate::render::marks::label_pad(st, fs).0
-            })
-        };
-        let tick_angle = if x_names || shared_x_names {
+        let tick_angle = if x_names {
             crate::render::layout::names_angle(
-                &x_at(&grid, grid_xt), &grid_xt.labels.iter().map(|s| name_width(s)).collect::<Vec<_>>(), stated_angle, inward(&grid))
+                &x_at(&grid, grid_xt), &widths(grid_xt), stated_angle, inward(&grid))
         } else if own_x_names && stated_angle.is_none() {
             grid.panels.first().and_then(|p| per_panel.iter().filter(|a| a.cat_x.is_some())
                 .find_map(|a| crate::render::layout::names_angle(
@@ -4011,13 +4004,64 @@ impl SvgRenderer {
         } else {
             stated_angle
         };
-        let reach = names_style.map_or(0.0, |st| crate::render::marks::shared_name_reach(
-            st, self.font_md, tick_angle, &shared_names.as_ref().unwrap_or(&no_ticks).labels, shared_down));
-        if shared_x_names { names_foot.set(reach) } else { x_lean.set(reach) }
-        let grid = if tick_angle != stated_angle || reach > 0.0 {
-            compute_grid(grid_xt, grid_yt, tick_angle)
-        } else {
-            grid
+        let grid = if tick_angle != stated_angle { compute_grid(grid_xt, grid_yt, tick_angle) } else { grid };
+        // **A flat shared flow's names are measured as the `text` layer writes them**
+        // (2026-12-22): in its own size, turned by its own `angle`, in its box, and in
+        // every panel. They were measured as the axis's small letters in the first one,
+        // so `style(size = 26)` cut "South" to "outh" on an upright arc diagram, a box
+        // lost its end, and a facet wrote each panel's names under the next panel or
+        // over its neighbor's bands.
+        //
+        // Asked of the layout just made, as the lean below is, and again when the room
+        // it takes moves the slots. Names under the axis that would touch turn to 90,
+        // in every panel once in any, as a freed axis's do.
+        let (grid, tick_angle) = match shared_text.map(|li| &spec.layers[li].style) {
+            None => (grid, tick_angle),
+            Some(st) => {
+                let (mut grid, mut angle) = (grid, tick_angle);
+                let turned = |r: (f64, f64), rev: bool| if rev { (r.1, r.0) } else { r };
+                let ranges = |slot: usize| {
+                    let own = per_panel.get(slot);
+                    let x = own.filter(|_| cell_x).map_or(xs, |a| a.xs);
+                    let y = own.filter(|_| cell_y).map_or(ys, |a| a.ys);
+                    (turned(x, spec.reverses(&Channel::X)), turned(y, spec.reverses(&Channel::Y)))
+                };
+                let fs = st.size.unwrap_or(self.font_md);
+                let pad = crate::render::marks::label_pad(st, fs).0;
+                let touch = |g: &PanelGrid| flow_names.iter().any(|(slot, names, lo, hi)| {
+                    let Some(p) = g.panels.iter().find(|p| p.slot == *slot) else { return false };
+                    let (xs, _) = ranges(*slot);
+                    let at: Vec<f64> = lo.iter().zip(*hi).map(|(a, b)| p.rect.map_x((a + b) / 2.0, xs.0, xs.1)).collect();
+                    let w: Vec<f64> = names.iter().map(|n| estimate_text_width(n, fs) + 2.0 * pad).collect();
+                    crate::render::layout::names_angle(&at, &w, None, None).is_some()
+                });
+                for _ in 0..4 {
+                    if shared_down && st.angle.is_none() && angle.is_none() && touch(&grid) {
+                        angle = Some(90.0);
+                        names_room.set([0.0; 4]);
+                    }
+                    let mut past = names_room.get();
+                    for (slot, names, lo, hi) in &flow_names {
+                        let Some(p) = grid.panels.iter().find(|p| p.slot == *slot) else { continue };
+                        let (xs, ys) = ranges(*slot);
+                        let mut one = crate::render::marks::shared_names_past(
+                            st, self.font_md, angle, (names, lo, hi), &p.rect, xs, ys, shared_down);
+                        // One panel's margins are empty on two sides: the right holds half
+                        // of a last name, and the top half of a level one, under a title.
+                        if !own_names_room {
+                            one[2] = (one[2] - 8.0).max(0.0);
+                            one[1] = (one[1] + 2.0 - (self.width - room.right - grid.outer.x1)).max(0.0);
+                        }
+                        for (side, reach) in past.iter_mut().zip(one) { *side = side.max(reach) }
+                    }
+                    let settled = past.iter().zip(names_room.get()).all(|(a, b)| (a - b).abs() < 0.5);
+                    if settled && angle == tick_angle { break }
+                    names_room.set(past);
+                    grid = compute_grid(grid_xt, grid_yt, angle);
+                    if settled { break }
+                }
+                (grid, angle)
+            }
         };
         // **A turned name stays on the canvas** (2026-12-18). A name turned less
         // than 90 degrees hangs left of its tick by `w·cos θ`, and the first
@@ -4036,10 +4080,10 @@ impl SvgRenderer {
         // edge (`inward`), so it hangs nowhere.
         let axis_space = !(is_globe || is_nest || is_network) && map_degrees.is_none();
         let rev_x = axis_space && cat_x.is_none() && spec.reverses(&Channel::X);
-        let name_width = &name_width;
         let lean_at = |g: &PanelGrid| -> f64 {
             let turn = tick_angle.filter(|d| *d != 0.0).map(|d| d.abs().to_radians());
-            if is_polar || is_nest || is_network || (turn.is_none() && inward(g).is_some()) {
+            // A shared flow's names have been measured as they are drawn, above.
+            if is_polar || is_nest || is_network || shared_text.is_some() || (turn.is_none() && inward(g).is_some()) {
                 return 0.0
             }
             let half_cap = estimate_cap_height(self.font_sm) / 2.0;
@@ -4050,7 +4094,7 @@ impl SvgRenderer {
                 };
                 let range = if rev_x { (range.1, range.0) } else { range };
                 ticks.values.iter().zip(&ticks.labels).map(move |(&v, l)| {
-                    let w = name_width(l);
+                    let w = estimate_text_width(l, self.font_sm);
                     let reach = match turn {
                         Some(t) => w * t.cos() + half_cap * t.sin(),
                         None => w / 2.0,

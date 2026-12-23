@@ -891,7 +891,7 @@ and a position on it is not an amount. The country names are written in place of
 turned to read upward when they do not fit side by side. To choose the angle
 yourself, write `style(angle = )` on the `text` layer, as in the section [Room for long
 names](#room-for-long-names): `style(angle = 45)` turns every name 45 degrees,
-and `style(angle = 0)` keeps them level, even where they overlap.
+and `style(angle = 0)` keeps them horizontal, even where they overlap.
 
 At the right end, four narrow slots are side by side, and their names
 overlap: Australia, Brazil, India and Spain.
@@ -1045,8 +1045,43 @@ bands are longer and cross more of the others. And the colors change: a declared
 order also orders the legend, and gog gives out the colors in that order, so most
 countries get a new color.
 
-The panel is white and has no frame, because the plot has no numbers to read
-values from. `theme()` changes both, as it does for any plot: `background`
+How much does each continent export, and to which countries? `facet()` answers
+this with one arc diagram for each continent ([Faceting](faceting.qmd)).
+`continent` is the exporter's continent, so `/ facet(continent)` draws one panel
+for each continent, with the exports of its countries. The four panels share the
+height of the plot, so `theme(height = 800)` makes the plot taller. The names
+under the slots already identify the countries, so this plot needs no legend, and
+`legend = FALSE` removes it:
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  color(exporter, legend = FALSE) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  theme(height = 800) +
+  title("Trade between countries, by the exporter's continent") /
+  facet(continent)
+```
+
+*"Given trade partners: x is billions, ribbons derived by flow through exporter
+and importer, with the same places, colored by exporter, without a legend, and
+also zones derived by flow through exporter and importer, with the same places,
+and text derived by flow through exporter and importer, with the same places,
+label by name, with height 800, split into panel rows by continent."*
+
+Each panel draws only its continent's rows of the table, so it shows the
+countries that export in those rows and the countries they export to. The United
+States has a slot in the Asia panel too, because China, Japan and India export to
+it. That slot is all gray, and it counts only those imports. All four panels
+share one scale, so slots of the same length show the same amount in every panel.
+The Americas panel has the longest row of slots. In this table its countries
+export 1,655 billion dollars, and 1,550 of that is trade between the United
+States and either Mexico or Canada. Australia is the only country of Oceania in
+the table, and its one band arrives at China.
+
+The panel of an arc diagram is white and has no frame, because the diagram has no
+numbers to read values from. `theme()` changes both, as it does for any plot: `background`
 colors the panel, and `frame = "axes"` draws the two lines along the bottom and
 the left ([Axes, legends, gridlines and the
 frame](style.qmd#axes-legends-gridlines-and-the-frame)).
@@ -1093,6 +1128,33 @@ together at the ring move apart toward their outer ends. That makes the names
 easier to read than on a flat axis: Australia and Brazil, whose names overlap in
 the arc diagram, are apart here. Only India and Spain, the two shortest slots,
 side by side, still touch.
+
+As in the arc diagram, `style(angle = )` on the `text` layer turns every name,
+and `style(angle = 0)` writes them horizontally. Horizontal names are the easiest
+to read. But at the top and the bottom of the ring the slots lie from left to
+right, so the names of short slots there can overlap. The plot below uses the
+`trade_alternating` table from the section [Two columns that name the same
+places](#two-columns-that-name-the-same-places), whose order alternates long and
+short slots:
+
+```{r}
+data(trade_alternating) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  color(exporter, legend = FALSE) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  style(angle = 0) + polar() +
+  title("Trade between countries, with horizontal names")
+```
+
+*"Given the trade alternating table: x is billions, ribbons derived by flow
+through exporter and importer, with the same places, colored by exporter,
+without a legend, and also zones derived by flow through exporter and importer,
+with the same places, and text derived by flow through exporter and importer,
+with the same places, label by name, with angle 0, in polar."*
+
+Every name is now horizontal. Only Netherlands and Vietnam, side by side at the
+top, overlap.
 
 In a chord diagram, a band's area can mislead. The eye takes a band that covers
 more of the picture for a larger amount. But only a band's width at its two
@@ -1266,7 +1328,7 @@ and target, layered, and text derived by flow through source and target,
 layered, label by name, with angle 90."*
 
 Each name now reads upward and hangs below its slot, so Hobbies, Subscriptions
-and Holidays, which overlap when the names are level, have room. In the last
+and Holidays, which overlap when the names are horizontal, have room. In the last
 layer, where nothing follows, the names are above their slots.
 
 The same links can be drawn as a chord diagram. Write `same_places = TRUE` in
@@ -1397,6 +1459,39 @@ data(titanic) + y(n) + ribbon * flow(class, sex, survived) +
 ```
 
 The message names both `flow()`s and asks for the same columns in every one.
+
+A flow with `same_places = TRUE` or `layered = TRUE` does not draw its axis: the
+plot has no ticks and no numbers, only the names of the places. So `x_label()`
+and `y_label()`, which name an axis, are refused there:
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  x_label("Billions of dollars")
+```
+
+The message suggests `title()` or `subtitle()` for what the bands measure.
+[`ticks`](scales.qmd#ticks-ticks-where-you-choose) and
+[`tick_count`](scales.qmd#tick_count-how-many-ticks-the-axis-aims-for), which set
+the ticks of an axis, are refused for the same reason.
+
+`style(nudge = )` moves a label away from the point it would cover. With
+`same_places = TRUE` or `layered = TRUE`, each name is already beside its place,
+so gog refuses it:
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  style(nudge = "down")
+```
+
+The message suggests `style(angle = )`, which turns the names.
+[`repel`](overlap.qmd#repel-move-the-labels-off-each-other), which moves labels
+apart, is refused too, because a name's position is what says which place it
+names.
 
 ## Where the limits are {#where-the-limits-are}
 

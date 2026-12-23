@@ -3004,6 +3004,12 @@ export declare function partition(...levels: Column[] | [...levels: Column[], op
  * in the first layer after every place that sends to it. That draws the Sankey
  * diagram. Links that form a cycle have no layers, and are refused.
  *
+ * With either setting the plot draws no axis, so `x_label()`, `y_label()`,
+ * `ticks` and `tick_count` are refused; say what the bands measure in `title()`
+ * or `subtitle()`. Each name stays beside the place it names, so
+ * `style({ nudge })` and `repel` are refused there too, and `style({ angle })`
+ * on the `text` layer turns the names.
+ *
  * @param {...(Column|object)} stages The stage columns, in reading order, at
  *   least two, and then, if you need it, an options object.
  * @param {object} [options] Settings, by name, after the columns.
@@ -5929,7 +5935,9 @@ export declare function card(...columns: Column[]): Atom;
  *   center of an `interval` whose transform computes one, such as `confidence`;
  *   `false` hides it.
  * @param {"up"|"down"|"left"|"right"} [props.nudge] Which side of its point a
- *   text label is drawn on, so that the point stays visible.
+ *   text label is drawn on, so that the point stays visible. The names of a
+ *   `flow()` with `same_places` or `layered` are already beside what they name,
+ *   and refuse it.
  * @param {"solid"|"dashed"|"dotted"|"dotdash"|"longdash"|"hatch"|"crosshatch"|"stripes"|"grid"|"dots"} [props.pattern]
  *   One texture for the whole layer. A stroke (`line`, `step`, `interval`,
  *   `path`, `rule`, `edge`) takes a stroke pattern: `"solid"`, `"dashed"`,
@@ -6046,7 +6054,8 @@ export declare function style(props: {
   center?: boolean;
   /**
    * Which side of its point a text label is drawn on, so that the point stays
-   * visible.
+   * visible. The names of a `flow()` with `same_places` or `layered` are
+   * already beside what they name, and refuse it.
    */
   nudge?: "up" | "down" | "left" | "right";
   /**

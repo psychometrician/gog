@@ -59,6 +59,9 @@ color, holds the bands that leave the place; the second, a shade darker,
 holds the bands that arrive at it.  So \code{flow(importer, exporter, same_places = TRUE)} shades
 the exports instead of the imports.  The panel is white and has no frame
 unless \code{\link[=theme]{theme()}} says otherwise, since the plot has no numbers to read.
+Under the axis the names turn to read upward when they are too close, and
+around the circle each points outward; \code{style(angle = )} on the \code{text} layer
+sets one angle for all of them.
 
 \strong{A list of links, drawn in layers,} takes \code{layered = TRUE}:
 \code{flow(source, target, layered = TRUE)} reads each row as an amount moving
@@ -68,6 +71,11 @@ skip a layer, and a flow may stop before the last layer.  Each layer is
 sorted by where its places' partners are, the places of a layer are a gap
 apart, and each name is written beside its slot.  Links that form a cycle have
 no layers and are refused.
+
+With either setting the plot draws no axis, so \code{x_label()}, \code{y_label()},
+\code{ticks} and \code{tick_count} are refused; say what the bands measure in
+\code{\link[=title]{title()}} or \code{\link[=subtitle]{subtitle()}}.  Each name stays beside the place it names, so
+\code{style(nudge = )} and \link{repel} are refused there too.
 }
 \examples{
 # The people aboard the Titanic, from class to survival. Each band is as

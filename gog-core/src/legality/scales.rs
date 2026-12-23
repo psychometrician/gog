@@ -1115,8 +1115,10 @@ pub(super) fn check_ticks(
 }
 
 /// A partition's and a flow's axes are measured over the cells they build, and
-/// re-ticked there, so a stated list has no place to keep yet.
+/// re-ticked there, so a stated list has no place to keep yet. A shared or a layered
+/// flow draws no axis to tick, which `check_flow` says.
 fn refuse_ticks_on_built_cells(out: &mut Vec<Diagnostic>, c: &str, field: &str, layer: &Layer) {
+    if layer.flow_is_shared() || layer.flow_is_layered() { return }
     if layer.transforms.iter().any(|t| matches!(t, crate::ir::Transform::Partition | crate::ir::Transform::Flow)) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,

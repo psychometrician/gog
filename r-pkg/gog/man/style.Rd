@@ -58,7 +58,8 @@ whose transform gives one, such as \code{confidence}; \code{FALSE} leaves it out
 
 \item{nudge}{Which side of its point a \code{text} label is moved to: \code{"up"},
 \code{"down"}, \code{"left"} or \code{"right"}. The distance comes from the size of the
-letters.}
+letters. The names of a \code{\link[=flow]{flow()}} with \code{same_places} or \code{layered} are
+already beside what they name, and refuse it.}
 
 \item{pattern}{A stroke pattern on a stroke: \code{"solid"}, \code{"dashed"},
 \code{"dotted"}, \code{"dotdash"} or \code{"longdash"}. Or a fill texture on a fill:

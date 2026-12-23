@@ -3123,6 +3123,19 @@ _flow_says(lambda: flow(col["from"], col.to, shared=True), "calls this setting `
 _flow_says(lambda: flow(col["from"], col.to, sharde=True), "Got: `sharde`")
 ok("a shared flow draws the arc diagram flat and the chord diagram in polar")
 
+# Its names stay beside the places they name, and it draws no axis, so what
+# would move a name or name an axis is refused, where it was accepted and ignored
+# (2026-12-22). `style(angle=)` turns the names, round the ring too.
+_shared_names = _shared + text * flow(col["from"], col.to, same_places=True) + label(col.name)
+_flow_says(lambda: render_svg(_shared_names + style(nudge="up")), "beyond the place it names")
+_flow_says(lambda: render_svg(_shared + x_label("Trips")), "Drop `x_label()`")
+_flow_says(lambda: render_svg(data(_tp, name="tp") + y(col.n, tick_count=3)
+                              + ribbon * flow(col["from"], col.to, same_places=True)),
+           "Drop `tick_count`")
+assert render_svg(_shared_names + style(angle=0) + polar()) != render_svg(_shared_names + polar()), \
+    "style(angle=0) writes a chord diagram's names level"
+ok("a flow with no axis refuses an axis's settings, and its names turn but do not move")
+
 # A list of links whose places stand in layers is the Sankey diagram: six links
 # are six bands, seven places seven thin slots; a brush on `name` keeps the
 # place's own links; links that form a cycle are refused.

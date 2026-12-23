@@ -32,7 +32,7 @@ pub(crate) use text::label_air;
 pub(crate) mod violin;
 mod edge;
 mod flow;
-pub(crate) use flow::shared_name_reach;
+pub(crate) use flow::shared_names_past;
 pub(crate) use flow::link_flow_ground;
 mod zone;
 

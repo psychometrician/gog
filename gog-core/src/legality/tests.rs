@@ -4572,6 +4572,66 @@ fn repel_on_a_shared_or_layered_flows_names_is_refused() {
     assert!(!said.iter().any(|m| m.contains("names are not moved")), "{said:?}");
 }
 
+/// **`style(nudge = )` on those names is refused too** (2026-12-22): it asks for the same
+/// move by hand, and drew the same picture. A stage flow's names it does move.
+#[test]
+fn nudge_on_a_shared_or_layered_flows_names_is_refused() {
+    let says = |l: fn(Mark) -> Layer, polar: bool| {
+        let mut names = l(Mark::Text).encode(Channel::Label, "name");
+        names.style.nudge = Some("up".into());
+        let spec = PlotSpec::new().data("t").y("gdp").layer(l(Mark::Zone)).layer(names);
+        let spec = if polar { spec.coord(crate::ir::CoordSpace::Polar(Default::default())) } else { spec };
+        msgs(&check(&spec, &data())).into_iter().filter(|m| m.contains("nudge")).collect::<Vec<_>>()
+    };
+    let shared: fn(Mark) -> Layer = |m| Layer::new(m).flow_shared("continent", "region");
+    let layered: fn(Mark) -> Layer = |m| Layer::new(m).flow_layered("continent", "region");
+    for polar in [false, true] {
+        let said = says(shared, polar);
+        assert!(said.len() == 1 && said[0].contains("`style(angle = )`"), "{said:?}");
+    }
+    let said = says(layered, false);
+    assert!(said.len() == 1 && said[0].contains("`style(background = \"white\")`"), "{said:?}");
+    let said = says(|m| Layer::new(m).flow(&["continent", "region"]), false);
+    assert!(said.is_empty(), "a stage flow's names move: {said:?}");
+}
+
+/// **A shared or layered flow draws no axis, so naming one or setting its ticks is
+/// refused** (2026-12-22, from the ruling of 2026-10-03 that neither axis carries a name
+/// or a number). `x_label()` reached only the plot's spoken name, `tick_count`
+/// nothing. A stage flow has both axes and takes all three.
+#[test]
+fn naming_an_axis_a_flow_does_not_draw_is_refused() {
+    use crate::ir::ChannelDef;
+    let shared: fn(Mark) -> Layer = |m| Layer::new(m).flow_shared("continent", "region");
+    let layered: fn(Mark) -> Layer = |m| Layer::new(m).flow_layered("continent", "region");
+    let stages: fn(Mark) -> Layer = |m| Layer::new(m).flow(&["continent", "region"]);
+    for (l, refused) in [(shared, true), (layered, true), (stages, false)] {
+        // Two layers, one message each: the plot says it once.
+        let plain = || PlotSpec::new().data("t").y("gdp").layer(l(Mark::Ribbon)).layer(l(Mark::Zone));
+        let mut counted = plain();
+        counted.y = Some(ChannelDef::field("gdp").with_tick_count(3));
+        // One answer for stated ticks: offering `tick_count` would send the reader to
+        // a word refused here too.
+        if refused {
+            let mut placed = PlotSpec::new().data("t").layer(l(Mark::Ribbon));
+            placed.x = Some(ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0]));
+            let said: Vec<String> = msgs(&check(&placed, &data())).into_iter()
+                .filter(|m| m.contains("ticks = ")).collect();
+            assert!(said.len() == 1 && said[0].contains("Drop `ticks`"), "{said:?}");
+        }
+        for (word, spec) in [
+            ("x_label", plain().x_label("Billions")), ("y_label", plain().y_label("Billions")),
+            ("tick_count", counted),
+        ] {
+            let said: Vec<String> = msgs(&check(&spec, &data())).into_iter()
+                .filter(|m| m.contains("draws no axis")).collect();
+            assert_eq!(said.len(), usize::from(refused), "{word}: {said:?}");
+            assert!(said.iter().all(|m| m.contains(&format!("Drop `{word}"))), "{said:?}");
+        }
+        assert!(!check(&plain().title("Trade"), &data()).iter().any(|d| d.is_fatal()));
+    }
+}
+
 /// **A layered flow is the Sankey diagram, between two columns, drawn flat**
 /// (2026-10-03). It draws with a brush on `name`, and with `same_places = TRUE`
 /// beside it (2026-11-27: its columns name the same places too); a third column

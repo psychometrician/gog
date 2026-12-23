@@ -3776,6 +3776,22 @@ refuses("flow(same_places = ) that is not true or false", flow(from, to, same_pl
         "is true or false")
 cat("PASS: a shared flow draws the arc diagram flat and the chord diagram in polar\n")
 
+# Its names stay beside the places they name, and it draws no axis, so what
+# would move a name or name an axis is refused, where it was accepted and ignored
+# (2026-12-22). `style(angle = )` turns the names, round the ring too.
+shared_names <- shared_flow + text * flow(from, to, same_places = TRUE) + label(name)
+refuses("style(nudge = ) on a shared flow's names",
+        render_svg(shared_names + style(nudge = "up")), "beyond the place it names")
+refuses("x_label() on a flow with no axis",
+        render_svg(shared_flow + x_label("Trips")), "Drop `x_label()`")
+refuses("tick_count on a flow with no axis",
+        render_svg(data(tp) + y(n, tick_count = 3) + ribbon * flow(from, to, same_places = TRUE)),
+        "Drop `tick_count`")
+if (identical(render_svg(shared_names + style(angle = 0) + polar()),
+              render_svg(shared_names + polar())))
+  stop("FAIL: style(angle = 0) should write a chord diagram's names level")
+cat("PASS: a flow with no axis refuses an axis's settings, and its names turn but do not move\n")
+
 # A list of links whose places stand in layers is the Sankey diagram: two
 # incomes into one, and where it went. Six links are six bands of two curves,
 # seven places seven thin slots; a brush on `name` keeps the place's own links,

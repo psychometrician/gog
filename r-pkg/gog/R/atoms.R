@@ -1533,6 +1533,9 @@ partition <- function(..., cross = FALSE) {
 #' holds the bands that arrive at it.  So `flow(importer, exporter, same_places = TRUE)` shades
 #' the exports instead of the imports.  The panel is white and has no frame
 #' unless [theme()] says otherwise, since the plot has no numbers to read.
+#' Under the axis the names turn to read upward when they are too close, and
+#' around the circle each points outward; `style(angle = )` on the `text` layer
+#' sets one angle for all of them.
 #'
 #' **A list of links, drawn in layers,** takes `layered = TRUE`:
 #' `flow(source, target, layered = TRUE)` reads each row as an amount moving
@@ -1542,6 +1545,11 @@ partition <- function(..., cross = FALSE) {
 #' sorted by where its places' partners are, the places of a layer are a gap
 #' apart, and each name is written beside its slot.  Links that form a cycle have
 #' no layers and are refused.
+#'
+#' With either setting the plot draws no axis, so `x_label()`, `y_label()`,
+#' `ticks` and `tick_count` are refused; say what the bands measure in
+#' [title()] or [subtitle()].  Each name stays beside the place it names, so
+#' `style(nudge = )` and [repel] are refused there too.
 #'
 #' @param ... The stage columns, bare names, in reading order.  At least two,
 #'   since a flow goes from one stage to the next.
@@ -3715,7 +3723,8 @@ reject_setting <- function(name) {
 #'   whose transform gives one, such as `confidence`; `FALSE` leaves it out.
 #' @param nudge   Which side of its point a `text` label is moved to: `"up"`,
 #'   `"down"`, `"left"` or `"right"`. The distance comes from the size of the
-#'   letters.
+#'   letters. The names of a [flow()] with `same_places` or `layered` are
+#'   already beside what they name, and refuse it.
 #' @param pattern A stroke pattern on a stroke: `"solid"`, `"dashed"`,
 #'   `"dotted"`, `"dotdash"` or `"longdash"`. Or a fill texture on a fill:
 #'   `"solid"`, `"hatch"`, `"crosshatch"`, `"stripes"`, `"grid"` or `"dots"`.

@@ -648,7 +648,24 @@ data(trade_alternating) + y(billions) +
 
 이제 짧은 자리는 저마다 긴 자리 두 개 사이에 놓이므로, 모든 이름이 들어갑니다. 대신 단점이 두 가지 있습니다. United States, Mexico, Canada처럼 서로 교역을 가장 많이 하는 나라들이 더는 서로 이웃하지 않으므로, 이 나라들 사이의 band가 길어지고 다른 band와 더 많이 엇갈립니다. 또 색이 바뀝니다. 정해 둔 순서는 범례의 순서도 정하고, gog는 그 순서대로 색을 나누어 주므로, 대부분의 나라가 새 색으로 그려집니다.
 
-이 그래프에는 값을 읽을 숫자가 없으므로, 패널이 흰색이고 축선도 없습니다. 다른 그래프에서와 마찬가지로 `theme()`으로 둘 다 바꿀 수 있습니다. `background`로 패널의 색을 정하고, `frame = "axes"`를 적으면 패널의 아래쪽과 왼쪽에 축선이 그어집니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)).
+대륙마다 어느 나라에 얼마나 수출했을까요? `facet()`을 쓰면 대륙마다 arc diagram을 하나씩 그려 이 질문에 답할 수 있습니다([패싯](faceting.qmd)). `continent`는 수출한 나라가 속한 대륙이므로, `/ facet(continent)`를 적으면 대륙마다 패널이 하나씩 그려지고, 패널에는 그 대륙의 나라들이 수출한 금액이 놓입니다. 네 패널이 그래프의 높이를 나누어 쓰므로, `theme(height = 800)`으로 그래프를 더 높게 했습니다. 자리 아래에 적힌 이름만 보아도 어느 나라인지 알 수 있어서 범례가 필요 없으므로, `legend = FALSE`로 범례를 뺐습니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  color(exporter, legend = FALSE) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  theme(height = 800) +
+  title("Trade between countries, by the exporter's continent") /
+  facet(continent)
+```
+
+*"trade partners에서: x는 billions, exporter와 importer를 같은 장소로 읽는 flow로 도출한 ribbon, color는 exporter별, 범례 없음, 그리고 또 exporter와 importer를 같은 장소로 읽는 flow로 도출한 zone, 그리고 exporter와 importer를 같은 장소로 읽는 flow로 도출한 text, label은 name별, height는 800, continent별로 나눈 패널을 위아래로."*
+
+패널마다 데이터에서 그 대륙의 행만 그리므로, 그 행에서 수출한 나라와 그 나라들이 수출한 상대 나라가 나옵니다. China, Japan, India가 United States에 수출하므로, Asia 패널에도 United States의 자리가 있습니다. 이 자리는 모두 회색이고, 그 길이는 이 세 나라에서 수입한 금액만 나타냅니다. 네 패널은 척도 하나를 함께 쓰므로, 자리의 길이가 같으면 어느 패널에서든 같은 금액입니다. 자리를 모두 이은 길이는 Americas 패널에서 가장 깁니다. 이 데이터에서 Americas의 나라들은 1조 6,550억 달러를 수출했고, 그 가운데 1조 5,500억 달러가 United States와 Mexico, United States와 Canada 사이의 무역입니다. 이 데이터에 나오는 Oceania의 나라는 Australia뿐이며, 하나뿐인 band는 China로 들어갑니다.
+
+arc diagram에는 값을 읽을 숫자가 없으므로, 패널이 흰색이고 축선도 없습니다. 다른 그래프에서와 마찬가지로 `theme()`으로 둘 다 바꿀 수 있습니다. `background`로 패널의 색을 정하고, `frame = "axes"`를 적으면 패널의 아래쪽과 왼쪽에 축선이 그어집니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)).
 
 `same_places = TRUE`를 적은 flow는 두 열을 읽습니다. 금액이 출발한 장소를 적은 열과, 도착한 장소를 적은 열입니다. 셋째 열을 적으면 gog가 어떻게 하는지는 [gog가 그리지 않는 flow](#where-the-limits-are) 부분에서 볼 수 있습니다. 한 나라의 무역만 따로 보려면 brush로 그 나라를 선택하면 됩니다. 그 방법은 [어느 열에 있든 장소 하나 선택하기](#selecting-a-place-in-either-column) 부분에서 볼 수 있습니다.
 
@@ -667,6 +684,22 @@ data(trade_partners) + x(billions) +
 *"trade partners에서: x는 billions, exporter와 importer를 같은 장소로 읽는 flow로 도출한 ribbon, color는 exporter별, 그리고 또 exporter와 importer를 같은 장소로 읽는 flow로 도출한 zone, 그리고 exporter와 importer를 같은 장소로 읽는 flow로 도출한 text, label은 name별, polar 공간에서."*
 
 이제 나라마다 자리가 원의 일부를 차지하며, 그 길이는 여전히 그 나라의 수출액과 수입액을 더한 값입니다. 수출을 나타내는 흰 부분과 수입을 나타내는 회색 부분도 그대로 있습니다. 여기서도 `importer`를 먼저 적을 수 있으며, 그러면 arc diagram에서와 같은 두 가지가 바뀝니다. United States와 China의 자리가 서로 바뀌고, 자리마다 흰 부분에 수입이 놓입니다. band는 원의 중심 쪽으로 휘어지며 수출한 나라와 수입한 나라를 잇습니다. arc diagram의 축처럼 원에도 숫자가 없고, 나라 이름은 원 바깥에 적힙니다. 이름은 저마다 자기 자리에서 원의 바깥쪽을 향해 적히므로, 원 가까이에서 붙어 있던 이름도 바깥쪽 끝으로 갈수록 서로 멀어집니다. 그래서 평평한 축에서보다 이름을 읽기가 쉽습니다. arc diagram에서 겹쳤던 Australia와 Brazil의 이름도 여기서는 떨어져 있습니다. 가장 짧은 자리 두 개가 나란히 붙은 India와 Spain만 여전히 맞닿습니다.
+
+arc diagram에서처럼 `text` 레이어에 `style(angle = )`을 쓰면 모든 이름이 돌아가고, `style(angle = 0)`을 쓰면 이름이 모두 가로로 적힙니다. 가로로 적힌 이름이 가장 읽기 쉽습니다. 하지만 원의 맨 위와 맨 아래에서는 자리가 왼쪽에서 오른쪽으로 놓이므로, 그곳에 있는 짧은 자리의 이름은 서로 겹칠 수 있습니다. 아래 그래프에는 [두 열에 같은 장소의 이름이 들어 있는 flow](#two-columns-that-name-the-same-places) 부분에서 만든 `trade_alternating`을 썼습니다. 이 데이터에서는 긴 자리와 짧은 자리가 번갈아 놓이도록 순서를 정했습니다.
+
+```{r}
+data(trade_alternating) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  color(exporter, legend = FALSE) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  style(angle = 0) + polar() +
+  title("Trade between countries, with horizontal names")
+```
+
+*"trade alternating 데이터에서: x는 billions, exporter와 importer를 같은 장소로 읽는 flow로 도출한 ribbon, color는 exporter별, 범례 없음, 그리고 또 exporter와 importer를 같은 장소로 읽는 flow로 도출한 zone, 그리고 exporter와 importer를 같은 장소로 읽는 flow로 도출한 text, label은 name별, angle은 0, polar 공간에서."*
+
+이제 이름이 모두 가로로 적힙니다. 맨 위에 나란히 있는 Netherlands와 Vietnam의 이름만 서로 겹칩니다.
 
 chord diagram에서는 band의 넓이를 보고 잘못 읽기 쉽습니다. 그림에서 더 넓은 면적을 차지하는 band일수록 더 큰 금액으로 보이기 때문입니다. 하지만 금액을 나타내는 것은 band 양 끝의 폭뿐이고, 넓이는 금액을 나타내지 않습니다. band의 길이는 두 나라가 원에서 얼마나 떨어져 있는지, 그리고 band가 각 나라 자리의 어느 부분에 이어지는지에 따라 달라집니다. 나라는 데이터에 처음 나오는 순서대로 원에 놓이므로, band의 길이로는 금액을 알 수 없습니다. Mexico는 United States에 4,550억 달러를 수출했고, United States는 Mexico에 3,200억 달러를 수출했습니다. 아래 문장에는 `brush(name, at = "Mexico")`를 더했습니다. 이 brush는 Mexico에 이어진 band만 제 색으로 남기고 나머지 band는 흐리게 그립니다. 자세한 내용은 [어느 열에 있든 장소 하나 선택하기](#selecting-a-place-in-either-column) 부분에서 설명합니다.
 
@@ -842,6 +875,29 @@ data(titanic) + y(n) + ribbon * flow(class, sex, survived) +
 ```
 
 거부 메시지에는 두 `flow()`가 모두 적혀 있고, 어느 flow에나 같은 열을 적으라는 안내도 나옵니다.
+
+`same_places = TRUE`나 `layered = TRUE`를 적은 flow에서는 축을 그리지 않습니다. 그래프에는 눈금도 숫자도 없고 장소의 이름만 있습니다. 그래서 축의 이름을 정하는 `x_label()`과 `y_label()`을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, same_places = TRUE) +
+  x_label("Billions of dollars")
+```
+
+거부 메시지에는 band가 무엇을 나타내는지를 `title()`이나 `subtitle()`에 적으라는 안내가 나옵니다. 축의 눈금을 정하는 [`ticks`](scales.qmd#ticks-ticks-where-you-choose)와 [`tick_count`](scales.qmd#tick_count-how-many-ticks-the-axis-aims-for)도 같은 이유로 거부합니다.
+
+`style(nudge = )`는 레이블이 점을 가리지 않도록 옆으로 옮깁니다. `same_places = TRUE`나 `layered = TRUE`를 적은 flow에서는 이름이 이미 저마다 장소 옆에 있으므로, gog가 이 설정을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
+  style(nudge = "down")
+```
+
+거부 메시지에는 이름을 돌리는 `style(angle = )`이 나옵니다. 레이블을 서로 떼어 놓는 [`repel`](overlap.qmd#repel-move-the-labels-off-each-other)도 거부합니다. 이름의 위치를 보아야 어느 장소의 이름인지 알 수 있기 때문입니다.
 
 ## gog가 그리지 않는 flow {#where-the-limits-are}
 

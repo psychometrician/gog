@@ -321,6 +321,41 @@ pub(crate) fn flow_runs_down(spec: &PlotSpec, layer: &Layer) -> bool {
         && spec.position_for(layer, &Channel::Y).is_none()
 }
 
+/// The settings of an axis, on a flow that draws none: a name, a count of ticks, or
+/// the ticks themselves.
+fn refuse_flow_axes(out: &mut Vec<Diagnostic>, spec: &PlotSpec, shared: bool) {
+    let (flow, why) = if shared {
+        ("a flow with `same_places` set to true",
+         "its names are written where the numbers would be, and a position along it is not \
+          an amount")
+    } else {
+        ("a flow with `layered` set to true",
+         "its places are named beside their slots, and a position along it is not an amount")
+    };
+    let mut say = |what: String, instead: &str| out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!("gog: {what}, and {flow} draws no axis: {why}. {instead}"),
+    });
+    for (label, atom) in [(&spec.x_axis.label, "x_label"), (&spec.y_axis.label, "y_label")] {
+        if label.is_some() {
+            say(format!("`{atom}()` names an axis"), &format!(
+                "Drop `{atom}()`, and say what the bands measure in `title()` or `subtitle()`."));
+        }
+    }
+    for ch in [Channel::X, Channel::Y] {
+        let plot = if ch == Channel::X { spec.x.as_ref() } else { spec.y.as_ref() };
+        for def in plot.into_iter().chain(spec.layers.iter().filter_map(|l| l.encodings.get(&ch))) {
+            let c = channel_name(&ch);
+            if def.ticks.is_some() {
+                say(format!("`{c}({}, ticks = …)` places ticks along an axis", def.field), "Drop `ticks`.");
+            }
+            if let Some(n) = def.tick_count.map(crate::ir::count::shown) {
+                say(format!("`{c}({}, tick_count = {n})` asks for ticks along an axis", def.field), "Drop `tick_count`.");
+            }
+        }
+    }
+}
+
 /// Every way a flow can be malformed, `check_partition`'s shape one family over.
 /// The first branches are facts about the sentence and refuse without a table;
 /// the column checks run when the frame is there to ask.
@@ -450,6 +485,30 @@ pub(super) fn check_flow(
         });
     }
 
+    // `style(nudge = )` asks for the same move by hand, and was ignored in the same
+    // way until 2026-12-22. It is refused for the same reason, which is `nest()`'s
+    // too: a nudge moves a label off the point it would cover, and these cover none.
+    if (shared || layered) && layer.mark == Mark::Text && layer.style.nudge.is_some() {
+        let (placed, instead) = if shared {
+            ("a flow with `same_places` set to true writes each name beyond the place it \
+              names, where it covers nothing",
+             "`style(angle = )` turns the names")
+        } else {
+            ("a flow with `layered` set to true writes each name beside the place it names, \
+              not over it",
+             "`style(background = \"white\")` puts each name in a box, which keeps it \
+              readable over the bands")
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(nudge = )` moves a label off the point it would cover, and \
+                 {placed}, so its position is what says which place it names. Drop `nudge`; \
+                 {instead}."
+            ),
+        });
+    }
+
     // 2f. **Every layer of a flow lays out one flow** (2026-11-26, found by the
     //     Flow chapter's fact check). The layout is one computation shared by the
     //     bands, the slots and the names, so a layer naming other stages, another
@@ -459,6 +518,13 @@ pub(super) fn check_flow(
     if let Some(first) = spec.layers.iter()
         .find(|l| l.transforms.contains(&Transform::Flow) && l.flow.is_some())
     {
+        // 2g. **These flows draw no axes** (ruled 2026-10-03), so nothing can name
+        //     one or set its ticks. Said once a plot, by its first flow. `x_label()`
+        //     was accepted and reached only the plot's spoken name, and `tick_count`
+        //     nothing at all (2026-12-22); `nest()` refuses both for the same reason.
+        if (shared || layered) && std::ptr::eq(first, layer) {
+            refuse_flow_axes(out, spec, shared);
+        }
         let theirs = first.flow.as_ref().map(|f| f.stages.as_slice()).unwrap_or(&[]);
         let differs = theirs != stages
             || first.flow_is_shared() != shared

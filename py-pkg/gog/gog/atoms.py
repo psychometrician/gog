@@ -2210,6 +2210,12 @@ def flow(*stages: Column, same_places: bool = False, layered: bool = False,
     `y()` carries only the count, never a stage. To reorder the stages,
     reorder the arguments.
 
+    With `same_places` or `layered`, described below, the plot draws no axis,
+    so `x_label()`, `y_label()`, `ticks=` and `tick_count=` are refused; say
+    what the bands measure in `title()` or `subtitle()`. Each name stays
+    beside the place it names, so `style(nudge=)` and `repel` are refused
+    there too, and `style(angle=)` on the `text` layer turns the names.
+
     Parameters
     ----------
     *stages : Column
@@ -4776,6 +4782,8 @@ def style(**props: Any) -> Atom:
     nudge : str
         Which side of its point a `text` label is moved to: "up", "down",
         "left" or "right". The distance comes from the size of the letters.
+        The names of a `flow()` with `same_places` or `layered` are already
+        beside what they name, and refuse it.
     pattern : str
         One texture for the whole layer. On a stroke (`line`, `step`,
         `interval`, `path`, `rule`, `edge`) it is a stroke pattern: "solid",

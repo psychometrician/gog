@@ -124,6 +124,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - The rows are counted after `limits` leaves some out, and in each frame of a
     `play()`. When too few are left for a `smooth` or a `straight`, a message
     now says so. The plot was drawn with no fit and no message.
+- **A flow that draws no axis refuses `x_label()`, `y_label()` and
+  `tick_count`.** With `same_places = TRUE` or `layered = TRUE`, `flow()` draws no
+  axis, but all three were accepted and not drawn. They are now refused. For
+  `x_label()` and `y_label()`, the message suggests saying what the bands measure
+  in `title()` or `subtitle()`. `ticks` was refused already, and its message no
+  longer suggests `tick_count`. `style(nudge = )` on the names of these flows was
+  accepted and moved nothing. It is refused too, because each name is already
+  beside its place.
 - **A label is printed in white where white is easier to read.** With no color
   set, `text` printed every label in one dark color, so a number on a dark cell
   or bar was hard to read. Each label is now dark or white, whichever is easier
@@ -176,10 +184,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `style(angle = )` on `text * flow(from, to, same_places = TRUE)`, the image
   left room for small, level names, so a larger name lost its first letters and a
   turned one most of them. The room is now measured from the names as drawn, and
-  names under the axis turn when they would otherwise touch.
+  names under the axis turn when they would otherwise touch. A name turned to a
+  negative angle was drawn over the slots. It is now drawn outside them.
+- **Every panel of a faceted arc diagram shows its names in full.** In stacked
+  panels, the panel below cut off the names in every panel except the lowest. In
+  panels side by side, with the amount on `y`, the names covered the panel to
+  their left. Each panel now has room for its own names. When the names under the
+  axis touch in one panel, the names in every panel are turned.
+- **`style(angle = )` turns the names of a chord diagram.** It was accepted and
+  changed nothing. Every name is now written at that angle, outside the ring, and
+  `style(angle = 0)` writes the names horizontally. With no angle, each name
+  points outward, as before.
 - **`style(border_size = )` draws a halo on the names of every flow.** On
   `text * flow(from, to, same_places = TRUE)` and on `text * flow(from, to,
-  layered = TRUE)` was accepted and drew nothing. Both now draw it, as a flow
+  layered = TRUE)` it was accepted and drew nothing. Both now draw it, as a flow
   between stages did.
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto
   document rendered to PDF, a plot was made as wide as the text whatever its

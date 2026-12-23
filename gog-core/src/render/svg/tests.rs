@@ -19785,15 +19785,15 @@ fn an_arc_diagrams_names_have_the_room_they_are_drawn_in() {
     let (w, h) = (SvgRenderer::default().width, SvgRenderer::default().height);
     for down in [false, true] {
         for size in [None, Some(26.0)] {
-            for angle in [None, Some(45.0), Some(90.0)] {
-                let boxes = label_boxes(&draw(down, size, angle, true), "khaki");
+            for angle in [None, Some(45.0), Some(90.0), Some(-45.0), Some(-90.0)] {
+                let svg = draw(down, size, angle, true);
+                let (boxes, panel) = (label_boxes(&svg, "khaki"), frames(&svg)[0]);
                 assert_eq!(boxes.len(), 3);
                 for (b, _) in boxes {
-                    // Beside an upright axis, a turned name also hangs along the axis,
-                    // which only the panel's own height can hold.
-                    let along = down || angle.is_none();
-                    assert!(b[0] >= 0.0 && b[1] <= w && (!along || (b[2] >= 0.0 && b[3] <= h)),
-                        "down {down}, size {size:?}, angle {angle:?}: {b:?}");
+                    let what = format!("down {down}, size {size:?}, angle {angle:?}: {b:?}");
+                    assert!(b[0] >= 0.0 && b[1] <= w && b[2] >= 0.0 && b[3] <= h, "{what}");
+                    // A name runs away from its slot whichever way it is turned.
+                    assert!(if down { b[2] >= panel[3] } else { b[1] <= panel[0] }, "{what}, {panel:?}");
                 }
             }
         }
@@ -19803,6 +19803,114 @@ fn an_arc_diagrams_names_have_the_room_they_are_drawn_in() {
     let x: f64 = svg.split("<text x=\"").skip(1).find(|r| r.contains(">United Kingdom<"))
         .and_then(|r| r.split('"').next()).unwrap().parse().unwrap();
     assert!(x - estimate_text_width("United Kingdom", 26.0) >= 0.0, "{x}");
+}
+
+/// The panels and the strips of a plot, as left, right, top and bottom.
+fn frames(svg: &str) -> Vec<[f64; 4]> {
+    svg.lines().filter(|l| l.trim_start().starts_with("<rect x=\"") && !l.contains("stroke="))
+        .map(|l| {
+            let n = |k: &str| -> f64 {
+                l.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+            };
+            [n("x"), n("x") + n("width"), n("y"), n("y") + n("height")]
+        }).collect()
+}
+
+/// **Every panel of a faceted arc diagram has room for its own names** (2026-12-22).
+/// Only the outer margin held any, so stacked panels cut the names of every row but the
+/// last, and side by side, an upright diagram's names covered the panel before it.
+#[test]
+fn every_panel_of_a_faceted_arc_diagram_has_room_for_its_names() {
+    let places = ["Switzerland", "Netherlands", "United Kingdom"];
+    let of = |v: [usize; 3]| -> Vec<String> {
+        (0..9).map(|i| places[v[i % 3]].to_string()).collect()
+    };
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![5.0, 3.0, 4.0, 2.0, 6.0, 3.0, 4.0, 4.0, 1.0])
+        .with_str("from", of([0, 1, 2])).with_str("to", of([1, 2, 0]))
+        .with_str("g", (0..9).map(|i| ["u", "v", "w"][i / 3].to_string()).collect())
+        .with_str("h", (0..9).map(|i| ["s", "t", "s"][i / 3].to_string()).collect()))]);
+    let facet = |col: Option<&str>, row: Option<&str>, wrap: Option<usize>| crate::ir::FacetSpec {
+        col: col.map(Into::into), row: row.map(Into::into), wrap, ..Default::default()
+    };
+    let shapes = [
+        ("columns", facet(Some("g"), None, None)), ("rows", facet(None, Some("g"), None)),
+        ("wrapped", facet(Some("g"), None, Some(2))), ("crossed", facet(Some("g"), Some("h"), None)),
+    ];
+    let (w, h) = (SvgRenderer::default().width, SvgRenderer::default().height);
+    for (shape, f) in shapes {
+        for down in [false, true] {
+            for angle in [None, Some(45.0), Some(-45.0)] {
+                let mut names = Layer::new(Mark::Text).flow_shared("from", "to")
+                    .encode(Channel::Label, crate::transform::NODE_NAME);
+                names.style.angle = angle;
+                names.style.background = Some("khaki".into());
+                let base = PlotSpec::new().data("t");
+                let mut spec = if down { base.x("a") } else { base.y("a") }
+                    .layer(Layer::new(Mark::Ribbon).flow_shared("from", "to")).layer(names);
+                spec.facet = Some(f.clone());
+                let svg = SvgRenderer::default().render(&spec, &t);
+                let (boxes, frames) = (label_boxes(&svg, "khaki"), frames(&svg));
+                assert_eq!(boxes.len(), 9, "{shape}");
+                for (b, _) in boxes {
+                    let what = format!("{shape}, down {down}, angle {angle:?}: {b:?}");
+                    assert!(b[0] >= 0.0 && b[1] <= w && b[2] >= 0.0 && b[3] <= h, "{what}");
+                    for r in &frames {
+                        assert!(b[1] <= r[0] || b[0] >= r[1] || b[3] <= r[2] || b[2] >= r[3],
+                            "{what} covers {r:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// **`style(angle = )` turns a chord diagram's names, each still outside the ring**
+/// (2026-12-22; accepted and ignored until then). Unset, each points outward.
+#[test]
+fn a_chord_diagrams_names_turn_to_a_stated_angle_outside_the_ring() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![5.0, 3.0, 4.0, 2.0])
+        .with_str("from", ["Switzerland", "Netherlands", "Spain", "Italy"].map(String::from).to_vec())
+        .with_str("to", ["Netherlands", "Spain", "Italy", "Switzerland"].map(String::from).to_vec()))]);
+    let draw = |angle: Option<f64>, size: Option<f64>| {
+        let mut names = Layer::new(Mark::Text).flow_shared("from", "to")
+            .encode(Channel::Label, crate::transform::NODE_NAME);
+        (names.style.angle, names.style.size) = (angle, size);
+        names.style.background = Some("khaki".into());
+        SvgRenderer::default().render(&PlotSpec::new().data("t").x("a")
+            .layer(Layer::new(Mark::Zone).flow_shared("from", "to")).layer(names)
+            .coord(CoordSpace::Polar(Default::default())), &t)
+    };
+    let turns = |svg: &str| -> Vec<String> {
+        svg.split("rotate(").skip(1).map(|r| r.split([',', ' ']).next().unwrap().to_string()).collect()
+    };
+    let mut own = turns(&draw(None, None));
+    own.dedup();
+    assert!(own.len() > 1, "each name points outward by its own turn: {own:?}");
+    let (w, h) = (SvgRenderer::default().width, SvgRenderer::default().height);
+    for (a, size) in [0.0, 45.0, 90.0, -45.0].into_iter().flat_map(|a| [(a, None), (a, Some(30.0))]) {
+        let svg = draw(Some(a), size);
+        let boxes = label_boxes(&svg, "khaki");
+        assert_eq!(boxes.len(), 4);
+        let ring = svg.lines().find(|l| l.trim_start().starts_with("<circle")).unwrap();
+        let n = |k: &str| -> f64 {
+            ring.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+        };
+        let (cx, cy, r) = (n("cx"), n("cy"), n("r"));
+        for (b, _) in boxes {
+            assert!(b[0] >= 0.0 && b[1] <= w && b[2] >= 0.0 && b[3] <= h, "angle {a}, size {size:?}: {b:?}");
+            // The nearest point of a level or an upright box to the ring's center.
+            if a == 0.0 || a == 90.0 {
+                let near = (cx.clamp(b[0], b[1]) - cx).hypot(cy.clamp(b[2], b[3]) - cy);
+                assert!(near >= r, "angle {a}: {b:?} touches the ring of {r}");
+            }
+        }
+        let mut stated = turns(&svg);
+        stated.dedup();
+        assert!(stated.len() <= 1, "angle {a}: one turn for every name, {stated:?}");
+        assert_ne!(turns(&svg), turns(&draw(None, size)), "angle {a} changes the names");
+    }
 }
 
 /// **`style(background = )` draws one box behind each label, wherever a label is drawn**

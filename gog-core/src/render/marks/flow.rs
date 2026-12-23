@@ -350,22 +350,7 @@ impl SvgRenderer {
                             false => (a - gap, y, (-1.0, 0.0)),
                         }
                     };
-                    // On the page, a name turned by `angle` reads along (cos, -sin),
-                    // and its letters stand up along (-sin, -cos).
-                    let (s, c) = angle.to_radians().sin_cos();
-                    let along = c * out.0 - s * out.1;
-                    let up = (-s, -c);
-                    if along.abs() > 1e-9 {
-                        // The name runs away from the slot: its letters centered on
-                        // the slot's middle.
-                        let anchor = if along > 0.0 { "start" } else { "end" };
-                        (ex - cap / 2.0 * up.0, ey - cap / 2.0 * up.1, anchor)
-                    } else {
-                        // The name runs along the slot's side: all of its height
-                        // kept outside the slot.
-                        let lift = if up.0 * out.0 + up.1 * out.1 >= 0.0 { 0.0 } else { cap };
-                        (ex + lift * out.0, ey + lift * out.1, "middle")
-                    }
+                    beside((ex, ey), out, angle, cap)
                 }
             };
             placed.push(PlacedName { x, y, anchor, turn: turn.map(|a| (a, x, y)), label: &names[r] });
@@ -568,47 +553,38 @@ impl SvgRenderer {
         let fs = st.size.unwrap_or(self.font_md);
         let opacity = st.opacity.unwrap_or(1.0);
         let cap = estimate_cap_height(fs);
-        let line = SharedLine::new(l, down);
-        // Outside the panel, in the room the frame left them, so not clipped to it.
-        let mut placed: Vec<PlacedName> = Vec::new();
-        for r in 0..names.len().min(lo.len()).min(hi.len()) {
-            let mid = (lo[r] + hi[r]) / 2.0;
-            let (x, y, turn, anchor) = match pol {
-                Some(p) => {
-                    let t = p.angle(count_u(mid, xs, ys, down));
-                    let (x, y) = p.polar_px(t, p.r_max + name_gap(st, fs, RING_NAME_GAP));
-                    // Each name runs outward from the ring, read left to right on
-                    // either side: on the left half it is turned a half turn more
-                    // and anchored at its end, so it never reads upside down.
-                    let right = t.sin() >= 0.0;
-                    let deg = t.to_degrees() - 90.0 + if right { 0.0 } else { 180.0 };
-                    (x, y + cap / 2.0, Some((deg, x, y)), if right { "start" } else { "end" })
+        let mut placed: Vec<PlacedName> = match pol {
+            // Each name runs outward from the ring, read left to right on either
+            // side: on the left half it is turned a half turn more and anchored at
+            // its end, so it never reads upside down.
+            Some(p) => names.iter().zip(lo.iter().zip(hi)).map(|(label, (a, b))| {
+                let t = p.angle(count_u((a + b) / 2.0, xs, ys, down));
+                let gap = name_gap(st, fs, RING_NAME_GAP);
+                // `style(angle = )` turns every name to one angle, 0 for level, each
+                // still running away from the ring (2026-12-22; ignored until then).
+                if let Some(stated) = st.angle {
+                    let held = |gap: f64| {
+                        let at = p.polar_px(t, p.r_max + gap);
+                        let ring = p.polar_px(t, p.r_max);
+                        let out = ((at.0 - ring.0) / gap, (at.1 - ring.1) / gap);
+                        let (x, y, anchor) = beside(at, out, stated, cap);
+                        PlacedName { x, y, anchor, turn: Some((stated, x, y)), label }
+                    };
+                    let name = held(gap);
+                    let center = p.polar_px(t, 0.0);
+                    let (nx, ny) = name.word(fs).nearest(center, label_pad(st, fs));
+                    let near = (nx - center.0).hypot(ny - center.1) - p.r_max;
+                    return if near < SHARED_NAME_AIR { held(gap + SHARED_NAME_AIR - near) } else { name };
                 }
-                None if down => {
-                    // Under the axis, at the slot's middle: upright when the names
-                    // fit side by side, and turned otherwise, ending at the axis.
-                    let along = line.along(mid, l, xs, ys);
-                    let y = l.y1 + name_gap(st, fs, SHARED_NAME_GAP);
-                    match st.angle.or(angle).filter(|a| *a != 0.0) {
-                        Some(a) => {
-                            // A name turned upright is centered on its slot by half
-                            // its letters' height, which now lies across the page.
-                            let x = along + if (a - 90.0).abs() < 1e-9 { cap / 2.0 } else { 0.0 };
-                            (x, y, Some((-a, x, y)), "end")
-                        }
-                        None => (along, y + cap, None, "middle"),
-                    }
-                }
-                None => {
-                    // Left of the axis, level with the slot's middle.
-                    let along = line.along(mid, l, xs, ys);
-                    let x = l.x0 - name_gap(st, fs, SHARED_NAME_GAP);
-                    (x, along + cap / 2.0, st.angle.map(|a| (-a, x, along)), "end")
-                }
-            };
-            // Page rotations run clockwise, and a label's turn the other way.
-            placed.push(PlacedName { x, y, anchor, turn: turn.map(|(a, tx, ty)| (-a, tx, ty)), label: &names[r] });
-        }
+                let (x, y) = p.polar_px(t, p.r_max + gap);
+                let right = t.sin() >= 0.0;
+                let deg = t.to_degrees() - 90.0 + if right { 0.0 } else { 180.0 };
+                // Page rotations run clockwise, and a label's turn the other way.
+                PlacedName { x, y: y + cap / 2.0, anchor: if right { "start" } else { "end" }, turn: Some((-deg, x, y)), label }
+            }).collect(),
+            // Outside the panel, in the room the frame left them, so not clipped to it.
+            None => place_shared_names(st, self.font_md, angle, (names, lo, hi), l, xs, ys, down),
+        };
         // On the plane the names stand outside the panel, on the white page.
         let page = Ground { color: "white", from: ground.from };
         let fills = write_name_grounds(svg, st, if pol.is_some() { ground } else { &page }, fs, &mut placed);
@@ -635,6 +611,12 @@ struct PlacedName<'a> {
 }
 
 impl PlacedName<'_> {
+    /// The name's letters as a turned box, at the size it is written in.
+    fn word(&self, fs: f64) -> Word {
+        Word::written((self.x, self.y), self.anchor, estimate_text_width(self.label, fs),
+            estimate_cap_height(fs) / 2.0, self.turn)
+    }
+
     fn turned(&self) -> String {
         self.turn.map_or_else(String::new, |(a, cx, cy)| turn_attr(Some(a), cx, cy))
     }
@@ -649,27 +631,89 @@ fn name_gap(st: &StyleSpec, fs: f64, least: f64) -> f64 {
     }
 }
 
-/// How far a flat shared flow's names reach past its count axis: below it when the
-/// axis runs across the page (`down`), left of it when it runs up. Read from what
-/// [`SvgRenderer::write_shared_names`] writes, the layer's own size, turn and box,
-/// so the margin holds the names as drawn. `angle` is the axis's (`tick_angle`,
-/// stated or turned for crowding), which the names under it follow and the names
-/// beside it do not.
-pub(crate) fn shared_name_reach(
-    st: &StyleSpec, font_md: f64, angle: Option<f64>, names: &[String], down: bool,
-) -> f64 {
-    let fs = st.size.unwrap_or(font_md);
-    let widest = names.iter().map(|n| estimate_text_width(n, fs)).fold(0.0, f64::max);
-    if widest == 0.0 {
-        return 0.0;
+/// A turned name set against a slot: held at `(ex, ey)`, a point just off the slot's
+/// edge, and running away from the slot along `out`, the way out of it. Where the name
+/// starts, and which end of it is held there.
+fn beside((ex, ey): (f64, f64), out: (f64, f64), angle: f64, cap: f64) -> (f64, f64, &'static str) {
+    // On the page, a name turned by `angle` reads along (cos, -sin), and its letters
+    // stand up along (-sin, -cos).
+    let (s, c) = angle.to_radians().sin_cos();
+    let along = c * out.0 - s * out.1;
+    let up = (-s, -c);
+    if along.abs() > 1e-9 {
+        // The name runs away from the slot: its letters centered on the slot's middle.
+        let anchor = if along > 0.0 { "start" } else { "end" };
+        (ex - cap / 2.0 * up.0, ey - cap / 2.0 * up.1, anchor)
+    } else {
+        // The name runs along the slot's side: all of its height kept outside the slot.
+        let lift = if up.0 * out.0 + up.1 * out.1 >= 0.0 { 0.0 } else { cap };
+        (ex + lift * out.0, ey + lift * out.1, "middle")
     }
+}
+
+/// A flat shared flow's names, each outside its axis at its slot's middle: under it
+/// when the axis runs across the page (`down`), left of it when it runs up. `angle` is
+/// the axis's (`tick_angle`, stated or turned for crowding), which the names under it
+/// follow and the names beside it do not; `style(angle = )` turns either.
+///
+/// **The one place they are placed** (2026-12-22): the layer writes them from here and
+/// the layout measures their room from here ([`shared_names_past`]). Placed twice, the
+/// room was the axis's small letters' while the names had their own size, turn and box.
+#[allow(clippy::too_many_arguments)]
+fn place_shared_names<'a>(
+    st: &StyleSpec, font_md: f64, angle: Option<f64>, (names, lo, hi): (&'a [String], &[f64], &[f64]),
+    l: &Layout, xs: (f64, f64), ys: (f64, f64), down: bool,
+) -> Vec<PlacedName<'a>> {
+    let fs = st.size.unwrap_or(font_md);
+    let cap = estimate_cap_height(fs);
+    let line = SharedLine::new(l, down);
+    let gap = name_gap(st, fs, SHARED_NAME_GAP);
+    let turn = if down { st.angle.or(angle) } else { st.angle }.filter(|a| *a != 0.0);
+    names.iter().zip(lo.iter().zip(hi)).map(|(label, (a, b))| {
+        let along = line.along((a + b) / 2.0, l, xs, ys);
+        let (x, y, anchor) = match turn {
+            None if down => (along, l.y1 + gap + cap, "middle"),
+            None => (l.x0 - gap, along + cap / 2.0, "end"),
+            Some(a) if down => beside((along, l.y1 + gap), (0.0, 1.0), a, cap),
+            Some(a) => beside((l.x0 - gap, along), (-1.0, 0.0), a, cap),
+        };
+        let mut name = PlacedName { x, y, anchor, turn: turn.map(|a| (a, x, y)), label };
+        // A slanted name's corner stands nearer the slot than the point it is held at,
+        // and a box's further still, so it steps out until none of it touches.
+        if turn.is_some() {
+            let near = name.word(fs).corners(label_pad(st, fs)).iter()
+                .map(|&(cx, cy)| if down { cy - l.y1 } else { l.x0 - cx })
+                .fold(f64::INFINITY, f64::min);
+            let out = (SHARED_NAME_AIR - near).max(0.0);
+            let (dx, dy) = if down { (0.0, out) } else { (-out, 0.0) };
+            name.x += dx;
+            name.y += dy;
+            name.turn = turn.map(|a| (a, name.x, name.y));
+        }
+        name
+    }).collect()
+}
+
+/// How far a flat shared flow's names, as drawn, reach past the panel `l`: past its
+/// left, right, top and foot, 0 where they do not. Their boxes count, and so does the
+/// tail of a "g", which hangs a quarter of the size under its line.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn shared_names_past(
+    st: &StyleSpec, font_md: f64, angle: Option<f64>, named: (&[String], &[f64], &[f64]),
+    l: &Layout, xs: (f64, f64), ys: (f64, f64), down: bool,
+) -> [f64; 4] {
+    let fs = st.size.unwrap_or(font_md);
     let (pad, pad_v) = label_pad(st, fs);
-    let turn = if down { st.angle.or(angle) } else { st.angle }.unwrap_or(0.0).to_radians();
-    let (sin, cos) = (turn.sin().abs(), turn.cos().abs());
-    // A name is held at its end, or its top when it is upright under the axis.
-    // The tail of a "g" hangs a quarter of the size under its line, inside any box.
-    let (long, tall) = (widest + pad, estimate_cap_height(fs) + pad_v.max(fs / 4.0));
-    name_gap(st, fs, SHARED_NAME_GAP) + if down { long * sin + tall * cos } else { long * cos + tall * sin }
+    let mut past = [0.0_f64; 4];
+    for name in place_shared_names(st, font_md, angle, named, l, xs, ys, down) {
+        if name.label.trim().is_empty() { continue }
+        for (x, y) in name.word(fs).corners((pad, pad_v.max(fs / 4.0))) {
+            for (side, d) in past.iter_mut().zip([l.x0 - x, x - l.x1, l.y0 - y, y - l.y1]) {
+                *side = side.max(d);
+            }
+        }
+    }
+    past
 }
 
 /// What a shared or a layered flow draws behind its names, a box or a halo, and the
@@ -690,9 +734,7 @@ fn write_name_grounds(
             n.x += match n.anchor { "start" => half, "end" => -half, _ => 0.0 };
             n.anchor = "middle";
         }
-        let words: Vec<Word> = names.iter().map(|n| Word::written(
-            (n.x, n.y), n.anchor, estimate_text_width(n.label, fs), estimate_cap_height(fs) / 2.0, n.turn,
-        )).collect();
+        let words: Vec<Word> = names.iter().map(|n| n.word(fs)).collect();
         let boxes = |inks: Option<&[String]>| -> Vec<BoxedWord> {
             words.iter().enumerate()
                 .filter(|(i, _)| !names[*i].label.trim().is_empty())
@@ -741,6 +783,10 @@ fn layered_edges(center: f64) -> (f64, f64) {
 /// The gap between a flat shared flow's axis and the names beyond it, in pixels,
 /// where a tick and its number would have stood.
 const SHARED_NAME_GAP: f64 = 6.0;
+
+/// The nearest any part of a turned name, or of its box, comes to a shared flow's
+/// slots, in pixels.
+const SHARED_NAME_AIR: f64 = 2.0;
 
 /// A shared flow's slot thickness across the count axis, in pixels. It carries
 /// no data, as a stage flow's slot width carries none, and it is wide enough to
