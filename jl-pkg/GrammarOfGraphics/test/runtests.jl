@@ -4046,6 +4046,22 @@ end
     @test !occursin("text-anchor=\"middle\" fill=\"none\" stroke=\"", plain)
 end
 
+# `style(background = )` paints a filled box behind each label, every box before any
+# letter. A border then outlines the box rather than drawing a halo, and the setting
+# is `text`'s alone (ruled 2026-12-22).
+@testset "`style(background = )` paints a box behind each label" begin
+    box_t = (x = [1.0, 2.0, 3.0], y = [1.0, 3.0, 2.0], name = ["a", "b", "c"])
+    boxed(; props...) = render_svg(data(box_t, name = "box_t") + x(:x) + y(:y) + line + text +
+                                   label(:name) + style(; props...))
+    @test Base.count("\" fill=\"khaki\"/>", boxed(background = "khaki")) == 3
+    @test occursin("fill=\"khaki\" stroke=\"tomato\" stroke-width=\"2\"/>",
+                   boxed(background = "khaki", border_color = "tomato", border_size = 2))
+    @refuses render_svg(data(box_t, name = "box_t") + x(:x) + y(:y) + point +
+                        style(background = "white")) "a `point` has no label"
+    @refuses boxed(background = "whte") "is not a color"
+    @refuses style(background = true) "`style(background = \"white\")`"
+end
+
 # One density layer is smoothed by one bandwidth: the mean of the bandwidths its
 # groups would each choose alone. So two groups of one shape draw one violin,
 # whatever their row counts. Until 2026-09-26 each group took its own, and a

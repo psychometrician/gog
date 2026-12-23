@@ -3280,6 +3280,8 @@ impl SvgRenderer {
         // How far turned x names hang left of the first column (`PanelGrid`'s
         // `x_lean`), measured once the angle is known, below.
         let x_lean = std::cell::Cell::new(0.0_f64);
+        // How far below the panel a shared flow's own names reach, likewise.
+        let names_foot = std::cell::Cell::new(0.0_f64);
         let cell_axis = |angle: Option<f64>| -> (f64, f64) {
             let h = match cell_x {
                 true => crate::render::layout::turned_height(
@@ -3819,6 +3821,7 @@ impl SvgRenderer {
                 axes_ratio.or(spec.theme.resolved().shape()),
                 angle,
                 x_lean.get(),
+                names_foot.get(),
                 Self::axis_label_beside_theme(&spec.theme.resolved()),
                 play_def.is_some(),
                 facet_wrap,
@@ -3981,9 +3984,26 @@ impl SvgRenderer {
         let own_x_at = |r: &Layout, a: &PanelAxes| -> Vec<f64> {
             a.x_ticks.values.iter().map(|&v| r.map_x(v, a.xs.0, a.xs.1)).collect()
         };
+        // **A flat shared flow's names are measured as the `text` layer writes them**
+        // (2026-12-22): in its own size, turned by its own `angle`, in its box. They
+        // were measured as the axis's small letters, so `style(size = 26)` cut
+        // "South" to "outh" on an upright arc diagram, `style(angle = 90)` left two
+        // letters of each name under a level one, and a box at the default size lost
+        // its end.
+        let names_style = spec.layers.iter()
+            .find(|l| l.mark == Mark::Text && l.flow_is_shared())
+            .filter(|_| shared_x_names || shared_y_names)
+            .map(|l| &l.style);
+        let stated_angle = names_style.filter(|_| shared_x_names).and_then(|st| st.angle).or(stated_angle);
+        let name_width = |s: &str| -> f64 {
+            names_style.map_or_else(|| estimate_text_width(s, self.font_sm), |st| {
+                let fs = st.size.unwrap_or(self.font_md);
+                estimate_text_width(s, fs) + 2.0 * crate::render::marks::label_pad(st, fs).0
+            })
+        };
         let tick_angle = if x_names || shared_x_names {
             crate::render::layout::names_angle(
-                &x_at(&grid, grid_xt), &widths(grid_xt), stated_angle, inward(&grid))
+                &x_at(&grid, grid_xt), &grid_xt.labels.iter().map(|s| name_width(s)).collect::<Vec<_>>(), stated_angle, inward(&grid))
         } else if own_x_names && stated_angle.is_none() {
             grid.panels.first().and_then(|p| per_panel.iter().filter(|a| a.cat_x.is_some())
                 .find_map(|a| crate::render::layout::names_angle(
@@ -3991,7 +4011,14 @@ impl SvgRenderer {
         } else {
             stated_angle
         };
-        let grid = if tick_angle != stated_angle { compute_grid(grid_xt, grid_yt, tick_angle) } else { grid };
+        let reach = names_style.map_or(0.0, |st| crate::render::marks::shared_name_reach(
+            st, self.font_md, tick_angle, &shared_names.as_ref().unwrap_or(&no_ticks).labels, shared_down));
+        if shared_x_names { names_foot.set(reach) } else { x_lean.set(reach) }
+        let grid = if tick_angle != stated_angle || reach > 0.0 {
+            compute_grid(grid_xt, grid_yt, tick_angle)
+        } else {
+            grid
+        };
         // **A turned name stays on the canvas** (2026-12-18). A name turned less
         // than 90 degrees hangs left of its tick by `w·cos θ`, and the first
         // column's longest such name ran off the canvas's left edge, on a shared
@@ -4009,6 +4036,7 @@ impl SvgRenderer {
         // edge (`inward`), so it hangs nowhere.
         let axis_space = !(is_globe || is_nest || is_network) && map_degrees.is_none();
         let rev_x = axis_space && cat_x.is_none() && spec.reverses(&Channel::X);
+        let name_width = &name_width;
         let lean_at = |g: &PanelGrid| -> f64 {
             let turn = tick_angle.filter(|d| *d != 0.0).map(|d| d.abs().to_radians());
             if is_polar || is_nest || is_network || (turn.is_none() && inward(g).is_some()) {
@@ -4022,7 +4050,7 @@ impl SvgRenderer {
                 };
                 let range = if rev_x { (range.1, range.0) } else { range };
                 ticks.values.iter().zip(&ticks.labels).map(move |(&v, l)| {
-                    let w = estimate_text_width(l, self.font_sm);
+                    let w = name_width(l);
                     let reach = match turn {
                         Some(t) => w * t.cos() + half_cap * t.sin(),
                         None => w / 2.0,
@@ -4479,7 +4507,8 @@ impl SvgRenderer {
                     let fs = ly.style.size.unwrap_or(self.font_md);
                     Some(ly.flow.as_ref()?.stages.iter().filter_map(|c| df.str_col(c))
                         .flat_map(|col| col.iter())
-                        .map(|v| estimate_text_width(v, fs))
+                        // A name in a box takes the box's two ends as well.
+                        .map(|v| estimate_text_width(v, fs) + 2.0 * crate::render::marks::label_pad(&ly.style, fs).0)
                         .fold(0.0, f64::max))
                 })
                 .fold(0.0, f64::max);
@@ -5111,11 +5140,11 @@ impl SvgRenderer {
                         Mark::Zone if layer.flow_is_shared() =>
                             self.write_shared_slots(&mut svg, layer, df, l, xs, ys, flow_down, &clip, !spec.brush.is_empty(), pol_ref),
                         Mark::Text if layer.flow_is_shared() =>
-                            self.write_shared_names(&mut svg, layer, df, l, xs, ys, flow_down, pol_ref, tick_angle),
+                            self.write_shared_names(&mut svg, layer, df, l, xs, ys, flow_down, pol_ref, tick_angle, &under),
                         // A layered flow's names stand beside its thin slots; its
                         // slots and bands are the stage flow's writers'.
                         Mark::Text if layer.flow_is_layered() =>
-                            self.write_layered_names(&mut svg, layer, df, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down),
+                            self.write_layered_names(&mut svg, layer, df, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, &under),
                         Mark::Ribbon if layer.transforms.contains(&Transform::Flow) =>
                             self.write_flow_bands(&mut svg, layer, df, whole, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, color_maps.layer(li), &clip),
                         Mark::Ribbon => self.write_ribbon(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, color_maps.layer(li), &clip, pol_ref),

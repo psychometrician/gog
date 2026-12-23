@@ -553,6 +553,49 @@ data(medals) + point + text * repel + x(gold) + y(silver) + z(bronze) +
 
 테두리는 그 아래의 마크를 가리므로, 가려지는 마크보다 레이블이 더 중요한 곳에 쓰십시오. gog는 한 레이어의 테두리를 모두 그린 다음에 그 레이어의 글씨를 그리므로, 한 레이어 안에서는 테두리가 다른 레이블의 글씨를 가리지 않습니다. 하지만 나중에 쓴 `text` 레이어는 그 위에 그려지므로, 그 레이어의 테두리가 앞에 쓴 `text` 레이어의 글씨를 가릴 수 있습니다. 테두리로는 겹친 레이블을 떼어 놓을 수 없습니다. 레이블을 떼어 놓으려면 [`repel`](#repel-moving-labels-off-each-other)을 씁니다.
 
+## 레이블 뒤의 네모 {#a-box-behind-each-label}
+
+`style(background = )`를 쓰면 레이블마다 뒤에, 여러분이 적은 색으로 칠한 **네모**가 그려집니다. 테두리는 글씨 둘레의 좁은 부분에서만 마크를 가리지만, 네모는 레이블 전체의 뒤에 있는 것을 모두 가립니다. 아래 그래프에는 인구가 가장 많은 열 나라가 다시 나옵니다. 이름은 저마다 흰 네모 안에 적혀 있고, 네모에는 가는 윤곽선(outline)이 있습니다.
+
+```{r}
+data(gapminder_2007) + point + style(color = "#9e9e9e") +
+  x(gdp, scale = "log") + y(life) +
+  data(gm_populous) + text * repel + label(country) +
+  style(background = "white", border_size = 0.5) +
+  x_label("GDP per person") + title("Each name in a box") +
+  theme(background = "white", grid = "none")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별, background는 white, border size는 0.5."*
+
+`repel`은 네모를 레이블의 일부로 보고, 네모끼리 겹치지 않게 떼어 놓습니다. 레이블을 옮기는 설정을 쓸 때도 gog는 네모의 크기까지 따져, 네모 전체가 점을 벗어날 만큼 레이블을 옮깁니다. Bangladesh와 Pakistan의 네모는 자기 점에서 떨어진 곳에 놓였으므로, gog가 두 네모를 저마다 자기 점과 가는 선으로 이었습니다.
+
+네모가 있으면 `border_size`와 `border_color`는 네모의 윤곽선을 정하고, 글씨 둘레의 테두리는 그려지지 않습니다. 둘 가운데 하나만 써도 윤곽선이 생기는데, 굵기를 정하지 않으면 1픽셀로, 색을 정하지 않으면 글씨와 같은 색으로 그립니다. 둘 다 쓰지 않으면 네모에 윤곽선이 없습니다.
+
+선 그래프에서는 값마다 점을 찍는 대신 네모를 놓을 수도 있습니다. 다음 두 그래프는 [heatmap의 칸에 숫자 적기](#numbers-in-the-cells-of-a-heatmap) 부분에서 본 `gm_twelve` 데이터로 그립니다. 숫자는 저마다 한 해에 열두 나라의 기대수명을 평균한 값이며, 선에서 그해에 해당하는 곳에 적혀 있습니다.
+
+```{r}
+((data(gm_twelve) + line * mean + style(color = "steelblue", size = 3) +
+    x(year) + y(life) + text * mean + label(life, decimals = 0) +
+    style(background = "white", border_color = "steelblue", border_size = 1.5) +
+    y_label("Mean life expectancy") + title("White boxes, outlined") +
+    theme(background = "white")) |
+   (data(gm_twelve) + line * mean + style(color = "steelblue", size = 3) +
+      x(year) + y(life) + text * mean + label(life, decimals = 0) +
+      style(background = "steelblue") +
+      y_label("Mean life expectancy") + title("Boxes in the line's color") +
+      theme(background = "white"))) +
+  theme(width = 1100, height = 420)
+```
+
+*"gapminder twelve에서: mean으로 도출한 line, x는 year, y는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 0자리, background는 white, border color는 steelblue, border size는 1.5, 그 옆에 mean으로 도출한 line, x는 year, y는 life, 그리고 또 mean으로 도출한 text, label은 life별, 소수점 아래 0자리, background는 steelblue."*
+
+두 문장 모두 숫자의 색을 정하지 않았습니다. gog는 어두운 색과 흰색 가운데 네모 위에서 더 읽기 쉬운 색을 골라 숫자를 적습니다. 그래서 흰 네모에는 어두운 색으로, 파란 네모에는 흰색으로 적혀 있습니다.
+
+네모 뒤의 마크가 비쳐 보이게 하려면, `"#ffffffb3"`처럼 끝에 두 자리를 더한 16진수 색(hex value)으로 네모를 칠합니다. 이 색은 불투명도가 70%인 흰색입니다. `opacity`로는 이렇게 할 수 없습니다. 글씨만 흐려지고 네모는 그대로 남기 때문입니다. 테두리를 그릴 때와 마찬가지로 gog는 한 레이어의 네모를 모두 그린 다음에 그 레이어의 글씨를 그리므로, 한 레이어 안에서는 네모가 다른 레이블의 글씨를 가리지 않습니다. 하지만 네모끼리는 겹칠 수 있으며, 겹친 네모는 `repel`로 떼어 놓습니다.
+
+테두리는 네모보다 그래프를 덜 가리므로, 이름 둘레의 마크도 보여야 하는 곳에는 테두리를 쓰십시오. 레이블이 여러 마크에 걸치는 곳이나, 위의 두 선 그래프에 적은 숫자처럼 레이블이 하나하나 따로 떨어져 보여야 하는 곳에는 네모를 쓰십시오.
+
 ## 레이블 돌리기 {#turning-a-label}
 
 세로선 옆에 적는 주석은 선을 가로지르지 않고 선을 따라 적어야 가장 읽기 쉽습니다. `style(angle = )`을 쓰면 그 레이어의 레이블이 모두, 적은 각도만큼 가로 방향에서 시계 반대 방향으로 돌아갑니다. 각도가 `90`이면 아래에서 위로, `-90`이면 위에서 아래로 읽게 됩니다. 레이블은 저마다 `x`와 `y`가 정하는 위치를 중심으로 돌아갑니다. `milestones` 데이터에는 주석이 두 개 들어 있으며, 주석은 저마다 `at` 열에 적힌 소득과 `value` 열에 적힌 높이에 그려집니다.
@@ -577,7 +620,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life; 그다음 milestones에서: rule, x는 at; 그다음 milestones에서: text, x는 at, y는 value, label은 note별, angle은 90."*
 
-이제 주석이 저마다 선과 나란하고, 바로 앞에서 본 테두리가 글씨 뒤의 선을 가립니다. 두 주석은 서로 겹치지 않으므로 이 그래프에는 `repel`이 필요 없습니다. 돌린 레이블이 서로 겹칠 때는 `text * repel`을 쓰면 레이블이 떨어집니다. `repel`은 레이블마다 돌린 뒤에 차지하는 공간을 재어 떼어 놓습니다.
+이제 주석이 저마다 선과 나란하고, [앞에서 본 테두리](#a-halo-around-each-label)가 글씨 뒤의 선을 가립니다. 두 주석은 서로 겹치지 않으므로 이 그래프에는 `repel`이 필요 없습니다. 돌린 레이블이 서로 겹칠 때는 `text * repel`을 쓰면 레이블이 떨어집니다. `repel`은 레이블마다 돌린 뒤에 차지하는 공간을 재어 떼어 놓습니다.
 
 변환이 영역 안에 이름을 놓을 때는 gog가 이름을 그 영역에 맞춰 줍니다. [sunburst](../polar.qmd#naming-the-nodes)는 부채꼴(sector)에 들어가지 않는 이름을 돌리거나 작게 줄이고, [`nest`](../nest.qmd#naming-the-regions)는 작게 줄입니다. [flow](../flow.qmd#room-for-long-names)는 이름을 모두 원래 크기로 그리므로, 긴 이름이 높고 좁은 자리에 들어가려면 `style(angle = 90)`이 필요할 수 있습니다.
 
@@ -829,7 +872,7 @@ data(trade_partners) + edge * layout(exporter, importer) +
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
-[모든 레이블에 같은 색과 크기](#styling-one-color-one-size) 부분에서는 색과 크기를 정했습니다. 이 둘은 더 긴 목록의 일부이며, 목록 전체는 아래 표에 있습니다. 레이블을 어떤 색으로, 얼마나 불투명하게, 어떤 크기로 적을지, 어느 쪽으로 옮기고 몇 도 돌릴지, 테두리의 색과 굵기를 어떻게 할지 정할 수 있습니다. 설정한 값은 그 레이어의 모든 레이블에 똑같이 적용됩니다. 그 가운데 `color`, `size`, `opacity` 세 가지는 앞에서 본 것처럼, 설정하는 대신 열을 매핑할 수도 있습니다. 마크마다 쓸 수 있는 설정이 다릅니다. 설정이 열을 매핑하는 것과 어떻게 다른지는 [설정과 매핑](../style.qmd) 장에서 설명합니다. 아래는 글자(text)에 쓸 수 있는 설정과, 설정마다 쓸 수 있는 값입니다.
+[모든 레이블에 같은 색과 크기](#styling-one-color-one-size) 부분에서는 색과 크기를 정했습니다. 이 둘은 더 긴 목록의 일부이며, 목록 전체는 아래 표에 있습니다. 레이블의 불투명도를 정하는 설정, 레이블을 한쪽으로 옮기는 설정, 레이블을 돌리는 설정도 있습니다. 나머지 설정으로는 글씨 둘레에 테두리를 두르거나 레이블 뒤에 네모를 그리며, 테두리와 네모 윤곽선의 색과 굵기를 정합니다. 설정한 값은 그 레이어의 모든 레이블에 똑같이 적용됩니다. 그 가운데 `color`, `size`, `opacity` 세 가지는 앞에서 본 것처럼, 설정하는 대신 열을 매핑할 수도 있습니다. 마크마다 쓸 수 있는 설정이 다릅니다. 설정이 열을 매핑하는 것과 어떻게 다른지는 [설정과 매핑](../style.qmd) 장에서 설명합니다. 아래는 글자(text)에 쓸 수 있는 설정과, 설정마다 쓸 수 있는 값입니다.
 
 ```{r}
 #| echo: false
@@ -837,7 +880,7 @@ data(trade_partners) + edge * layout(exporter, importer) +
 mark_options("text")
 ```
 
-`nudge`와 `angle`은 `text`에만 있는 설정입니다. `nudge`는 `point + text`로 겹쳐 그릴 때 레이블이 점을 덮지 않게 하려고 만든 설정입니다. 아래 그래프는 [마크와 레이블](#the-mark-and-its-content) 부분에서 본 `medals` 데이터로 그립니다.
+`nudge`, `angle`, `background` 세 가지는 `text`에만 있는 설정입니다. `nudge`는 `point + text`로 겹쳐 그릴 때 레이블이 점을 덮지 않게 하려고 만든 설정입니다. 아래 그래프는 [마크와 레이블](#the-mark-and-its-content) 부분에서 본 `medals` 데이터로 그립니다.
 
 ```{r}
 data(medals) + x(country) + y(gold) +
@@ -893,7 +936,7 @@ data(medals) + text + x(gold) + y(silver) + label(country) + group(country)
 
 ## 정리 {#in-short}
 
-`text` 마크는 그래프에 단어가 필요한 곳에 단어를 적습니다. 레이블을 단 산점도의 이름, 막대마다의 개수, partition의 부분마다의 이름이 그렇습니다. 단어는 언제나 `label()`에 적은 열에서 오므로, 고정된 메모도 행이 하나인 데이터로 만듭니다. 이 장에서는 `nudge`로 레이블을 점에서 옮기고 `repel`로 레이블끼리 떼어 놓았으며, 막대마다 개수를 적되 그냥 막대, 나란히 놓은 막대, 쌓은 막대에 각각 적어 보았습니다. heatmap의 칸마다 값도 적었습니다. 또 글자의 색, 크기, 불투명도와 테두리, 기울기를 바꾸어 보았습니다.
+`text` 마크는 그래프에 단어가 필요한 곳에 단어를 적습니다. 레이블을 단 산점도의 이름, 막대마다의 개수, partition의 부분마다의 이름이 그렇습니다. 단어는 언제나 `label()`에 적은 열에서 오므로, 고정된 메모도 행이 하나인 데이터로 만듭니다. 이 장에서는 `nudge`로 레이블을 점에서 옮기고 `repel`로 레이블끼리 떼어 놓았으며, 막대마다 개수를 적되 그냥 막대, 나란히 놓은 막대, 쌓은 막대에 각각 적어 보았습니다. heatmap의 칸마다 값도 적었습니다. 또 레이블의 색, 크기, 불투명도를 바꾸고, 테두리나 네모를 더하고, 레이블을 돌려 보았습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

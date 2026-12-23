@@ -4735,6 +4735,23 @@ assert 'text-anchor="middle" fill="none" stroke="' not in render_svg(data(_halo_
     "a label with no border must have no halo"
 ok("a border on `text` is a halo under its letters")
 
+# `style(background=)` paints a filled box behind each label, every box before any
+# letter. A border then outlines the box rather than drawing a halo, and the
+# setting is `text`'s alone (ruled 2026-12-22).
+def _boxed(**props):
+    return render_svg(data(_halo_t, name="halo_t") + x(col.x) + y(col.y) + line + text
+                      + label(col.name) + style(**props))
+assert _boxed(background="khaki").count('" fill="khaki"/>') == 3, \
+    "style(background=) on text should draw one box for each label"
+assert 'fill="khaki" stroke="tomato" stroke-width="2"/>' in _boxed(
+    background="khaki", border_color="tomato", border_size=2), \
+    "a border on a label in a box should outline the box"
+refuses("`background` on a point", lambda: render_svg(
+    data(_halo_t, name="halo_t") + x(col.x) + y(col.y) + point + style(background="white")))
+refuses("a `background` that is not a color", lambda: _boxed(background="whte"))
+refuses("a `background` that is not a string", lambda: style(background=True))
+ok("`style(background=)` paints a box behind each label")
+
 # One density layer is smoothed by one bandwidth: the mean of the bandwidths its
 # groups would each choose alone. So two groups of one shape draw one violin,
 # whatever their row counts. Until 2026-09-26 each group took its own, and a

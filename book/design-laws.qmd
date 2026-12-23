@@ -604,7 +604,8 @@ It is available on all five marks drawn as closed shapes: `bar`, `box`,
 only way to draw it. An `area` or a `ribbon` is filled too, but a layered `line`
 traces its edge, so neither takes a border. The letters of a label are filled
 shapes too, so `text` takes both settings, and there they draw a **halo**, a
-band of color under the letters. A mark drawn with a stroke, such as `line`,
+band of color under the letters. When `style(background = )` puts a box behind
+each label, they draw the outline of that box instead. A mark drawn with a stroke, such as `line`,
 takes no border: it is not a filled shape, so it has no separate border.
 
 `style(pattern = )` gives a mark's stroke or fill a **texture**, and each class

@@ -3704,9 +3704,11 @@ reject_setting <- function(name) {
 #' @param border_color  The outline color of a closed shape or a filled region.
 #'   On `text`, setting `border_color` or `border_size` draws a halo around each
 #'   label. Its color is the panel's background unless `border_color` names
-#'   one, and its width is 3 unless `border_size` gives one.
+#'   one, and its width is 3 unless `border_size` gives one. A label in a box
+#'   (see `background`) has the box outlined instead.
 #' @param border_size   The outline width of a closed shape or a filled region;
-#'   on `text`, the width of the halo (see `border_color`).
+#'   on `text`, the width of the halo, or of the box's outline (see
+#'   `border_color`).
 #' @param caps    `TRUE` (default) draws the end caps on an interval; `FALSE`
 #'   leaves it bare.
 #' @param center  `TRUE` (default) draws the dot at the center of an `interval`
@@ -3738,6 +3740,11 @@ reject_setting <- function(name) {
 #'   nodes, in either direction: `"curved"` (the default, strokes that curve
 #'   away from each other) or `"parallel"` (straight strokes side by side). A row
 #'   alone between its two nodes is a straight stroke with either value.
+#' @param background The color of a filled box drawn behind each `text` label,
+#'   such as `"white"`, so that the label is easy to read over what is under it.
+#'   Unset, a label has no box. With a box, `border_color` and `border_size` draw
+#'   its outline: in the letters' color unless `border_color` names one, and 1
+#'   wide unless `border_size` gives a width.
 #' @param ...     Further settings; an unknown one is refused by name rather
 #'   than ignored.
 #' @return A `gog_atom` added to a plot with `+`.
@@ -3759,7 +3766,8 @@ reject_setting <- function(name) {
 style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
                   border_color = NULL, border_size = NULL, caps = NULL,
                   center = NULL, nudge = NULL, pattern = NULL, arrow = NULL,
-                  reach = NULL, angle = NULL, gap = NULL, two_way = NULL, ...) {
+                  reach = NULL, angle = NULL, gap = NULL, two_way = NULL,
+                  background = NULL, ...) {
   # `...` exists only to be refused.  Without it R answers an unknown setting
   # with "unused argument (colour = ...)", which names neither the fix nor even
   # the package — the one message in the four bindings that taught nothing.
@@ -3773,7 +3781,8 @@ style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
   props <- list(color = color, opacity = opacity, size = size, shape = shape,
                 border_color = border_color, border_size = border_size, caps = caps,
                 center = center, nudge = nudge, pattern = pattern, arrow = arrow,
-                reach = reach, angle = angle, gap = gap, two_way = two_way)
+                reach = reach, angle = angle, gap = gap, two_way = two_way,
+                background = background)
   props <- props[!vapply(props, is.null, logical(1))]
 
   if (length(props) == 0L) {
@@ -3784,9 +3793,11 @@ style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
   # Type-check here rather than in Rust: the R caller gets the error at the
   # line that wrote it, and a length-2 vector never reaches the wire as an
   # array where a scalar is expected. `border_color` is the outline color of a
-  # filled mark (the fill is `color`); `border_size` its width.
-  string_eg <- c(color = "\"tomato\"", shape = "\"square\"", border_color = "\"black\"")
-  for (nm in c("color", "shape", "border_color")) {
+  # filled mark (the fill is `color`); `border_size` its width. `background` is the
+  # color of the box behind a `text` label.
+  string_eg <- c(color = "\"tomato\"", shape = "\"square\"", border_color = "\"black\"",
+                 background = "\"white\"")
+  for (nm in c("color", "shape", "border_color", "background")) {
     v <- props[[nm]]
     if (!is.null(v) && (!is.character(v) || length(v) != 1L)) {
       stop("gog: `style(", nm, " = )` needs a single string, e.g. ",

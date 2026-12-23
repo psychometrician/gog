@@ -285,6 +285,10 @@ impl PanelGrid {
         // left edge, measured by the caller on a layout already made, since only
         // a layout says where the first tick stands. 0 when nothing hangs past.
         x_lean: f64,
+        // How far below the panel the names a layer writes there reach (a flat
+        // shared flow's, `text::style(size =, angle =, background =)`), measured by
+        // the caller. 0 when no layer writes under its panel.
+        names_foot: f64,
         // `theme(axis_label = "beside")` — the y name turns and moves into the
         // left margin, so the band it costs moves from the top to the side. The
         // x name stays in the same band either way and only its anchor changes,
@@ -370,9 +374,14 @@ impl PanelGrid {
         } else {
             tick_h / 2.0 + GIVEN_UP_PAD
         };
+        // Names a layer writes under the panel are its own size, turned its own way
+        // and maybe in a box, where the band above is one row of the axis's
+        // letters. The foot's base is empty, so they may stand in it.
+        let foot = if fit.draw_x_axis { 10.0 } else { given_up_foot };
+        let tick_band = tick_band.max(names_foot + GIVEN_UP_PAD - foot);
         let pad_bottom = tick_band
             + if !x_label.is_empty() { label_h + 8.0 } else { 0.0 }
-            + if fit.draw_x_axis { 10.0 } else { given_up_foot }
+            + foot
             + legend.bottom
             + caption_band(font_sm, heads.caption);
 
@@ -1036,6 +1045,7 @@ mod tests {
             ratio,
             tick_angle,
             0.0,
+            0.0,
             false,
             has_play,
             wrap,
@@ -1098,7 +1108,7 @@ mod tests {
     fn the_left_margin_holds_the_lean_of_turned_names() {
         let t = nice_ticks(0.0, 10.0, 5);
         let leaning = |lean: f64| PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), &t, &t, "X", "Y",
-            Heads::default(), LegendRoom::default(), vec![], vec![], None, Some(45.0), lean, false, false,
+            Heads::default(), LegendRoom::default(), vec![], vec![], None, Some(45.0), lean, 0.0, false, false,
             None, None, (false, false), (0.0, 0.0), (0.0, 0.0), Fit::free()).panels[0].rect.x0;
         assert_eq!(leaning(10.0), leaning(0.0), "the y numbers' margin already holds a short lean");
         assert!((leaning(120.0) - (120.0 + GIVEN_UP_PAD)).abs() < 1e-9, "{}", leaning(120.0));
@@ -1120,7 +1130,7 @@ mod tests {
         let ticked = nice_ticks(0.0, 10.0, 5);
         let bare = |xt: &TickSpec, yt: &TickSpec, xl: &str, yl: &str| {
             PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), xt, yt, xl, yl,
-                               Heads::default(), LegendRoom::default(), vec![], vec![], None, None, 0.0, false, false,
+                               Heads::default(), LegendRoom::default(), vec![], vec![], None, None, 0.0, 0.0, false, false,
                                None, None, (false, false), (0.0, 0.0), (0.0, 0.0), Fit::free())
         };
         let cube = bare(&empty, &empty, "", "");

@@ -5919,9 +5919,10 @@ export declare function card(...columns: Column[]): Atom;
  * @param {string} [props.border_color] The outline color of a filled mark. On
  *   `text`, setting `border_color` or `border_size` draws a halo around each
  *   label. Its color is the panel's background unless `border_color` names
- *   one, and its width is 3 unless `border_size` gives one.
+ *   one, and its width is 3 unless `border_size` gives one. A label in a box
+ *   (see `background`) has the box outlined instead.
  * @param {number} [props.border_size] The outline's width; on `text`, the
- *   halo's width (see `border_color`).
+ *   width of the halo, or of the box's outline (see `border_color`).
  * @param {boolean} [props.caps] `true` (the default) draws the end caps on an
  *   `interval`, an error bar; `false` leaves a bare line.
  * @param {boolean} [props.center] `true` (the default) draws the dot at the
@@ -5959,6 +5960,11 @@ export declare function card(...columns: Column[]): Atom;
  *   default, strokes that curve away from each other) or `"parallel"`
  *   (straight strokes side by side). A row alone between its two nodes is a
  *   straight stroke with either value.
+ * @param {string} [props.background] The color of a filled box drawn behind
+ *   each `text` label, such as `"white"`, so that the label is easy to read
+ *   over what is under it. Unset, a label has no box. With a box, `border_color`
+ *   and `border_size` draw its outline: in the letters' color unless
+ *   `border_color` names one, and 1 wide unless `border_size` gives a width.
  * @returns {Atom} The settings, to write into `plot()` after their mark.
  *
  * @example
@@ -6019,11 +6025,13 @@ export declare function style(props: {
    * The outline color of a filled mark. On `text`, setting `border_color` or
    * `border_size` draws a halo around each label. Its color is the panel's
    * background unless `border_color` names one, and its width is 3 unless
-   * `border_size` gives one.
+   * `border_size` gives one. A label in a box (see `background`) has the box
+   * outlined instead.
    */
   border_color?: string;
   /**
-   * The outline's width; on `text`, the halo's width (see `border_color`).
+   * The outline's width; on `text`, the width of the halo, or of the box's
+   * outline (see `border_color`).
    */
   border_size?: number;
   /**
@@ -6085,6 +6093,14 @@ export declare function style(props: {
    * between its two nodes is a straight stroke with either value.
    */
   two_way?: "curved" | "parallel";
+  /**
+   * The color of a filled box drawn behind each `text` label, such as
+   * `"white"`, so that the label is easy to read over what is under it. Unset,
+   * a label has no box. With a box, `border_color` and `border_size` draw its
+   * outline: in the letters' color unless `border_color` names one, and 1 wide
+   * unless `border_size` gives a width.
+   */
+  background?: string;
 }): Atom;
 
 /**

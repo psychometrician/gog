@@ -210,7 +210,6 @@ None of these has a decision in either direction.
 | `sns.violinplot(split=True)` | two groups drawn as the two halves of one violin. `color()` on `ribbon * density` draws the two violins over each other in one slot, and you can see through both |
 | `so.Shift()`, and layers set side by side inside one category's slot | a half violin, a box and the points beside one another in one slot, as in a rain cloud plot. gog has no word that moves a whole layer to one side of its slot |
 | `ax.voxels()` | a filled block inside the cube, bounded on all three axes. A `zone` above the floor of the cube is not bounded on all three axes, and gog does not draw it |
-| `ax.text()` with `bbox=` | text in a box, rather than bare `text`. `style(border_size=)` draws a halo around the letters, not a box |
 | `ax.inset_axes()`, `ax.indicate_inset_zoom()` | a plot inside another plot's panel. A zoomed plot can be placed beside the first, joined with `|`, with `limits` on its axes |
 
 ## If your plot is not here {#if-your-plot-is-not-here}

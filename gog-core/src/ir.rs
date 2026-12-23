@@ -2352,6 +2352,18 @@ pub struct StyleSpec {
     /// a word.
     #[serde(default)]
     pub two_way: Option<String>,
+    /// The color of a filled box drawn behind each `text` label, a label at a time
+    /// (ruled 2026-12-22). Unset, a label has none. `theme(background = )` is the
+    /// same word for the same thing one size up: what is painted behind the panel.
+    ///
+    /// **Text-only**, `nudge`'s class: the box is as wide as the label's own words,
+    /// and no other mark draws words. It is a setting and not a channel, since it is
+    /// there to make a label readable and not to say anything about the row. With
+    /// it set, `border_color` and `border_size` outline the box, where without it
+    /// they draw the halo round the letters: the border goes round the label, which
+    /// is its box when it has one.
+    #[serde(default)]
+    pub background: Option<String>,
 }
 
 impl StyleSpec {
@@ -2371,6 +2383,7 @@ impl StyleSpec {
             && self.angle.is_none()
             && self.gap.is_none()
             && self.two_way.is_none()
+            && self.background.is_none()
     }
 
     /// Which visual features this style sets, paired with the value as written.

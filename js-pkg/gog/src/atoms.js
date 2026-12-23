@@ -4527,7 +4527,7 @@ export function card(...columns) {
 // Settings — they fix a value, map nothing, and earn no legend (spec §7)
 // ---------------------------------------------------------------------------
 
-const STYLE_STRINGS = ["color", "shape", "border_color"];
+const STYLE_STRINGS = ["color", "shape", "border_color", "background"];
 const STYLE_NUMBERS = ["opacity", "size", "border_size", "angle", "gap"];
 const STYLE_FLAGS = ["caps", "center"];
 const STYLE_VALUES = {
@@ -4549,6 +4549,7 @@ const STYLE_PROPS = [
 const STYLE_EXAMPLES = {
   color: '"tomato"', shape: '"square"', border_color: '"black"',
   opacity: "0.3", size: "6", border_size: "1.5", angle: "90", gap: "0.2",
+  background: '"white"',
 };
 // What a setting does, said after the values it takes, in the same words as the
 // other three bindings.
@@ -4605,9 +4606,10 @@ const BRITISH_SETTINGS = {
  * @param {string} [props.border_color] The outline color of a filled mark. On
  *   `text`, setting `border_color` or `border_size` draws a halo around each
  *   label. Its color is the panel's background unless `border_color` names
- *   one, and its width is 3 unless `border_size` gives one.
+ *   one, and its width is 3 unless `border_size` gives one. A label in a box
+ *   (see `background`) has the box outlined instead.
  * @param {number} [props.border_size] The outline's width; on `text`, the
- *   halo's width (see `border_color`).
+ *   width of the halo, or of the box's outline (see `border_color`).
  * @param {boolean} [props.caps] `true` (the default) draws the end caps on an
  *   `interval`, an error bar; `false` leaves a bare line.
  * @param {boolean} [props.center] `true` (the default) draws the dot at the
@@ -4645,6 +4647,11 @@ const BRITISH_SETTINGS = {
  *   default, strokes that curve away from each other) or `"parallel"`
  *   (straight strokes side by side). A row alone between its two nodes is a
  *   straight stroke with either value.
+ * @param {string} [props.background] The color of a filled box drawn behind
+ *   each `text` label, such as `"white"`, so that the label is easy to read
+ *   over what is under it. Unset, a label has no box. With a box, `border_color`
+ *   and `border_size` draw its outline: in the letters' color unless
+ *   `border_color` names one, and 1 wide unless `border_size` gives a width.
  * @returns {Atom} The settings, to write into `plot()` after their mark.
  *
  * @example

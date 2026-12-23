@@ -19749,6 +19749,218 @@ fn a_label_reads_on_its_panel_and_inside_its_halo() {
     assert_eq!(draw(Some("black"), None, Some("tomato")), ["tomato"; 2], "a color that is set is kept");
 }
 
+/// The boxes drawn behind a layer's labels, in drawing order: each one's bounds on the
+/// page (left, right, top, bottom), its fill, and its outline's color if it has one.
+fn label_boxes(svg: &str, fill: &str) -> Vec<([f64; 4], Option<String>)> {
+    svg.lines().filter(|l| l.trim_start().starts_with("<path") && l.contains(&format!(r#" fill="{fill}""#)))
+        .map(|l| {
+            let d = l.split(" d=\"").nth(1).unwrap().split('"').next().unwrap();
+            let v: Vec<f64> = d.split(|c: char| c.is_ascii_alphabetic() || c == ' ' || c == ',')
+                .filter(|w| !w.is_empty()).map(|w| w.parse().unwrap()).collect();
+            let b = v.chunks_exact(2).fold([f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY],
+                |b, p| [b[0].min(p[0]), b[1].max(p[0]), b[2].min(p[1]), b[3].max(p[1])]);
+            (b, l.split(" stroke=\"").nth(1).map(|r| r.split('"').next().unwrap().to_string()))
+        }).collect()
+}
+
+/// **An arc diagram's names stay on the image at the size, turn and box they are drawn
+/// with** (2026-12-22). Their room was measured in the axis's small letters, so a name
+/// the layer made larger, turned or put in a box ran off the edge.
+#[test]
+fn an_arc_diagrams_names_have_the_room_they_are_drawn_in() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![5.0, 3.0, 4.0])
+        .with_str("from", ["Switzerland", "Netherlands", "United Kingdom"].map(String::from).to_vec())
+        .with_str("to", ["Netherlands", "United Kingdom", "Switzerland"].map(String::from).to_vec()))]);
+    let draw = |down: bool, size: Option<f64>, angle: Option<f64>, boxed: bool| {
+        let base = PlotSpec::new().data("t");
+        let mut names = Layer::new(Mark::Text).flow_shared("from", "to")
+            .encode(Channel::Label, crate::transform::NODE_NAME);
+        (names.style.size, names.style.angle) = (size, angle);
+        names.style.background = boxed.then(|| "khaki".into());
+        let spec = if down { base.x("a") } else { base.y("a") }
+            .layer(Layer::new(Mark::Ribbon).flow_shared("from", "to")).layer(names);
+        SvgRenderer::default().render(&spec, &t)
+    };
+    let (w, h) = (SvgRenderer::default().width, SvgRenderer::default().height);
+    for down in [false, true] {
+        for size in [None, Some(26.0)] {
+            for angle in [None, Some(45.0), Some(90.0)] {
+                let boxes = label_boxes(&draw(down, size, angle, true), "khaki");
+                assert_eq!(boxes.len(), 3);
+                for (b, _) in boxes {
+                    // Beside an upright axis, a turned name also hangs along the axis,
+                    // which only the panel's own height can hold.
+                    let along = down || angle.is_none();
+                    assert!(b[0] >= 0.0 && b[1] <= w && (!along || (b[2] >= 0.0 && b[3] <= h)),
+                        "down {down}, size {size:?}, angle {angle:?}: {b:?}");
+                }
+            }
+        }
+    }
+    // With no box, the longest name starts on the image.
+    let svg = draw(false, Some(26.0), None, false);
+    let x: f64 = svg.split("<text x=\"").skip(1).find(|r| r.contains(">United Kingdom<"))
+        .and_then(|r| r.split('"').next()).unwrap().parse().unwrap();
+    assert!(x - estimate_text_width("United Kingdom", 26.0) >= 0.0, "{x}");
+}
+
+/// **`style(background = )` draws one box behind each label, wherever a label is drawn**
+/// (ruled 2026-12-22): in every space, in a region, and beside a flow's slots, where two
+/// of the three writers place the names themselves. So does the halo, which those two
+/// left out. A label with no words names nothing and has no box.
+#[test]
+fn every_label_has_its_box_in_every_space() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![10.0, 20.0, 30.0])
+        .with_float("b", vec![5.0, 15.0, 10.0])
+        .with_str("from", ["p", "p", "q"].map(String::from).to_vec())
+        .with_str("to", ["q", "r", "r"].map(String::from).to_vec())
+        .with_str("n", ["one", "two", "three"].map(String::from).to_vec()))]);
+    let flat = || PlotSpec::new().data("t").x("a").y("b");
+    let named = || Layer::new(Mark::Text).encode(Channel::Label, "n");
+    let flow = |l: Layer, under: Layer| PlotSpec::new().data("t").y("a").layer(under)
+        .layer(l.encode(Channel::Label, crate::transform::NODE_NAME));
+    let (zone, text) = (|| Layer::new(Mark::Zone), || Layer::new(Mark::Text));
+    let net = |l: Layer| PlotSpec::new().data("t").layer(Layer::new(Mark::Edge).layout("from", "to")).layer(l)
+        .coord(CoordSpace::Network(crate::ir::NetworkView::default()));
+    let mut cube = flat().layer(named());
+    cube.z = Some(crate::ir::ChannelDef::field("a"));
+    let mut faceted = flat().layer(named());
+    faceted.facet = Some(crate::ir::FacetSpec { col: Some("to".into()), ..Default::default() });
+    let plots = [
+        ("flat", flat().layer(named())),
+        ("facets", faceted),
+        ("polar", flat().layer(named()).coord(CoordSpace::Polar(Default::default()))),
+        ("map", flat().layer(named()).coord(CoordSpace::Map(Default::default()))),
+        ("globe", flat().layer(named()).coord(CoordSpace::Globe(Default::default()))),
+        ("cube", cube),
+        ("nest", PlotSpec::new().data("t").y("a").layer(named()).coord(CoordSpace::Nest)),
+        ("network", net(text().layout("from", "to").encode(Channel::Label, crate::transform::NODE_NAME))),
+        ("shared flow", flow(text().flow_shared("from", "to"), zone().flow_shared("from", "to"))),
+        ("chord diagram", flow(text().flow_shared("from", "to"), zone().flow_shared("from", "to"))
+            .coord(CoordSpace::Polar(Default::default()))),
+        ("layered flow", flow(text().flow_layered("from", "to"), zone().flow_layered("from", "to"))),
+    ];
+    for (what, spec) in plots {
+        let styled = |background: Option<&str>, border: Option<f64>| {
+            let mut spec = spec.clone();
+            let st = &mut spec.layers.last_mut().unwrap().style;
+            st.background = background.map(String::from);
+            st.border_size = border;
+            SvgRenderer::default().render(&spec, &t)
+        };
+        let svg = styled(Some("khaki"), None);
+        assert_eq!(label_boxes(&svg, "khaki").len(), 3, "{what}: {svg}");
+        let last_box = svg.rfind(" fill=\"khaki\"").unwrap();
+        // The second label: the first may stand in a panel of its own.
+        let words = if svg.contains(">two</text>") { "two" } else { "q" };
+        assert!(svg[last_box..].contains(&format!(">{words}</text>")), "{what}: a box was drawn over the letters");
+        // The border goes round the box when there is one, and round the letters when not.
+        let edged = styled(Some("khaki"), Some(2.0));
+        assert!(label_boxes(&edged, "khaki").iter().all(|(_, e)| e.is_some()), "{what}: {edged}");
+        assert!(!edged.contains(r#"fill="none" stroke=""#) || !edged.contains(r#"stroke-linejoin="round">"#),
+            "{what}: a label in a box has no halo");
+        let halo = styled(None, Some(4.0));
+        assert!(halo.contains(r#"stroke-width="4" stroke-linejoin="round">"#), "{what}: no halo: {halo}");
+    }
+    let blank = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0]).with_float("b", vec![1.0, 2.0])
+        .with_str("n", ["", "two"].map(String::from).to_vec()))]);
+    let mut spec = flat().layer(named());
+    spec.layers[0].style.background = Some("khaki".into());
+    assert_eq!(label_boxes(&SvgRenderer::default().render(&spec, &blank), "khaki").len(), 1);
+}
+
+/// The letters are read against their box, whatever is under it: one that lets half of
+/// what is behind it through is read with what it lets through. An outline takes the
+/// letters' ink unless it names a color, and a width of zero draws none.
+#[test]
+fn a_box_is_the_ground_of_its_own_letters() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0])
+        .with_str("n", ["one", "two"].map(String::from).to_vec()))]);
+    let draw = |panel: Option<&str>, background: &str, edge: Option<&str>, width: Option<f64>| {
+        let mut text = Layer::new(Mark::Text).encode(Channel::Label, "n");
+        text.style.background = Some(background.into());
+        text.style.border_color = edge.map(String::from);
+        text.style.border_size = width;
+        let mut spec = PlotSpec::new().data("t").x("a").y("a").layer(text);
+        spec.theme.background = panel.map(String::from);
+        let svg = SvgRenderer::default().render(&spec, &t);
+        let edges: Vec<_> = label_boxes(&svg, background).into_iter().map(|b| b.1).collect();
+        (label_inks(&svg, &["one", "two"])[0].clone(), edges[0].clone())
+    };
+    let ink = |panel, background| draw(panel, background, None, None).0;
+    assert_eq!(ink(None, "white"), "#28283a");
+    assert_eq!(ink(None, "navy"), "#ffffff");
+    assert_eq!(ink(Some("black"), "white"), "#28283a");
+    assert_eq!(ink(Some("black"), "#ffffff1a"), "#ffffff", "a tenth of white over black is dark");
+    assert_eq!(ink(None, "#0000801a"), "#28283a", "a tenth of navy over a pale panel is pale");
+    assert_eq!(draw(None, "navy", None, None).1, None, "no outline unless one is asked for");
+    assert_eq!(draw(None, "navy", None, Some(1.0)).1.as_deref(), Some("#ffffff"));
+    assert_eq!(draw(None, "navy", Some("tomato"), None).1.as_deref(), Some("tomato"));
+    assert_eq!(draw(None, "navy", Some("tomato"), Some(0.0)).1, None);
+}
+
+/// A box is part of the label's ink: a nudge moves it clear of the dot, `repel` keeps two
+/// apart, the axis leaves room for it, and a region holds it.
+#[test]
+fn a_box_is_counted_as_the_labels_ink() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 1.02, 1.04, 5.0, 3.0])
+        .with_float("b", vec![2.0, 2.01, 2.0, 9.0, 5.0])
+        .with_str("n", ["Norway", "Sweden", "Denmark", "The easternmost", "Chad"].map(String::from).to_vec()))]);
+    let draw = |nudge: Option<&str>, angle: Option<f64>, repel: bool, coord: CoordSpace| {
+        let mut text = Layer::new(Mark::Text).encode(Channel::Label, "n");
+        text.style.background = Some("khaki".into());
+        text.style.nudge = nudge.map(String::from);
+        text.style.angle = angle;
+        if repel { text.transforms.push(Transform::Repel); }
+        let mut spec = PlotSpec::new().data("t").y("b");
+        if !matches!(coord, CoordSpace::Nest) { spec = spec.x("a"); }
+        let under = Layer::new(if matches!(coord, CoordSpace::Nest) { Mark::Bar } else { Mark::Point });
+        SvgRenderer::default().draw(&spec.layer(under).layer(text).coord(coord), &t)
+    };
+    let dots = |svg: &str| -> Vec<(f64, f64, f64)> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<circle")).map(|l| {
+            let n = |a: &str| l.split(&format!(" {a}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+            (n("cx"), n("cy"), n("r"))
+        }).collect()
+    };
+    for nudge in ["up", "down", "left", "right"] {
+        for repel in [false, true] {
+            let svg = draw(Some(nudge), None, repel, CoordSpace::Flat).svg;
+            let (b, _) = label_boxes(&svg, "khaki")[4];
+            let (x, y, r) = dots(&svg)[4];
+            let gap = match nudge { "up" => y - b[3], "down" => b[2] - y, "left" => x - b[1], _ => b[0] - x };
+            assert!(gap > r, "{nudge}, repel {repel}: the box starts {gap} px from the dot's center, inside its {r}");
+        }
+    }
+    let svg = draw(None, None, true, CoordSpace::Flat).svg;
+    let boxes = label_boxes(&svg, "khaki");
+    for (i, (a, _)) in boxes.iter().enumerate() {
+        for (b, _) in &boxes[..i] {
+            assert!(a[0] >= b[1] || b[0] >= a[1] || a[2] >= b[3] || b[2] >= a[3], "two boxes overlap: {a:?} {b:?}");
+        }
+    }
+    // The fourth label stands at the right end of `x`, and the axis makes room for its box.
+    for angle in [None, Some(30.0)] {
+        let d = draw(Some("right"), angle, false, CoordSpace::Flat);
+        let (b, _) = label_boxes(&d.svg, "khaki")[3];
+        assert!(b[1] <= d.panel.x1, "turned {angle:?}: the box reaches {} past a panel that ends at {}", b[1], d.panel.x1);
+    }
+    // In a treemap every box is inside a cell.
+    let svg = draw(None, None, false, CoordSpace::Nest).svg;
+    let cells: Vec<[f64; 4]> = svg.lines().filter(|l| l.trim_start().starts_with("<rect x=")).map(|l| {
+        let n = |a: &str| l.split(&format!(" {a}=\"")).nth(1).unwrap().split('"').next().unwrap().parse::<f64>().unwrap();
+        [n("x"), n("x") + n("width"), n("y"), n("y") + n("height")]
+    }).collect();
+    for (b, _) in label_boxes(&svg, "khaki") {
+        assert!(cells.iter().any(|c| c[0] <= b[0] && b[1] <= c[1] && c[2] <= b[2] && b[3] <= c[3]), "{b:?} is in no cell");
+    }
+}
+
 /// Seven days that rise past 50 on the fourth, once and twice over, for a limit of 50.
 fn past_the_limit() -> HashMap<String, DataFrame> {
     let v = [10.0, 20.0, 30.0, 90.0, 30.0, 20.0, 10.0];

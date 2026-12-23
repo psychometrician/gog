@@ -9003,16 +9003,18 @@ fn settings_grid_agrees_with_the_style_checks() {
     let center = || StyleSpec { center: Some(true), ..Default::default() };
     let nudge  = || StyleSpec { nudge: Some("up".into()), ..Default::default() };
     let angle  = || StyleSpec { angle: Some(90.0), ..Default::default() };
+    let background = || StyleSpec { background: Some("white".into()), ..Default::default() };
     type Check = fn(&mut Vec<Diagnostic>, &Mark, &StyleSpec);
     // A plain layer, with no transform: the grid speaks for the mark itself.
     let plain_border: Check = |out, m, s| check_border(out, m, s, &[], None);
-    let cases: [(Setting, fn() -> StyleSpec, Check); 6] = [
+    let cases: [(Setting, fn() -> StyleSpec, Check); 7] = [
         (Setting::BorderColor, border, plain_border),
         (Setting::BorderSize,  border, plain_border),
         (Setting::Caps,        caps,   check_caps),
         (Setting::Center,      center, check_center),
         (Setting::Nudge,       nudge,  check_nudge),
         (Setting::Angle,       angle,  check_angle),
+        (Setting::Background,  background, check_background),
     ];
     for m in &ALL_MARKS {
         if !is_drawable(m) { continue; } // path/surface are refused before these run
@@ -9048,6 +9050,36 @@ fn settings_matrix_covers_every_setting_and_mark() {
     assert!(sc("caps", "interval") && !sc("caps", "point"));
     assert!(sc("nudge", "text") && !sc("nudge", "line"));
     assert!(sc("angle", "text") && !sc("angle", "point") && !sc("angle", "bar"));
+    assert!(sc("background", "text") && !sc("background", "point") && !sc("background", "zone"));
+}
+
+/// `style(background = )` paints the box behind a label (ruled 2026-12-22), so it is
+/// `text`'s alone. Its value is a color that paints, unless the box has an outline,
+/// which then draws a frame round the label.
+#[test]
+fn a_background_is_a_text_setting_that_paints_something() {
+    let with = |mark: Mark, st: StyleSpec| {
+        let mut layer = Layer::new(mark);
+        if layer.mark == Mark::Text { layer = layer.encode(Channel::Label, "continent"); }
+        layer.style = st;
+        msgs(&check(&base().layer(layer), &data())).join("\n")
+    };
+    let bg = |c: &str| StyleSpec { background: Some(c.into()), ..Default::default() };
+    for c in ["white", "#ffffffb3", "rgb(1, 2, 3)"] {
+        assert_eq!(with(Mark::Text, bg(c)), "", "{c}");
+    }
+    let said = with(Mark::Point, bg("white"));
+    assert!(said.contains("a `point` has no label") && said.contains("`theme(background = )`"), "{said}");
+    assert!(with(Mark::Text, bg("whte")).contains("is not a color. Did you mean \"white\"?"));
+    for c in ["transparent", "none", "#ffffff00"] {
+        assert!(with(Mark::Text, bg(c)).contains("nothing would be drawn behind the labels"), "{c}");
+        let framed = StyleSpec { border_size: Some(1.0), ..bg(c) };
+        assert_eq!(with(Mark::Text, framed), "", "{c} with an outline is a frame");
+        let no_line = StyleSpec { border_color: Some("red".into()), border_size: Some(0.0), ..bg(c) };
+        assert!(with(Mark::Text, no_line).contains("nothing would be drawn"), "{c}");
+        let unseen = StyleSpec { border_color: Some("none".into()), ..bg(c) };
+        assert!(with(Mark::Text, unseen).contains("nothing would be drawn"), "{c}");
+    }
 }
 
 /// `style(angle = )` turns a label, so it is `text`'s alone, and a value that is
@@ -13723,6 +13755,10 @@ fn a_halo_over_a_transparent_panel_names_its_color() {
     assert_eq!(halo_refusals(&spec_with(sized)), 1, "a halo left to a transparent panel is refused");
     let named = Layer::new(Mark::Text).style_border("white", 3.0);
     assert_eq!(halo_refusals(&spec_with(named)), 0, "a halo with its color named draws");
+    let mut boxed = Layer::new(Mark::Text);
+    boxed.style.border_size = Some(3.0);
+    boxed.style.background = Some("white".into());
+    assert_eq!(halo_refusals(&spec_with(boxed)), 0, "a box's outline takes the letters' color");
 }
 
 #[test]

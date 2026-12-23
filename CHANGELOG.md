@@ -16,6 +16,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `panel_height`. It is refused when the two axes have no unit in common, such as
   a category or a date beside a number, and when the panel would be too thin to
   read. A number still sets the panel's width divided by its height.
+- **`style(background = )` draws a box behind each label.** On `text`,
+  `style(background = "white")` puts a filled box in that color behind every
+  label, in every space. With a box, `border_color` and `border_size` draw its
+  outline instead of a halo. Either one alone draws the outline, 1 pixel wide or
+  in the letters' color by default. `repel` moves the boxes apart, a nudge moves
+  the whole box off the dot, and an axis makes room for it. A label with no color of its own is dark or
+  white, whichever is easier to read on its box. It is refused on every other
+  mark, and so is a transparent box with no outline.
 - **`outside = "end"` keeps the values past the limits.** On `color`, `size`
   and `opacity`, `color(life, limits = c(50, 75), outside = "end")` paints a
   value above 75 in the color of 75 and a value below 50 in the color of 50,
@@ -119,8 +127,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **A label is printed in white where white is easier to read.** With no color
   set, `text` printed every label in one dark color, so a number on a dark cell
   or bar was hard to read. Each label is now dark or white, whichever is easier
-  to read on what is under it: a shape, the panel, or the label's own halo. A
-  label partly on a dark bar and partly on a light panel stays dark.
+  to read on what is under it: a shape, the panel, or the label's own halo or
+  box. A see-through fill counts together with what is behind it. A label partly
+  on a dark bar and partly on a light panel stays dark.
   `style(color = )` and a mapped `color` are used as before.
 - **Plots that run one axis in opposite directions share its scale.** In two
   plots of an arrangement that name the same column on the same axis, where one
@@ -163,6 +172,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **The names on an arc diagram stay on the image.** With `style(size = )` or
+  `style(angle = )` on `text * flow(from, to, same_places = TRUE)`, the image
+  left room for small, level names, so a larger name lost its first letters and a
+  turned one most of them. The room is now measured from the names as drawn, and
+  names under the axis turn when they would otherwise touch.
+- **`style(border_size = )` draws a halo on the names of every flow.** On
+  `text * flow(from, to, same_places = TRUE)` and on `text * flow(from, to,
+  layered = TRUE)` was accepted and drew nothing. Both now draw it, as a flow
+  between stages did.
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto
   document rendered to PDF, a plot was made as wide as the text whatever its
   height, so plots arranged in a column could run off the foot of the page. A

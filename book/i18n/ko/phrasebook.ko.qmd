@@ -88,6 +88,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_hline(yintercept = mean(df$v))` | `rule * mean + y(v)`. 모든 행의 평균은 gog가 계산합니다. `x`에 범주형 열도 함께 놓으면, `rule * mean`은 집단마다 그 평균의 위치에 짧은 선을 하나씩 긋습니다([집단마다 통계값에 긋는 선](marks/rule.qmd#a-line-at-each-groups-statistic)) |
 | `geom_text()` | `text + label(g)` |
 | `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`. 레이어의 레이블을 모두 같은 각도만큼 돌립니다. 각도는 도 단위로, 시계 반대 방향으로 잽니다([레이블 돌리기](marks/text.qmd#turning-a-label)) |
+| `geom_label()` | `text + label(g) + style(background = "white", border_size = 1)`. 레이블마다 뒤에 색을 칠한 네모를 그립니다. `border_size`를 빼면 윤곽선 없는 네모가 됩니다([레이블 뒤의 네모](marks/text.qmd#a-box-behind-each-label)) |
 | `geom_path()` | `path`. 행을 데이터에 있는 순서대로 잇습니다 |
 | `geom_segment()` | `path + group(g)`. 선분마다 양 끝을 한 행씩 적은 데이터로 그리며, `g`는 선분의 이름이 든 열입니다. `style(arrow = "end")`를 쓰면 선분마다 두 번째 행에 적은 끝에 화살촉(arrowhead)을 그립니다. ggplot2에서 `arrow = arrow()`를 쓴 것과 같습니다 |
 | `aes(color = g)` | `color(g)` |
@@ -123,6 +124,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `facet_*(scales = "free_y")` | `y(v, free = TRUE)`. 패널마다 따로 맞출 축의 위치 채널에 적습니다. 어느 축인지는 그 채널로 이미 정해지므로, 축을 한 번 더 고르지 않아도 됩니다. |
 | patchwork의 <code>p1 &#124; p2</code>, `p1 / p2` | <code>plot_a &#124; plot_b</code>, `plot_a / plot_b`. patchwork와 같은 연산자 두 개를 씁니다. 연산자가 하는 일은 오른쪽에 무엇을 쓰느냐에 따라 달라집니다. 오른쪽에 그래프를 쓰면 그 그래프가 옆이나 아래에 놓이고, `facet()`을 쓰면 그래프가 패널 여러 개로 나뉩니다. |
 | ggrepel의 `geom_text_repel()` | `text * repel`. 겹침 조정 네 가지 가운데 하나이며, 나머지 세 가지는 `dodge`, `stack`, `jitter`입니다 |
+| ggrepel의 `geom_label_repel()` | `text * repel + label(g) + style(background = "white", border_size = 1)`. `repel`은 네모 없는 레이블을 떼어 놓듯이 네모끼리도 떼어 놓습니다 |
 | ggExtra의 `ggMarginal()` | <code>top / (main &#124; right)</code>. 평범한 그래프 세 개를 합성해서 만듭니다([합성](composition.qmd)) |
 | gganimate의 `transition_time(year)` | `play(year)`. `year`의 값마다 프레임(frame)을 하나씩 그립니다. gganimate는 두 값 사이를 채우는 프레임도 그려 넣지만, gog는 이런 프레임을 그리지 않습니다. 웹 페이지에 놓인 그래프에는 재생을 멈추는 버튼과 프레임을 하나씩 넘겨 보는 버튼이 있습니다([웹 페이지에만 있는 버튼](play.qmd#what-the-page-adds)) |
 | patchwork의 `plot_spacer()`, `plot_layout(widths = )` | 옆에 다른 그래프가 있는 그래프에는 `theme(width = )`를, 위나 아래에 다른 그래프가 있는 그래프에는 `theme(height = )`를 픽셀 단위로 적습니다. 남은 폭이나 높이는 gog가 크기를 정하지 않은 그래프에 나누어 줍니다. 바로 위 줄의 배치(arrangement)에서는 비어 있는 귀퉁이를 채울 그래프를 따로 넣지 않아도 됩니다. |

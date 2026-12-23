@@ -22,12 +22,14 @@
 //! is the wrong default; ggalluvial's strata draw the same white and black.
 use std::fmt::Write;
 use crate::data::DataFrame;
-use crate::ir::{Channel, Layer};
+use crate::ir::{Channel, Layer, StyleSpec};
+use crate::render::ground::{self, Ground, Word};
+use crate::render::marks::text::{halo, label_pad, write_boxes, Backing, BoxedWord};
 use crate::render::palette::{NEUTRAL_INK, PALETTE_GOG};
 use crate::render::pattern::{FillTexture, PatternMap};
-use crate::render::svg::SvgRenderer;
+use crate::render::svg::{SvgRenderer, TEXT_FILL_LIGHT};
 use crate::render::polar::{Polar, RING_NAME_GAP};
-use crate::render::text::{esc, estimate_cap_height, turn_attr, turn_of};
+use crate::render::text::{esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
 use crate::render::{Layout, Whole};
 use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER, FLOW_ARRIVE, FLOW_PATH, FLOW_STAGE, NODE_NAME};
 
@@ -282,6 +284,7 @@ impl SvgRenderer {
         cat_x: Option<&[String]>,
         cat_y: Option<&[String]>,
         down: bool,
+        ground: &Ground<'_>,
     ) {
         let label_field = layer.encodings.get(&Channel::Label).map(|c| c.field.as_str())
             .unwrap_or(NODE_NAME);
@@ -295,8 +298,8 @@ impl SvgRenderer {
         let st = &layer.style;
         let fs = st.size.unwrap_or(self.font_md);
         let opacity = st.opacity.unwrap_or(1.0);
-        let fill = st.color.as_deref().map(esc).unwrap_or_else(|| NEUTRAL_INK.to_string());
         let cap = estimate_cap_height(fs);
+        let gap = name_gap(st, fs, LAYERED_NAME_GAP);
         // `style(angle = )` turns each name about the edge of its slot, anchored at
         // the end nearest the slot so that the name runs away from it, never across
         // it. Written but ignored until 2026-11-27, while the stage flow and the
@@ -307,7 +310,7 @@ impl SvgRenderer {
         // cuts down to the places it draws.
         let number = |s: &str| s.parse::<usize>().unwrap_or(0);
         let last = cats.iter().map(|c| number(c)).max().unwrap_or(0);
-        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}">"##).unwrap();
+        let mut placed: Vec<PlacedName> = Vec::new();
         for r in 0..names.len().min(stage.len()).min(lo.len()).min(hi.len()) {
             let Some(k) = cats.iter().position(|c| *c == stage[r]) else { continue };
             let mid = (lo[r] + hi[r]) / 2.0;
@@ -317,16 +320,16 @@ impl SvgRenderer {
                     let (a, b) = layered_edges(l.map_y(k as f64, ys.0, ys.1));
                     let x = l.map_x(mid, xs.0, xs.1);
                     match after {
-                        true => (x, a.max(b) + LAYERED_NAME_GAP + cap, "middle"),
-                        false => (x, a.min(b) - LAYERED_NAME_GAP, "middle"),
+                        true => (x, a.max(b) + gap + cap, "middle"),
+                        false => (x, a.min(b) - gap, "middle"),
                     }
                 }
                 None => {
                     let (a, b) = layered_edges(l.map_x(k as f64, xs.0, xs.1));
                     let y = l.map_y(mid, ys.0, ys.1) + cap / 2.0;
                     match after {
-                        true => (b + LAYERED_NAME_GAP, y, "start"),
-                        false => (a - LAYERED_NAME_GAP, y, "end"),
+                        true => (b + gap, y, "start"),
+                        false => (a - gap, y, "end"),
                     }
                 }
                 Some(angle) => {
@@ -336,15 +339,15 @@ impl SvgRenderer {
                         let (a, b) = layered_edges(l.map_y(k as f64, ys.0, ys.1));
                         let x = l.map_x(mid, xs.0, xs.1);
                         match after {
-                            true => (x, a.max(b) + LAYERED_NAME_GAP, (0.0, 1.0)),
-                            false => (x, a.min(b) - LAYERED_NAME_GAP, (0.0, -1.0)),
+                            true => (x, a.max(b) + gap, (0.0, 1.0)),
+                            false => (x, a.min(b) - gap, (0.0, -1.0)),
                         }
                     } else {
                         let (a, b) = layered_edges(l.map_x(k as f64, xs.0, xs.1));
                         let y = l.map_y(mid, ys.0, ys.1);
                         match after {
-                            true => (b + LAYERED_NAME_GAP, y, (1.0, 0.0)),
-                            false => (a - LAYERED_NAME_GAP, y, (-1.0, 0.0)),
+                            true => (b + gap, y, (1.0, 0.0)),
+                            false => (a - gap, y, (-1.0, 0.0)),
                         }
                     };
                     // On the page, a name turned by `angle` reads along (cos, -sin),
@@ -365,9 +368,14 @@ impl SvgRenderer {
                     }
                 }
             };
+            placed.push(PlacedName { x, y, anchor, turn: turn.map(|a| (a, x, y)), label: &names[r] });
+        }
+        let fills = write_name_grounds(svg, st, ground, fs, &mut placed);
+        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}">"##).unwrap();
+        for (PlacedName { x, y, anchor, label, .. }, fill) in placed.iter().zip(&fills) {
             writeln!(svg,
                 r#"    <text x="{x:.2}" y="{y:.2}" text-anchor="{anchor}" fill="{fill}" fill-opacity="{opacity:.3}"{}>{}</text>"#,
-                turn_attr(turn, x, y), esc(&names[r]),
+                turn_attr(turn, *x, *y), esc(label),
             ).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();
@@ -546,6 +554,7 @@ impl SvgRenderer {
         down: bool,
         pol: Option<&Polar>,
         angle: Option<f64>,
+        ground: &Ground<'_>,
     ) {
         let label_field = layer.encodings.get(&Channel::Label).map(|c| c.field.as_str())
             .unwrap_or(NODE_NAME);
@@ -558,17 +567,16 @@ impl SvgRenderer {
         let st = &layer.style;
         let fs = st.size.unwrap_or(self.font_md);
         let opacity = st.opacity.unwrap_or(1.0);
-        let fill = st.color.as_deref().map(esc).unwrap_or_else(|| NEUTRAL_INK.to_string());
         let cap = estimate_cap_height(fs);
         let line = SharedLine::new(l, down);
         // Outside the panel, in the room the frame left them, so not clipped to it.
-        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}">"##).unwrap();
+        let mut placed: Vec<PlacedName> = Vec::new();
         for r in 0..names.len().min(lo.len()).min(hi.len()) {
             let mid = (lo[r] + hi[r]) / 2.0;
             let (x, y, turn, anchor) = match pol {
                 Some(p) => {
                     let t = p.angle(count_u(mid, xs, ys, down));
-                    let (x, y) = p.polar_px(t, p.r_max + RING_NAME_GAP);
+                    let (x, y) = p.polar_px(t, p.r_max + name_gap(st, fs, RING_NAME_GAP));
                     // Each name runs outward from the ring, read left to right on
                     // either side: on the left half it is turned a half turn more
                     // and anchored at its end, so it never reads upside down.
@@ -580,7 +588,7 @@ impl SvgRenderer {
                     // Under the axis, at the slot's middle: upright when the names
                     // fit side by side, and turned otherwise, ending at the axis.
                     let along = line.along(mid, l, xs, ys);
-                    let y = l.y1 + SHARED_NAME_GAP;
+                    let y = l.y1 + name_gap(st, fs, SHARED_NAME_GAP);
                     match st.angle.or(angle).filter(|a| *a != 0.0) {
                         Some(a) => {
                             // A name turned upright is centered on its slot by half
@@ -594,19 +602,127 @@ impl SvgRenderer {
                 None => {
                     // Left of the axis, level with the slot's middle.
                     let along = line.along(mid, l, xs, ys);
-                    let x = l.x0 - SHARED_NAME_GAP;
+                    let x = l.x0 - name_gap(st, fs, SHARED_NAME_GAP);
                     (x, along + cap / 2.0, st.angle.map(|a| (-a, x, along)), "end")
                 }
             };
-            let turned = turn.map(|(a, tx, ty)| format!(r#" transform="rotate({a:.2} {tx:.2} {ty:.2})""#))
-                .unwrap_or_default();
+            // Page rotations run clockwise, and a label's turn the other way.
+            placed.push(PlacedName { x, y, anchor, turn: turn.map(|(a, tx, ty)| (-a, tx, ty)), label: &names[r] });
+        }
+        // On the plane the names stand outside the panel, on the white page.
+        let page = Ground { color: "white", from: ground.from };
+        let fills = write_name_grounds(svg, st, if pol.is_some() { ground } else { &page }, fs, &mut placed);
+        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}">"##).unwrap();
+        for (name, fill) in placed.iter().zip(&fills) {
             writeln!(svg,
-                r#"    <text x="{x:.2}" y="{y:.2}"{turned} text-anchor="{anchor}" fill="{fill}" fill-opacity="{opacity:.3}">{}</text>"#,
-                esc(&names[r]),
+                r#"    <text x="{:.2}" y="{:.2}"{} text-anchor="{}" fill="{fill}" fill-opacity="{opacity:.3}">{}</text>"#,
+                name.x, name.y, name.turned(), name.anchor, esc(name.label),
             ).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();
     }
+}
+
+/// A name a flow writes beside its slot, placed: where its baseline starts, which
+/// end of it stands there, and its turn (degrees counterclockwise, and the point it
+/// turns about).
+struct PlacedName<'a> {
+    x: f64,
+    y: f64,
+    anchor: &'static str,
+    turn: Option<(f64, f64, f64)>,
+    label: &'a str,
+}
+
+impl PlacedName<'_> {
+    fn turned(&self) -> String {
+        self.turn.map_or_else(String::new, |(a, cx, cy)| turn_attr(Some(a), cx, cy))
+    }
+}
+
+/// The gap between a slot and its name: `least`, or as much as keeps the name's box
+/// 3 pixels off the slot when it has one (`style(background = )`).
+fn name_gap(st: &StyleSpec, fs: f64, least: f64) -> f64 {
+    match label_pad(st, fs).0 {
+        pad if pad > 0.0 => least.max(pad + 3.0),
+        _ => least,
+    }
+}
+
+/// How far a flat shared flow's names reach past its count axis: below it when the
+/// axis runs across the page (`down`), left of it when it runs up. Read from what
+/// [`SvgRenderer::write_shared_names`] writes, the layer's own size, turn and box,
+/// so the margin holds the names as drawn. `angle` is the axis's (`tick_angle`,
+/// stated or turned for crowding), which the names under it follow and the names
+/// beside it do not.
+pub(crate) fn shared_name_reach(
+    st: &StyleSpec, font_md: f64, angle: Option<f64>, names: &[String], down: bool,
+) -> f64 {
+    let fs = st.size.unwrap_or(font_md);
+    let widest = names.iter().map(|n| estimate_text_width(n, fs)).fold(0.0, f64::max);
+    if widest == 0.0 {
+        return 0.0;
+    }
+    let (pad, pad_v) = label_pad(st, fs);
+    let turn = if down { st.angle.or(angle) } else { st.angle }.unwrap_or(0.0).to_radians();
+    let (sin, cos) = (turn.sin().abs(), turn.cos().abs());
+    // A name is held at its end, or its top when it is upright under the axis.
+    // The tail of a "g" hangs a quarter of the size under its line, inside any box.
+    let (long, tall) = (widest + pad, estimate_cap_height(fs) + pad_v.max(fs / 4.0));
+    name_gap(st, fs, SHARED_NAME_GAP) + if down { long * sin + tall * cos } else { long * cos + tall * sin }
+}
+
+/// What a shared or a layered flow draws behind its names, a box or a halo, and the
+/// ink each name takes. The two writers place names their own way and read `style()`
+/// here, so neither can leave a setting out: both ignored a halo until 2026-12-22,
+/// while the stage flow, which `write_text` names, drew it.
+fn write_name_grounds(
+    svg: &mut String, st: &StyleSpec, ground: &Ground<'_>, fs: f64, names: &mut [PlacedName],
+) -> Vec<String> {
+    let set = st.color.as_deref().map(esc);
+    let count = names.len();
+    let default = || vec![set.clone().unwrap_or_else(|| NEUTRAL_INK.to_string()); count];
+    if let Some(back) = Backing::of(st) {
+        // Held by its middle, so the letters keep the same air at both ends of the
+        // box whatever the font makes of their width (`write_text`'s rule).
+        for n in names.iter_mut() {
+            let half = estimate_text_width(n.label, fs) / 2.0;
+            n.x += match n.anchor { "start" => half, "end" => -half, _ => 0.0 };
+            n.anchor = "middle";
+        }
+        let words: Vec<Word> = names.iter().map(|n| Word::written(
+            (n.x, n.y), n.anchor, estimate_text_width(n.label, fs), estimate_cap_height(fs) / 2.0, n.turn,
+        )).collect();
+        let boxes = |inks: Option<&[String]>| -> Vec<BoxedWord> {
+            words.iter().enumerate()
+                .filter(|(i, _)| !names[*i].label.trim().is_empty())
+                .map(|(i, w)| BoxedWord { word: *w, fs, ink: inks.map(|v| v[i].clone()) })
+                .collect()
+        };
+        let unboxed = svg.len();
+        write_boxes(svg, &back, None, &boxes(None));
+        let inks = match &set {
+            Some(_) => default(),
+            None => ground::inks(&svg[ground.from..], &words, NEUTRAL_INK, TEXT_FILL_LIGHT)
+                .into_iter().map(String::from).collect(),
+        };
+        svg.truncate(unboxed);
+        write_boxes(svg, &back, None, &boxes(Some(&inks)));
+        return inks;
+    }
+    let Some((w, c)) = halo(st, ground.color) else { return default() };
+    writeln!(svg,
+        r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="none" stroke="{}" stroke-width="{w}" stroke-linejoin="round">"##,
+        esc(c)
+    ).unwrap();
+    for n in names.iter() {
+        writeln!(svg, r#"    <text x="{:.2}" y="{:.2}"{} text-anchor="{}">{}</text>"#,
+            n.x, n.y, n.turned(), n.anchor, esc(n.label)).unwrap();
+    }
+    writeln!(svg, "  </g>").unwrap();
+    // A halo is the ground of its own letters.
+    let ink = crate::color::better_ink(c, NEUTRAL_INK, TEXT_FILL_LIGHT).unwrap_or(NEUTRAL_INK);
+    vec![set.unwrap_or_else(|| ink.to_string()); count]
 }
 
 /// A layered flow's slot thickness along the layers, in pixels. Thin, as a

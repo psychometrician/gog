@@ -20,6 +20,7 @@ style(
   angle = NULL,
   gap = NULL,
   two_way = NULL,
+  background = NULL,
   ...
 )
 }
@@ -42,10 +43,12 @@ shape).}
 \item{border_color}{The outline color of a closed shape or a filled region.
 On \code{text}, setting \code{border_color} or \code{border_size} draws a halo around each
 label. Its color is the panel's background unless \code{border_color} names
-one, and its width is 3 unless \code{border_size} gives one.}
+one, and its width is 3 unless \code{border_size} gives one. A label in a box
+(see \code{background}) has the box outlined instead.}
 
 \item{border_size}{The outline width of a closed shape or a filled region;
-on \code{text}, the width of the halo (see \code{border_color}).}
+on \code{text}, the width of the halo, or of the box's outline (see
+\code{border_color}).}
 
 \item{caps}{\code{TRUE} (default) draws the end caps on an interval; \code{FALSE}
 leaves it bare.}
@@ -86,6 +89,12 @@ leaves half as much, and the default is 0.02.}
 nodes, in either direction: \code{"curved"} (the default, strokes that curve
 away from each other) or \code{"parallel"} (straight strokes side by side). A row
 alone between its two nodes is a straight stroke with either value.}
+
+\item{background}{The color of a filled box drawn behind each \code{text} label,
+such as \code{"white"}, so that the label is easy to read over what is under it.
+Unset, a label has no box. With a box, \code{border_color} and \code{border_size} draw
+its outline: in the letters' color unless \code{border_color} names one, and 1
+wide unless \code{border_size} gives a width.}
 
 \item{...}{Further settings; an unknown one is refused by name rather
 than ignored.}

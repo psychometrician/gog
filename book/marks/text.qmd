@@ -885,6 +885,76 @@ layer written later is drawn on top, so its halos can cover the letters of an
 earlier `text` layer. A halo does not move overlapping labels apart.
 That is the job of [`repel`](#repel-moving-labels-off-each-other).
 
+## A box behind each label {#a-box-behind-each-label}
+
+`style(background = )` draws a filled **box** behind each label, in the color you
+give. A halo hides the marks only in a thin band around the letters. A box hides
+everything under the whole label. Here are the ten most populous countries again, each name
+in a white box with a thin outline:
+
+```{r}
+data(gapminder_2007) + point + style(color = "#9e9e9e") +
+  x(gdp, scale = "log") + y(life) +
+  data(gm_populous) + text * repel + label(country) +
+  style(background = "white", border_size = 0.5) +
+  x_label("GDP per person") + title("Each name in a box") +
+  theme(background = "white", grid = "none")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, and also
+text from the ten most populous countries, derived by repel, label by country,
+with background white and border size 0.5."*
+
+`repel` treats the box as part of the label, so it moves the boxes off each
+other. A nudge also counts the box: it moves the label until the whole box is
+off the dot. Bangladesh and Pakistan ended up away from their dots, so a thin
+line joins each of these two boxes to its dot.
+
+With a box, `border_size` and `border_color` draw the outline of the box, and
+there is no halo. Either one alone draws an outline: an unset width is 1 pixel,
+and an unset color is the color of the letters. With neither, the box has no
+outline.
+
+A box can also mark each value on a line, in place of a dot. The next two plots
+use the `gm_twelve` table, shown in the section [Numbers in the cells of a
+heatmap](#numbers-in-the-cells-of-a-heatmap). Each number is the mean life
+expectancy of the twelve countries in one year, drawn on the line at that year:
+
+```{r}
+((data(gm_twelve) + line * mean + style(color = "steelblue", size = 3) +
+    x(year) + y(life) + text * mean + label(life, decimals = 0) +
+    style(background = "white", border_color = "steelblue", border_size = 1.5) +
+    y_label("Mean life expectancy") + title("White boxes, outlined") +
+    theme(background = "white")) |
+   (data(gm_twelve) + line * mean + style(color = "steelblue", size = 3) +
+      x(year) + y(life) + text * mean + label(life, decimals = 0) +
+      style(background = "steelblue") +
+      y_label("Mean life expectancy") + title("Boxes in the line's color") +
+      theme(background = "white"))) +
+  theme(width = 1100, height = 420)
+```
+
+*"Given the gapminder twelve: lines derived by mean, x is year, y is life, and
+also text derived by mean, label by life with 0 decimal places, with background
+white, border color steelblue and border size 1.5, beside lines derived by mean,
+x is year, y is life, and also text derived by mean, label by life with 0 decimal
+places, with background steelblue."*
+
+Neither sentence sets a color for the numbers. gog prints each number dark or
+white, whichever is easier to read on its box: dark on white, and white on blue.
+
+To let the marks under a box show through it, give its color as a hex code with
+two more digits, as in `"#ffffffb3"`, a white that is 70% opaque. `opacity` does
+not do this: it fades the letters and leaves the box as it is. As with halos,
+every box in a layer is drawn before any of that layer's letters, so within one
+layer a box never hides another label's letters. Boxes can still overlap, and
+`repel` moves them apart.
+
+A halo hides less of the plot than a box, so use a halo where readers still need
+to see the marks around a name. Use a box where a label crosses many marks, or
+where the label should look like a separate object, as the numbers on the line
+do.
+
 ## Turning a label {#turning-a-label}
 
 A note beside a vertical line is easiest to read when it is written along the
@@ -917,8 +987,8 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 the milestones: rules, x is at; then given the milestones: text, x is at, y is
 value, label by note, with angle 90."*
 
-Each note is now parallel to its line, and the halo from the section above
-hides the line behind its letters. The two notes do not crowd each other, so
+Each note is now parallel to its line, and the halo from [an earlier
+section](#a-halo-around-each-label) hides the line behind its letters. The two notes do not crowd each other, so
 the plot needs no `repel`. Where turned labels do crowd, `text * repel` keeps
 them apart: `repel` measures each label by the space it takes after turning.
 
@@ -1353,9 +1423,9 @@ closest categories into a tree, which [`path`](path.qmd) draws.
 
 The section [Styling: one color, one size](#styling-one-color-one-size) set a
 color and a size. Those are two entries in a longer list, and the whole of it is
-here: which color, how
-transparent, which size, which way to shift the label, by how many degrees to turn it, and
-the color and width of its halo. A setting gives one value to every label in
+here. Others set the label's opacity, nudge it, or turn it. The rest draw a halo
+around its letters or a box behind it, and set the color and width of the halo or
+of the box's outline. A setting gives one value to every label in
 the layer. Three of them, `color`, `size` and `opacity`, can instead be mapped
 from a column, as the sections above show. Each mark takes its own settings.
 The [Setting vs mapping](../style.qmd) chapter shows how a setting differs from
@@ -1367,7 +1437,7 @@ mapping a column. These are a text mark's settings, with the values each accepts
 mark_options("text")
 ```
 
-`nudge` and `angle` are the two settings only `text` has. `nudge` exists so a
+`nudge`, `angle` and `background` are the three settings only `text` has. `nudge` exists so a
 layered `point + text` does not draw the label on top of the dot. The plot uses
 the `medals` table, shown in the section [The mark and its
 content](#the-mark-and-its-content):
@@ -1457,7 +1527,7 @@ always come from a column, through `label()`, so even a fixed note is a table of
 one row. This chapter moved labels off their points with `nudge` and off one
 another with `repel`, and put a count on each bar, plain, dodged or stacked, and
 a value in each cell of a heatmap. It also changed how the words look: their
-color, size and opacity, a halo, and an angle.
+color, size and opacity, a halo, a box, and an angle.
 
 ## What comes next {#what-comes-next}
 

@@ -730,6 +730,51 @@ pub(super) fn check_nudge(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleS
     }
 }
 
+/// `background` paints a box behind each `text` label (spec §4, ruled 2026-12-22).
+/// Text-only, since the box is as wide as the label's words. The value is a color,
+/// and one that paints something: a box with no fill and no outline would be a
+/// setting accepted and nothing drawn (§12). A transparent fill with an outline is
+/// a frame round the label, so it passes.
+pub(super) fn check_background(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleSpec) {
+    let Some(c) = style.background.as_deref() else { return };
+    if !mark_takes_setting(mark, Setting::Background) {
+        let m = mark_name(mark);
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(background = )` is a `text` setting — it paints a box behind \
+                 each label — and {} `{m}` has no label. `style(color = )` sets the color of \
+                 the `{m}` itself, and `theme(background = )` the color behind the panel.",
+                article(m)
+            ),
+        });
+        return;
+    }
+    if !is_valid_color(c) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(background = \"{c}\")` is not a color.{}",
+                color_advice(c)
+            ),
+        });
+        return;
+    }
+    let outlined = style.border_size.map_or(style.border_color.is_some(), |w| w > 0.0)
+        && !style.border_color.as_deref().is_some_and(crate::color::paints_nothing);
+    if crate::color::paints_nothing(c) && !outlined {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(background = \"{c}\")` paints nothing, and the box has no outline, \
+                 so nothing would be drawn behind the labels. Give the box a color, such as \
+                 `style(background = \"white\")`, give it an outline with \
+                 `style(border_size = 1)`, or leave `background` out."
+            ),
+        });
+    }
+}
+
 /// `angle` turns a `text` label, in degrees counterclockwise from horizontal
 /// (spec §5, "A turned label"). Text-only, `nudge`'s geometry class: a word is the
 /// one glyph read along a direction. Any finite number of degrees is a turn, so
@@ -1036,9 +1081,11 @@ pub(super) fn check_pattern(out: &mut Vec<Diagnostic>, mark: &Mark, style: &Styl
 /// nothing. An unset `border_color` is the panel's background (`write_halos`),
 /// and a `transparent` or `none` background would stroke the halo in no color at
 /// all: the setting accepted and nothing drawn, which §12 forbids. The fix is one
-/// word, so the refusal names it.
+/// word, so the refusal names it. With a `background` set the border outlines the
+/// label's box, in the letters' color, and asks nothing of the panel.
 pub(super) fn check_halo_ground(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleSpec, spec: &PlotSpec) {
     let asks_for_panel_color = *mark == Mark::Text
+        && style.background.is_none()
         && style.border_color.is_none()
         && style.border_size.is_some_and(|w| w > 0.0);
     let see_through = spec.theme.resolved().background.as_deref()

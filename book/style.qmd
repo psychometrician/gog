@@ -80,7 +80,7 @@ companion grid: what a mark lets you *map* rather than set.
 #| results: asis
 # Generated from `gog-cli --rules` (its `settings` block), so this grid cannot
 # drift from what `style()` actually accepts: the five channel-backed settings
-# come from each channel's `settable` flag, the nine style-only ones from the
+# come from each channel's `settable` flag, the eleven style-only ones from the
 # engine's own checks. `mark_takes_setting` is the single source behind both the
 # grid and the refusal you get for an illegal one.
 cli    <- find_gog_cli()
@@ -214,7 +214,9 @@ shows how to find those two digits for any opacity.
 
 On `text`, the same two settings draw a **halo**, a band of color under the
 letters. The section [A halo around each label](marks/text.qmd#a-halo-around-each-label)
-shows one.
+shows one. When `background` puts each label in a box, they draw the outline of
+that box instead ([A box behind each
+label](marks/text.qmd#a-box-behind-each-label)).
 
 A curve fill (`area`, `ribbon`) takes no border. Its edge is a data curve,
 so you draw it as a `line` layer (`area + line`, `line * bounds`), and a line
@@ -227,20 +229,21 @@ categories drawn as crosses go without a border, and gog prints a message that
 names them.
 
 If you set `border_size` without `border_color`, gog chooses the outline's color
-in one of three ways. A bar, a box or a surface draws the outline in the color
+in one of four ways. A bar, a box or a surface draws the outline in the color
 of its fill. In a histogram the outline is drawn in the panel's background
 color instead. It separates one bar from the next, as the section [The panel's
 background](#the-panels-background) shows. A zone's outline and a halo on
-`text` are drawn in that background color too. A point draws no line around
-itself, so its outline is a fixed dark gray.
+`text` are drawn in that background color too. The outline of a label's box takes
+the color of the label's letters. A point draws no line around itself, so its
+outline is a fixed dark gray.
 
-The last eight rows of [the grid](#what-you-can-set) above each control one part
+The last nine rows of [the grid](#what-you-can-set) above each control one part
 of a mark's drawing. `caps` shows or hides the caps at the ends of a whisker, on
 an [`interval`](marks/interval.qmd) and a [`box`](marks/box.qmd). `center` shows
 or hides an interval's center dot. `nudge` moves a [`text`](marks/text.qmd)
 label off its position. `arrow` draws an arrowhead at one end, or both ends, of
 a [`path`](marks/path.qmd) or an [`edge`](marks/edge.qmd). `reach` says how far
-a [`rule`](marks/rule.qmd) reaches across the panel. And `angle` turns the
+a [`rule`](marks/rule.qmd) reaches across the panel. `angle` turns the
 labels of a `text` layer by a number of degrees ([Turning a
 label](marks/text.qmd#turning-a-label)). `gap` sets how much of the slot of a
 [`bar`](marks/bar.qmd), a [`box`](marks/box.qmd) or a [`zone`](marks/zone.qmd)
@@ -249,7 +252,8 @@ bar](marks/bar.qmd#the-gap-beside-each-bar)). In a mosaic it sets the space
 between the cells ([The gap between the
 cells](partition.qmd#the-gap-between-the-cells)). `two_way` sets how an `edge` draws
 two rows that join the same two nodes: as two curves, or as two straight strokes
-side by side ([What you can set](marks/edge.qmd#what-you-can-set)). A row has a ✅ under every mark
+side by side ([What you can set](marks/edge.qmd#what-you-can-set)). And `background`
+draws a filled box behind each label of a `text` layer. A row has a ✅ under every mark
 that has the part its setting controls. For `caps` that part is a whisker; for
 `arrow`, a start and an end that come from the data.
 
@@ -598,9 +602,10 @@ The table above has a column for five of the kernel's eleven channels. The other
 six, `x`, `y`, `z`, `group`, `label` and `play`, are only ever mapped, and they
 have no row on the settings grid either. Positions, groups, labels and the steps
 of an animation come from data, or they do not exist at all. There is nothing to
-set. Ten settings are only ever set, and never appear on the [channel
+set. Eleven settings are only ever set, and never appear on the [channel
 grid](combinations.qmd). `border_color`, `border_size`, `caps`, `center`,
-`nudge`, `angle`, `arrow`, `reach`, `gap` and `two_way` read no column.
+`nudge`, `angle`, `arrow`, `reach`, `gap`, `two_way` and `background` read no
+column.
 
 ## Mapping and setting the same property {#mapping-and-setting-the-same-property}
 

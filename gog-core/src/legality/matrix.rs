@@ -41,12 +41,14 @@ pub const ALL_CHANNELS: [Channel; 11] = [
 pub(super) enum Setting {
     Color, Opacity, Size, Shape, Pattern,
     BorderColor, BorderSize, Caps, Center, Nudge, Arrow, Reach, Angle, Gap, TwoWay,
+    Background,
 }
 
-pub(super) const ALL_SETTINGS: [Setting; 15] = [
+pub(super) const ALL_SETTINGS: [Setting; 16] = [
     Setting::Color, Setting::Opacity, Setting::Size, Setting::Shape, Setting::Pattern,
     Setting::BorderColor, Setting::BorderSize, Setting::Caps, Setting::Center, Setting::Nudge,
     Setting::Arrow, Setting::Reach, Setting::Angle, Setting::Gap, Setting::TwoWay,
+    Setting::Background,
 ];
 
 pub(super) fn setting_name(s: Setting) -> &'static str {
@@ -66,6 +68,7 @@ pub(super) fn setting_name(s: Setting) -> &'static str {
         Setting::Angle => "angle",
         Setting::Gap => "gap",
         Setting::TwoWay => "two_way",
+        Setting::Background => "background",
     }
 }
 
@@ -122,8 +125,9 @@ pub(super) fn mark_takes_setting(mark: &Mark, setting: Setting) -> bool {
         // box's middle is its median bar, which is the box.
         Center => matches!(mark, Mark::Interval),
         // A text label's offset, and its turn: the word is the one glyph read
-        // along a direction, so it is the one glyph a turn means anything on.
-        Nudge | Angle => matches!(mark, Mark::Text),
+        // along a direction, so it is the one glyph a turn means anything on. The
+        // box behind it (2026-12-22) is as wide as the words, which only a label has.
+        Nudge | Angle | Background => matches!(mark, Mark::Text),
         // A head on the marks that have a direction to point in. Not the
         // narrowness it looks like: the settable rule (spec §4) spans a
         // setting across its *geometry class*, and the geometry here is "a

@@ -4496,6 +4496,22 @@ test("a border on `text` is a halo under its letters", () => {
   assert.doesNotMatch(draw(), /text-anchor="middle" fill="none" stroke="/, "a label with no border has no halo");
 });
 
+// `style({ background })` paints a filled box behind each label, every box before
+// any letter. A border then outlines the box rather than drawing a halo, and the
+// setting is `text`'s alone (ruled 2026-12-22).
+test("`style({ background })` paints a box behind each label", () => {
+  const boxT = { x: [1, 2, 3], y: [1, 3, 2], name: ["a", "b", "c"] };
+  const boxed = (props) => render_svg(plot(data(boxT, { name: "box_t" }), x(col.x), y(col.y),
+    line, text, label(col.name), style(props)));
+  assert.equal(boxed({ background: "khaki" }).split('" fill="khaki"/>').length - 1, 3, "one box for each label");
+  assert.match(boxed({ background: "khaki", border_color: "tomato", border_size: 2 }),
+    /fill="khaki" stroke="tomato" stroke-width="2"\/>/, "a border outlines the box");
+  refuses(() => render_svg(plot(data(boxT, { name: "box_t" }), x(col.x), y(col.y), point,
+    style({ background: "white" }))), /a `point` has no label/);
+  refuses(() => boxed({ background: "whte" }), /is not a color/);
+  refuses(() => style({ background: true }), /`style\(\{ background: "white" \}\)`/);
+});
+
 // One density layer is smoothed by one bandwidth: the mean of the bandwidths its
 // groups would each choose alone. So two groups of one shape draw one violin,
 // whatever their row counts. Until 2026-09-26 each group took its own, and a

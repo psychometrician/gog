@@ -22,6 +22,7 @@ pub(crate) struct Ground<'a> {
 }
 
 /// A word as it is drawn: a box about the point it turns on.
+#[derive(Clone, Copy)]
 pub(crate) struct Word {
     /// The point the word turns about, which is on its middle line.
     pub(crate) at: (f64, f64),
@@ -34,18 +35,74 @@ pub(crate) struct Word {
 }
 
 impl Word {
+    /// The word written at `(x, y)` on its baseline with the given anchor, `width`
+    /// long and `2 * half` tall, turned by `turn`: degrees counterclockwise and the
+    /// point it turns about, which need not be on the word.
+    pub(crate) fn written(
+        (x, y): (f64, f64), anchor: &str, width: f64, half: f64, turn: Option<(f64, f64, f64)>,
+    ) -> Word {
+        let along = match anchor {
+            "start" => (0.0, width),
+            "end" => (-width, 0.0),
+            _ => (-width / 2.0, width / 2.0),
+        };
+        let (a, cx, cy) = turn.unwrap_or((0.0, x, y - half));
+        let (s, c) = a.to_radians().sin_cos();
+        let (dx, dy) = (x - cx, y - half - cy);
+        Word { at: (cx + dx * c + dy * s, cy - dx * s + dy * c), along, half, turn: a }
+    }
+
+    /// The place `x` along the line and `y` down from it, on the page.
+    fn on_page(&self, x: f64, y: f64) -> (f64, f64) {
+        let (s, c) = self.turn.to_radians().sin_cos();
+        (self.at.0 + x * c + y * s, self.at.1 - x * s + y * c)
+    }
+
+    /// The four corners of the word's own box, grown by `pad` on each side.
+    pub(crate) fn corners(&self, pad: (f64, f64)) -> [(f64, f64); 4] {
+        let (a, b, h) = (self.along.0 - pad.0, self.along.1 + pad.0, self.half + pad.1);
+        [(a, -h), (b, -h), (b, h), (a, h)].map(|(x, y)| self.on_page(x, y))
+    }
+
+    /// The word's box grown by `pad`, its corners rounded to radius `r`, as a path.
+    /// Written already turned rather than under a `transform`, so the drawing can be
+    /// read back by [`inks`], which reads places and not transforms.
+    pub(crate) fn box_path(&self, pad: (f64, f64), r: f64) -> String {
+        let (a, b, h) = (self.along.0 - pad.0, self.along.1 + pad.0, self.half + pad.1);
+        let r = r.min(h).min((b - a) / 2.0);
+        let at = |x: f64, y: f64| {
+            let (px, py) = self.on_page(x, y);
+            format!("{px:.2},{py:.2}")
+        };
+        format!(
+            "M{} L{} Q{} {} L{} Q{} {} L{} Q{} {} L{} Q{} {}Z",
+            at(a + r, -h), at(b - r, -h), at(b, -h), at(b, -h + r),
+            at(b, h - r), at(b, h), at(b - r, h),
+            at(a + r, h), at(a, h), at(a, h - r),
+            at(a, -h + r), at(a, -h), at(a + r, -h),
+        )
+    }
+
+    /// The place on the word's box, grown by `pad`, that is nearest to `(px, py)`.
+    pub(crate) fn nearest(&self, (px, py): (f64, f64), pad: (f64, f64)) -> (f64, f64) {
+        let (s, c) = self.turn.to_radians().sin_cos();
+        let (dx, dy) = (px - self.at.0, py - self.at.1);
+        let (x, y) = (dx * c - dy * s, dx * s + dy * c);
+        let h = self.half + pad.1;
+        self.on_page(x.clamp(self.along.0 - pad.0, self.along.1 + pad.0), y.clamp(-h, h))
+    }
+
     /// Places spread over the letters, close enough together that no cell a letter
     /// could sit in falls between two of them.
     fn places(&self) -> Vec<(f64, f64)> {
         let (a, b) = self.along;
         let n = ((b - a) / self.half.max(1.0)).ceil().clamp(4.0, 60.0) as usize;
-        let (s, c) = self.turn.to_radians().sin_cos();
         let mut out = Vec::with_capacity(3 * (n + 1));
         for i in 0..=n {
             // The outermost places stand just inside the letters.
             let x = a + (b - a) * (0.02 + 0.96 * i as f64 / n as f64);
             for y in [-0.8 * self.half, 0.0, 0.8 * self.half] {
-                out.push((self.at.0 + x * c + y * s, self.at.1 - x * s + y * c));
+                out.push(self.on_page(x, y));
             }
         }
         out
@@ -315,7 +372,7 @@ fn shape(name: &str, tag: &str) -> Option<Shape> {
     };
     Some(Shape {
         outline, bounds, rgb: parse_rgb(fill),
-        alpha: number(tag, "fill-opacity").unwrap_or(1.0),
+        alpha: number(tag, "fill-opacity").unwrap_or(1.0) * crate::color::hex_alpha(fill),
         moment: None,
     })
 }

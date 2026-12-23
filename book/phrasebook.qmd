@@ -105,6 +105,7 @@ that does the same thing is beside it on the right.
 | `geom_hline(yintercept = mean(df$v))` | `rule * mean + y(v)`: gog computes the mean of all the rows. With a category on `x` as well, `rule * mean` draws a short line at each group's mean ([A line at each group's statistic](marks/rule.qmd#a-line-at-each-groups-statistic)) |
 | `geom_text()` | `text + label(g)` |
 | `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`: one angle for every label in the layer, in degrees counterclockwise ([Turning a label](marks/text.qmd#turning-a-label)) |
+| `geom_label()` | `text + label(g) + style(background = "white", border_size = 1)`: a filled box behind each label. Leave `border_size` out for a box with no outline ([A box behind each label](marks/text.qmd#a-box-behind-each-label)) |
 | `geom_path()` | `path`, which joins the rows in the table's order |
 | `geom_segment()` | `path + group(g)`, over a table with two rows for each segment, one for each end, and a column `g` that names the segment. `style(arrow = "end")` draws an arrowhead at the end in the segment's second row, as `arrow = arrow()` does |
 | `aes(color = g)` | `color(g)` |
@@ -140,6 +141,7 @@ that does the same thing is beside it on the right.
 | `facet_*(scales = "free_y")` | `y(v, free = TRUE)`, written on the axis you are freeing. You do not choose the axis a second time, because the binding already says which one. |
 | patchwork's <code>p1 &#124; p2</code>, `p1 / p2` | <code>plot_a &#124; plot_b</code>, `plot_a / plot_b`: the same two operators. What is written on the right decides what happens: a plot is placed beside or below, and a `facet()` splits the plot into panels. |
 | ggrepel's `geom_text_repel()` | `text * repel`, one of the four collision modifiers, with `dodge`, `stack` and `jitter` |
+| ggrepel's `geom_label_repel()` | `text * repel + label(g) + style(background = "white", border_size = 1)`: `repel` moves the boxes apart, as it moves labels with no box |
 | ggExtra's `ggMarginal()` | <code>top / (main &#124; right)</code>, three ordinary plots ([Composition](composition.qmd)) |
 | gganimate's `transition_time(year)` | `play(year)`: one frame for each value of `year`. gganimate also draws frames in between two values, and gog draws none. On a web page the plot has its own buttons to pause it and to step through the frames ([What the page adds](play.qmd#what-the-page-adds)) |
 | patchwork's `plot_spacer()`, `plot_layout(widths = )` | `theme(width = )` on a plot placed beside others, or `theme(height = )` on one stacked above or below, in pixels; the plots that set no width or height share the space that is left. In the marginal layout above, the empty corner needs no spacer. |

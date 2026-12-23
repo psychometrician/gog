@@ -207,7 +207,6 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 | `coord_transform()`, `coord_trans()` | 통계값을 계산한 뒤에 좌표를 바꾸는 방식. 이렇게 하면 직선이 곡선으로 휩니다. gog의 `log`와 `power` 척도는 기준 축에서는 변환보다 먼저, 측정값 축에서는 변환 뒤에 적용됩니다([척도와 변환의 순서](scales.qmd#the-order-of-a-scale-and-a-transform)). 통계값을 계산한 뒤에 좌표를 바꾸는 방식은 넣을지 말지 정하지 않았습니다. |
 | `labs(alt = )`, `get_alt_text()` | 여러분이 직접 쓰는 대체 텍스트(alt text). 그래프마다 화면 낭독 프로그램(screen reader)이 읽을 이름이 이미 붙어 있습니다. 그 이름은 그래프의 제목이고, 제목이 없으면 "Points, x is gdp, y is life"처럼 무엇을 그렸는지 말하는 문장입니다. whisker나 band가 신뢰구간 같은 통계값을 나타내면, 이름 끝에 "95% confidence interval of the mean"처럼 무엇을 잰 값인지가 붙습니다([그림 설명이 통계값을 밝힙니다](marks/interval.qmd#the-caption-names-the-statistic)). 이와 따로 여러분이 쓴 글을 붙일 수는 없습니다. |
 | `after_scale()`, `stage()` | 척도가 값을 색으로 바꾼 다음, 그 색으로 다른 채널의 값을 계산하기. 막대 색보다 어둡게 그린 테두리가 그 예입니다 |
-| `geom_label()` | 글자만 적는 `text`가 아니라, 네모난 바탕 위에 적은 글자 |
 | `geom_curve()` | 두 점을 잇는 곡선. `path`는 두 점을 직선으로 잇습니다 |
 | `coord_fixed(ratio = 2)` | `y`의 한 단위를 `x`의 한 단위의 2배, 또는 직접 고른 다른 배수의 길이로 그리기. `theme(ratio = "units")`는 `coord_fixed()`의 기본값처럼 두 단위를 같은 길이로 그립니다([두 축에서 한 단위의 길이를 같게 그리기](style.qmd#equal-units-on-both-axes)). |
 | `geom_text()`의 `aes(angle = )`, 그리고 ggplot2에서 극좌표에 적는 글자 전반 | 열에서 읽어 레이블마다 따로 정하는 각도. `style(angle = )`는 레이어의 레이블을 모두 같은 각도로 돌립니다. gog가 레이블을 알아서 돌리는 경우는 두 가지입니다. [sunburst](polar.qmd#naming-the-nodes)에서는 부채꼴에 다 들어가지 않는 이름을 부채꼴의 반지름이나 호를 따라 돌리고, 그래도 들어가지 않으면 글씨를 작게 적습니다. [flow](flow.qmd#the-chord-diagram)에서는 장소의 이름을 돌립니다. arc diagram에서는 축을 따라 세워 적고, chord diagram에서는 원 둘레에서 반지름 방향으로 적습니다. rose 둘레에 적는 이름 같은 다른 레이블은 레이어 전체가 같은 각도를 씁니다. |

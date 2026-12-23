@@ -258,6 +258,10 @@ impl SvgRenderer {
         let dy = estimate_cap_height(fs) / 2.0; // center the glyph on its point
         // `style(angle = )`: each label turns about the point it names.
         let turn = turn_of(st);
+        // `style(background = )`: the box behind each label, and the room it takes
+        // on each side of the letters at a given font size (none without a box).
+        let back = Backing::of(st);
+        let pad = |fs: f64| label_pad(st, fs);
         // A mapped `size` and `opacity`, row by row (`Mapped`); with neither, every
         // label is drawn at `fs` and `opacity`, as it always was.
         let mapped = Mapped::of(layer, df, whole, fs, opacity);
@@ -407,11 +411,12 @@ impl SvgRenderer {
                             r0: p.radius(unit_norm(lows[i], ys)),
                             r1: p.radius(unit_norm(highs[i], ys)),
                         };
-                        let pad = 4.0;
+                        let air = 4.0;
                         let fs_i = fs * mapped.share(i);
+                        let (pad_x, pad_y) = pad(fs_i);
                         fit_turn(p, &wedge, bx, by,
-                                 estimate_text_width(&labels[i], fs_i) + pad,
-                                 estimate_cap_height(fs_i) + pad)
+                                 estimate_text_width(&labels[i], fs_i) + 2.0 * pad_x + air,
+                                 estimate_cap_height(fs_i) + 2.0 * pad_y + air)
                     }).collect())
             }
             (None, Some((starts, ends))) if globe.is_none() && scene.is_none() && !repel
@@ -422,8 +427,8 @@ impl SvgRenderer {
                         let (x0, y0) = super::place(l, None, starts[i], lows[i], xs, ys);
                         let (x1, y1) = super::place(l, None, ends[i], highs[i], xs, ys);
                         let fs_i = fs * mapped.share(i);
-                        let (w, h) = turned(estimate_text_width(&labels[i], fs_i),
-                                            estimate_cap_height(fs_i), turn);
+                        let (w, h) = turned(estimate_text_width(&labels[i], fs_i) + 2.0 * pad(fs_i).0,
+                                            estimate_cap_height(fs_i) + 2.0 * pad(fs_i).1, turn);
                         // The treemap's margin: a pixel off each border, and never
                         // less than half the side.
                         let room = |side: f64| (side - 2.0).max(side / 2.0);
@@ -468,7 +473,7 @@ impl SvgRenderer {
                 .map(|&(x, y, _)| (x, y, widest[&key(x, y)] + 1.0))
                 .collect();
             let sizes: Vec<f64> = rows.iter().map(|&(i, _, _)| fs * mapped.share(i)).collect();
-            place_repelled(&rows, labels, &sizes, st.nudge.as_deref(), turn, l, &own, &others)
+            place_repelled(&rows, labels, &sizes, &pad, st.nudge.as_deref(), turn, l, &own, &others)
         });
         let (repelled, crowding) = match repelled {
             Some((boxes, crowding)) => (Some(boxes), crowding),
@@ -483,7 +488,12 @@ impl SvgRenderer {
         // A repelled label is placed by its **center**, since a box is what was
         // moved, so the group's anchor is `middle` whatever the nudge asked for —
         // the nudge is already spent, as the offset the placement started from.
-        let anchor = if repelled.is_some() { "middle" } else { anchor };
+        //
+        // **So is a label in a box.** Its width is an estimate, and a word anchored
+        // by one end puts the whole error of it at the other, so the letters sat
+        // to one side of their box. Centered, they keep the same air at both ends.
+        let side = match anchor { "start" => 1.0, "end" => -1.0, _ => 0.0 };
+        let anchor = if repelled.is_some() || back.is_some() { "middle" } else { anchor };
         // Each label's place, found once and written twice when a halo is set:
         // every halo first, then every letter (`write_halos`).
         // A name whose sector has no room for any size of it, a share of zero, is
@@ -498,6 +508,17 @@ impl SvgRenderer {
                 let own = mapped.share(i);
                 let (px, py) = match &repelled {
                     Some(boxes) => (boxes[k].cx, boxes[k].cy + dy * own),
+                    // A nudge moves the box's near edge as far from the point as it
+                    // moves the letters' without one, so the dot shows either way.
+                    // Sideways the label runs from there along its own turn.
+                    None if back.is_some() => {
+                        let (pad_x, pad_y) = pad(fs * own);
+                        let half = side * estimate_text_width(&labels[i], fs * own) / 2.0;
+                        let (s, c) = turn.map_or((0.0, 1.0), |a| a.to_radians().sin_cos());
+                        let down = if ndy == 0.0 { 0.0 } else { ndy.signum() * pad_y };
+                        (bx + ndx * own + side * pad_x + half * c,
+                         by + dy * share_at(k) + ndy * own + down - half * s)
+                    }
                     None => (bx + ndx * own, by + dy * share_at(k) + ndy * own),
                 };
                 (k, px, py, chosen(i), &labels[i])
@@ -509,14 +530,34 @@ impl SvgRenderer {
             "end" => (-w, 0.0),
             _ => (-w / 2.0, w / 2.0),
         };
-        let fills = default_inks(svg, st, ground, placed.iter().map(|(k, px, py, chosen, label)| {
+        let words: Vec<Word> = placed.iter().map(|(k, px, py, _, label)| {
             let fs_k = fs * share_at(*k);
             let half = estimate_cap_height(fs_k) / 2.0;
-            (chosen.clone(), Word {
+            Word {
                 at: (*px, py - half), along: along(estimate_text_width(label, fs_k)), half,
                 turn: turn_at(*k).unwrap_or(0.0),
-            })
-        }));
+            }
+        }).collect();
+        // Each label's box: its word, its size, and whether it has any words.
+        let boxes_of = |inks: Option<&[String]>| -> Vec<BoxedWord> {
+            placed.iter().zip(&words).enumerate()
+                .filter(|(_, ((.., label), _))| !label.trim().is_empty())
+                .map(|(j, ((k, ..), word))| BoxedWord {
+                    word: *word, fs: fs * share_at(*k), ink: inks.map(|v| v[j].clone()),
+                })
+                .collect()
+        };
+        // The letters are read against their boxes, so the boxes are in the drawing
+        // while the ink is chosen. They are then written again with their outline,
+        // which takes the letters' ink when it has no color of its own.
+        let unboxed = svg.len();
+        if let Some(b) = &back {
+            write_boxes(svg, b, Some(clip), &boxes_of(None));
+        }
+        let fills = default_inks(svg, st, ground,
+            placed.iter().zip(&words).map(|((.., chosen, _), word)| (chosen.clone(), *word)));
+        svg.truncate(unboxed);
+        let boxed = back.as_ref().map(|_| boxes_of(Some(&fills)));
         let placed: Vec<(usize, f64, f64, String, &String)> = placed.into_iter().zip(fills)
             .map(|((k, px, py, _, label), fill)| (k, px, py, fill, label)).collect();
 
@@ -526,11 +567,22 @@ impl SvgRenderer {
         // reading the words.
         if let Some(boxes) = &repelled {
             let mut leaders = String::new();
-            for (k, _, _, fill, _) in &placed {
+            for ((k, _, _, fill, _), word) in placed.iter().zip(&words) {
                 if let Some((fx, fy, tx, ty)) = boxes[*k].leader() {
+                    // A box is an edge to reach, so a boxed label's line ends on it,
+                    // and it is read against the panel rather than the box: white
+                    // letters in a dark box would have drawn it white on white.
+                    let (tx, ty) = match &back {
+                        Some(_) => word.nearest((fx, fy), pad(fs * share_at(*k))),
+                        None => (tx, ty),
+                    };
+                    let ink = match &back {
+                        Some(b) => b.leader_ink(fill, set_color.is_none() && group_vals.is_some(), ground.color),
+                        None => fill.clone(),
+                    };
                     writeln!(&mut leaders,
                         r#"    <line x1="{fx:.2}" y1="{fy:.2}" x2="{tx:.2}" y2="{ty:.2}" stroke="{}" stroke-width="0.7" stroke-opacity="{:.3}"/>"#,
-                        fill, mapped.opacity(rows[*k].0) * 0.55
+                        ink, mapped.opacity(rows[*k].0) * 0.55
                     ).unwrap();
                 }
             }
@@ -555,18 +607,10 @@ impl SvgRenderer {
         // The letters' reach past each point, measured on the glyph as written
         // here: its anchor, its baseline, its size and its turn.
         if polar.is_none() && globe.is_none() && scene.is_none() && repelled.is_none() {
-            for (k, px, py, _, label) in &placed {
+            for ((k, ..), word) in placed.iter().zip(&words) {
                 let (i, bx, by) = rows[*k];
-                let fs_k = fs * share_at(*k);
-                let w = estimate_text_width(label, fs_k);
-                let h = estimate_cap_height(fs_k);
-                // The glyph's box about its turning point, `(px, py - h / 2)`.
-                let (x0, x1) = along(w);
-                let (s, c) = turn_at(*k).map_or((0.0, 1.0), |a| a.to_radians().sin_cos());
-                let corners = [(x0, -h / 2.0), (x1, -h / 2.0), (x0, h / 2.0), (x1, h / 2.0)]
-                    .map(|(x, y)| (px + x * c + y * s, py - h / 2.0 - x * s + y * c));
                 let (mut left, mut right, mut up, mut down) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
-                for (cx, cy) in corners {
+                for (cx, cy) in word.corners(pad(fs * share_at(*k))) {
                     left = left.max(bx - cx);
                     right = right.max(cx - bx);
                     up = up.max(by - cy);
@@ -580,6 +624,9 @@ impl SvgRenderer {
                     panel: (l.w(), l.h()),
                 });
             }
+        }
+        if let (Some(b), Some(boxed)) = (&back, &boxed) {
+            write_boxes(svg, b, Some(clip), boxed);
         }
         write_halos(svg, st, ground.color, clip, fs, anchor, dy,
                     placed.iter().map(|(k, x, y, _, l)| (*x, *y, l.as_str(), turn_at(*k), share_at(*k))));
@@ -695,8 +742,9 @@ impl SvgRenderer {
             // all, the smallest too small to read until the plot is zoomed.
             // A mapped size is the size the name is fitted at, and shrunk from.
             let own = mapped.share(i);
-            let (w, h) = turned(estimate_text_width(label, fs * own),
-                                estimate_cap_height(fs * own), turn);
+            let (pad_x, pad_y) = label_pad(st, fs * own);
+            let (w, h) = turned(estimate_text_width(label, fs * own) + 2.0 * pad_x,
+                                estimate_cap_height(fs * own) + 2.0 * pad_y, turn);
             let room = |side: f64| (side - 2.0).max(side / 2.0);
             let sc = own * (room(c.w) / w).min(room(c.h) / h).min(1.0);
             let fill = set_color.clone()
@@ -704,12 +752,31 @@ impl SvgRenderer {
             placed.push((c.x + c.w / 2.0, c.y + c.h / 2.0 + dy * sc, sc, fill, label, mapped.opacity(i)));
         }
         let drawn = placed.len();
-        let fills = default_inks(svg, st, ground, placed.iter().map(|(x, y, sc, chosen, label, _)| {
+        let words: Vec<Word> = placed.iter().map(|(x, y, sc, _, label, _)| {
             let (w, half) = (estimate_text_width(label, fs * sc), estimate_cap_height(fs * sc) / 2.0);
-            (chosen.clone(), Word {
-                at: (*x, y - half), along: (-w / 2.0, w / 2.0), half, turn: turn.unwrap_or(0.0),
-            })
-        }));
+            Word { at: (*x, y - half), along: (-w / 2.0, w / 2.0), half, turn: turn.unwrap_or(0.0) }
+        }).collect();
+        // The boxes first, as in the plane: read under the letters, then written
+        // with their outline.
+        let back = Backing::of(st);
+        let boxes_of = |inks: Option<&[String]>| -> Vec<BoxedWord> {
+            placed.iter().zip(&words).enumerate()
+                .filter(|(_, ((.., label, _), _))| !label.trim().is_empty())
+                .map(|(j, ((_, _, sc, ..), word))| BoxedWord {
+                    word: *word, fs: fs * sc, ink: inks.map(|v| v[j].clone()),
+                })
+                .collect()
+        };
+        let unboxed = svg.len();
+        if let Some(b) = &back {
+            write_boxes(svg, b, Some(clip), &boxes_of(None));
+        }
+        let fills = default_inks(svg, st, ground,
+            placed.iter().zip(&words).map(|((_, _, _, chosen, ..), word)| (chosen.clone(), *word)));
+        svg.truncate(unboxed);
+        if let Some(b) = &back {
+            write_boxes(svg, b, Some(clip), &boxes_of(Some(&fills)));
+        }
         write_halos(svg, st, ground.color, clip, fs, "middle", dy,
                     placed.iter().map(|(x, y, sc, _, l, _)| (*x, *y, l.as_str(), turn, *sc)));
         writeln!(svg,
@@ -917,6 +984,9 @@ fn place_repelled(
     labels: &[String],
     // Each row's font size, in the order of `rows`: the layer's, or a mapped one.
     sizes: &[f64],
+    // How far a label's box reaches past its letters on each side, at a font size:
+    // the ink `style(background = )` adds, and nothing without one.
+    pad: &dyn Fn(f64) -> (f64, f64),
     nudge: Option<&str>,
     // `style(angle = )`: the box a label is moved by is its *turned* extent, so a
     // word turned upright is kept apart by its height on the page, not its width.
@@ -937,7 +1007,9 @@ fn place_repelled(
         .enumerate()
         .map(|(bi, &(i, ax, ay))| {
             let fs = sizes[bi];
-            let (w, h) = turned(estimate_text_width(&labels[i], fs), estimate_cap_height(fs), turn);
+            let (pad_x, pad_y) = pad(fs);
+            let (w, h) = turned(estimate_text_width(&labels[i], fs) + 2.0 * pad_x,
+                                estimate_cap_height(fs) + 2.0 * pad_y, turn);
             let hh = (h + fs * REPEL_PAD_Y) / 2.0;
             // The nudge, restated as an offset of the label's *center*. The glyph
             // itself is anchored by its near edge when nudged sideways, so the
@@ -954,8 +1026,8 @@ fn place_repelled(
             // *only* a start: where the label rests is decided by the pull and
             // the crowd, not by this offset.
             let (nx, ny) = match nudge {
-                Some("up") => (0.0, -fs),
-                Some("down") => (0.0, fs),
+                Some("up") => (0.0, -(fs + pad_y)),
+                Some("down") => (0.0, fs + pad_y),
                 Some("left") => (-(fs * 0.6 + w / 2.0), 0.0),
                 Some("right") => (fs * 0.6 + w / 2.0, 0.0),
                 _ => (0.0, -(dots[bi] + hh)),
@@ -1262,6 +1334,93 @@ fn write_halos<'a>(
     writeln!(svg, "  </g>").unwrap();
 }
 
+/// The air between a label's letters and the edge of its box, on each side, as a
+/// share of the font size: more along the line than across it, since the letters'
+/// tails already reach below the cap height the box is measured from.
+const BOX_PAD: (f64, f64) = (0.40, 0.30);
+
+/// The radius of a box's corners, as a share of the font size.
+const BOX_ROUND: f64 = 0.22;
+
+/// `style(background = )` on `text`: the filled box drawn behind each label (spec
+/// §4, ruled 2026-12-22), and its outline.
+///
+/// `border_color` and `border_size` draw the outline here. Without a box they draw
+/// the halo round the letters, so a border goes round the label either way. An
+/// unset width is 1, as on every filled mark, and an unset color is the label's own
+/// ink: the panel's color, which a bar's outline takes, would be no line at all
+/// round a white box on a white panel. With neither set there is no outline.
+pub(crate) struct Backing<'a> {
+    fill: &'a str,
+    edge: Option<(Option<&'a str>, f64)>,
+}
+
+/// One label's box: the word it stands behind, at its own size, and the letters'
+/// ink, which an outline with no color takes. No ink draws no outline.
+pub(crate) struct BoxedWord {
+    pub(crate) word: Word,
+    pub(crate) fs: f64,
+    pub(crate) ink: Option<String>,
+}
+
+impl<'a> Backing<'a> {
+    pub(crate) fn of(st: &'a StyleSpec) -> Option<Self> {
+        let fill = st.background.as_deref()?;
+        let edge = (st.border_color.is_some() || st.border_size.is_some())
+            .then(|| (st.border_color.as_deref(), st.border_size.unwrap_or(1.0)))
+            .filter(|(_, w)| *w > 0.0);
+        Some(Backing { fill, edge })
+    }
+
+    /// The color of the line from a repelled label's box to its point: the outline's,
+    /// the label's own when a column colors it, or else the default ink that reads on
+    /// the panel.
+    fn leader_ink(&self, letters: &str, mapped: bool, panel: &str) -> String {
+        match self.edge {
+            Some((Some(c), _)) => esc(c),
+            _ if mapped => letters.to_string(),
+            _ => crate::color::better_ink(panel, TEXT_FILL, TEXT_FILL_LIGHT).unwrap_or(TEXT_FILL).to_string(),
+        }
+    }
+}
+
+/// How far a label's box reaches past its letters on each side at font size `fs`,
+/// its outline's outer half included: what `repel` keeps apart, a region has to
+/// hold and an axis has to leave room for. Zero without a box.
+pub(crate) fn label_pad(st: &StyleSpec, fs: f64) -> (f64, f64) {
+    Backing::of(st).map_or((0.0, 0.0), |b| {
+        let line = b.edge.map_or(0.0, |(_, w)| w / 2.0);
+        (fs * BOX_PAD.0 + line, fs * BOX_PAD.1 + line)
+    })
+}
+
+/// A layer's boxes, as one group beneath its letters' group. **Every box is drawn
+/// before any letter**, the halo's rule (`write_halos`): a box written with its own
+/// label would cover the letters of the label before it wherever two overlap, and a
+/// name would be gone with no message (§12). A box draws solid, so `opacity` fades
+/// the letters and not the ground behind them; a fill with an alpha of its own
+/// (`"#ffffffb3"`) is how to let the marks beneath show.
+pub(crate) fn write_boxes(svg: &mut String, b: &Backing<'_>, clip: Option<&str>, boxes: &[BoxedWord]) {
+    if boxes.is_empty() {
+        return;
+    }
+    match clip {
+        Some(clip) => writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap(),
+        None => writeln!(svg, "  <g>").unwrap(),
+    }
+    let fill = esc(b.fill);
+    for w in boxes {
+        let edge = match (b.edge, &w.ink) {
+            (Some((c, width)), Some(ink)) =>
+                format!(r#" stroke="{}" stroke-width="{width}""#, c.map_or_else(|| ink.clone(), esc)),
+            _ => String::new(),
+        };
+        writeln!(svg, r#"    <path d="{}" fill="{fill}"{edge}/>"#,
+            w.word.box_path((w.fs * BOX_PAD.0, w.fs * BOX_PAD.1), w.fs * BOX_ROUND)).unwrap();
+    }
+    writeln!(svg, "  </g>").unwrap();
+}
+
 /// Each label's color: the one the sentence chose, or else the default ink that is
 /// easier to read on what is under the label, dark or white (ruled 2026-12-22).
 ///
@@ -1287,8 +1446,10 @@ fn default_inks(
 }
 
 /// The halo these settings draw, as its width and its color, or `None` for none.
-fn halo<'a>(st: &'a StyleSpec, ground: &'a str) -> Option<(f64, &'a str)> {
-    if st.border_color.is_none() && st.border_size.is_none() {
+/// With a box behind the label (`style(background = )`) the same settings draw the
+/// box's outline ([`Backing`]), and the letters have no halo.
+pub(crate) fn halo<'a>(st: &'a StyleSpec, ground: &'a str) -> Option<(f64, &'a str)> {
+    if st.background.is_some() || st.border_color.is_none() && st.border_size.is_none() {
         return None;
     }
     let w = st.border_size.unwrap_or(3.0);

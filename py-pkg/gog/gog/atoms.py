@@ -4685,7 +4685,7 @@ def card(*columns: Column, **rest: Any) -> Atom:
 # Settings — they fix a value, map nothing, and earn no legend (spec §7)
 # ---------------------------------------------------------------------------
 
-_STYLE_STRINGS = ("color", "shape", "border_color")
+_STYLE_STRINGS = ("color", "shape", "border_color", "background")
 _STYLE_NUMBERS = ("opacity", "size", "border_size", "angle", "gap")
 _STYLE_FLAGS = ("caps", "center")
 _STYLE_VALUES: Dict[str, Sequence[str]] = {
@@ -4703,7 +4703,7 @@ _STYLE_PROPS = (
 # example a refused shape was given. The same values in all four bindings.
 _STYLE_EXAMPLES = {"color": '"tomato"', "shape": '"square"', "border_color": '"black"',
                    "opacity": "0.3", "size": "6", "border_size": "1.5", "angle": "90",
-                   "gap": "0.2"}
+                   "gap": "0.2", "background": '"white"'}
 # What a setting does, said after the values it takes, in the same words as the
 # other three bindings.
 _STYLE_MEANINGS = {
@@ -4762,10 +4762,11 @@ def style(**props: Any) -> Atom:
         The outline color of a closed shape or a filled region. On `text`,
         setting `border_color` or `border_size` draws a halo around each
         label. Its color is the panel's background unless `border_color`
-        names one, and its width is 3 unless `border_size` gives one.
+        names one, and its width is 3 unless `border_size` gives one. A label
+        in a box (see `background`) has the box outlined instead.
     border_size : float
         The outline width of a closed shape or a filled region. On `text`,
-        the width of the halo (see `border_color`).
+        the width of the halo, or of the box's outline (see `border_color`).
     caps : bool
         True (the default) draws the short crossbars at the ends of an
         `interval`, which makes an error bar; False leaves it bare.
@@ -4810,6 +4811,13 @@ def style(**props: Any) -> Atom:
         either direction: "curved" (the default, strokes that curve away from
         each other) or "parallel" (straight strokes side by side). A row alone
         between its two nodes is a straight stroke with either value.
+    background : str
+        The color of a filled box drawn behind each `text` label, such as
+        "white", so that the label is easy to read over what is under it.
+        Unset, a label has no box. With a box, `border_color` and
+        `border_size` draw its outline: in the letters' color unless
+        `border_color` names one, and 1 wide unless `border_size` gives a
+        width.
 
     Returns
     -------

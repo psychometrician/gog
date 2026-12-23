@@ -791,6 +791,9 @@
         "curved",
         "parallel"
       ]
+    },
+    "background": {
+      "text": []
     }
   },
   "tables": {

@@ -23,7 +23,7 @@ mod rule;
 mod step;
 mod surface;
 mod text;
-pub(crate) use text::{Crowding, LabelInk};
+pub(crate) use text::{label_pad, Crowding, LabelInk};
 #[cfg(test)]
 pub(crate) use text::label_air;
 // Not a mark — the slot reading of `density`, drawn by `area` and `ribbon` alike
@@ -32,6 +32,7 @@ pub(crate) use text::label_air;
 pub(crate) mod violin;
 mod edge;
 mod flow;
+pub(crate) use flow::shared_name_reach;
 pub(crate) use flow::link_flow_ground;
 mod zone;
 

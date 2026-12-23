@@ -353,6 +353,7 @@ glyph_grid <- function(corner, rows, cols, glyph) {
   center       = "true or false",
   color        = "any CSS color name or hex",
   border_color = "any CSS color name or hex",
+  background   = "any CSS color name or hex",
   opacity      = "0 to 1",
   size         = "pixels",
   border_size  = "pixels",

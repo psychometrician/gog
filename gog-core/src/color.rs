@@ -107,6 +107,18 @@ pub fn paints_nothing(s: &str) -> bool {
     matches!(t.to_ascii_lowercase().as_str(), "transparent" | "none")
 }
 
+/// How much of what is behind it a color covers: the alpha of a hex color written
+/// with one (`#RRGGBBAA`, `#RGBA`), from 0 to 1, and 1 for every other color.
+pub(crate) fn hex_alpha(s: &str) -> f64 {
+    let Some(hex) = s.trim().strip_prefix('#').filter(|h| h.is_ascii()) else { return 1.0 };
+    let digits = match hex.len() {
+        4 => hex[3..].repeat(2),
+        8 => hex[6..].to_string(),
+        _ => return 1.0,
+    };
+    u32::from_str_radix(&digits, 16).map_or(1.0, |v| f64::from(v) / 255.0)
+}
+
 /// Is `s` a color SVG will actually paint?
 ///
 /// Accepts the three forms a user can reasonably write: a CSS color name, a
@@ -309,6 +321,14 @@ mod tests {
     /// A zero alpha paints nothing, as `transparent` and `none` do, in both hex
     /// forms that carry an alpha; any other alpha paints, and so does a hex with
     /// no alpha at all. The functional forms are not read.
+    #[test]
+    fn a_hex_color_carries_its_own_alpha() {
+        for (c, a) in [("#ffffff80", 128.0 / 255.0), ("#fff8", 136.0 / 255.0), ("#00000000", 0.0),
+                       ("#ffffff", 1.0), ("#fff", 1.0), ("navy", 1.0), ("transparent", 1.0)] {
+            assert!((hex_alpha(c) - a).abs() < 1e-9, "{c}: {}", hex_alpha(c));
+        }
+    }
+
     #[test]
     fn a_zero_alpha_paints_nothing_as_transparent_does() {
         for nothing in ["transparent", "none", " NONE ", "#00000000", "#ffffff00", "#FFF0", "#0000"] {

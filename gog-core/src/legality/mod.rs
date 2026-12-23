@@ -1791,6 +1791,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         check_center(&mut out, mark, &layer.style);
         check_center_exists(&mut out, spec, layer, data);
         check_nudge(&mut out, mark, &layer.style);
+        check_background(&mut out, mark, &layer.style);
         check_angle(&mut out, mark, &layer.style);
         check_reach(&mut out, mark, &layer.style);
         check_two_way(&mut out, mark, &layer.style);

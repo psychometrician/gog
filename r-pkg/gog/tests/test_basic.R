@@ -3946,10 +3946,11 @@ if (file.exists("book/check_settings.R")) {
       "and `reach`."), file.path(d, "probe.qmd"))
     # Every description but `angle`'s, so its Value cell would print empty.
     open <- c(caps = "x", center = "x", color = "x", border_color = "x",
-              opacity = "x", size = "x", border_size = "x", gap = "x")
+              opacity = "x", size = "x", border_size = "x", gap = "x",
+              background = "x")
     said <- capture.output(r <- tryCatch(check_settings(d, cli = cli, open_values = open),
                                          error = function(e) conditionMessage(e)))
-    want <- c("`style(angle = )` on `text`", "probe.qmd:3  counts them and names 7 of the 10",
+    want <- c("`style(angle = )` on `text`", "probe.qmd:3  counts them and names 7 of the 11",
               "probe.qmd:3  \"Seven settings\"", "probe.qmd:6  \"last five rows\"")
     missing <- want[!vapply(want, function(w) any(grepl(w, said, fixed = TRUE)), TRUE)]
     if (length(missing))
@@ -7350,6 +7351,27 @@ local({
   if (grepl('text-anchor="middle" fill="none" stroke="', plain, fixed = TRUE))
     stop("FAIL: a label with no border must have no halo")
   cat("PASS: a border on `text` is a halo under its letters\n")
+})
+
+# `style(background = )` paints a filled box behind each label, every box before
+# any letter. A border then outlines the box rather than drawing a halo, and the
+# setting is `text`'s alone (ruled 2026-12-22).
+local({
+  box_t <- data.frame(x = c(1, 2, 3), y = c(1, 3, 2), name = c("a", "b", "c"))
+  boxed <- function(...) render_svg(data(box_t) + x(x) + y(y) + line + text + label(name) + style(...))
+  svg <- boxed(background = "khaki")
+  if (lengths(regmatches(svg, gregexpr('" fill="khaki"/>', svg, fixed = TRUE))) != 3L)
+    stop("FAIL: style(background =) on text should draw one box for each label")
+  if (!grepl('fill="khaki" stroke="tomato" stroke-width="2"/>',
+             boxed(background = "khaki", border_color = "tomato", border_size = 2), fixed = TRUE))
+    stop("FAIL: a border on a label in a box should outline the box")
+  refuses("`background` on a point",
+          render_svg(data(box_t) + x(x) + y(y) + point + style(background = "white")),
+          "a `point` has no label")
+  refuses("a `background` that is not a color", boxed(background = "whte"), "is not a color")
+  refuses("a `background` that is not a string", style(background = TRUE),
+          "`style(background = \"white\")`")
+  cat("PASS: `style(background = )` paints a box behind each label\n")
 })
 
 # One density layer is smoothed by one bandwidth: the mean of the bandwidths its
