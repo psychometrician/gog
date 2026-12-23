@@ -6156,8 +6156,9 @@ export declare function style(props: {
  * @param {number} [options.font_size] The size of a tick label in pixels, at
  *   least 4. The other text follows it: the axis names are 1.2 times as large
  *   and the title 1.2 times larger again, rounded, so `11` (the default) gives
- *   11, 13 and 16, and `16` gives 16, 19 and 23. A size, not a multiplier, and
- *   it names no typeface.
+ *   11, 13 and 16, and `16` gives 16, 19 and 23. With
+ *   `sketch: true` the default is `16`. A size, not a multiplier, and it names no
+ *   typeface.
  * @param {string} [options.background] The panel's fill: any color, including
  *   `"transparent"`.
  * @param {string} [options.strip] The fill of the band above each panel of a
@@ -6179,8 +6180,12 @@ export declare function style(props: {
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
  * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
- *   line and every outline bends a little, and no word bends. The
- *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   line and outline bends a little and is drawn thicker, shapes are filled
+ *   with solid color inside a black outline, and the words are written in
+ *   handwritten capitals. An `opacity`, a `border_color` or a `font_size` that
+ *   you set is kept. A title or a label with a letter outside the Latin
+ *   alphabet, such as one in Korean, is written entirely in the reader's system
+ *   font. `theme("sketch")` sets it with no
  *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
@@ -6253,7 +6258,8 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
    * The size of a tick label in pixels, at least 4. The other text follows it:
    * the axis names are 1.2 times as large and the title 1.2 times larger again,
    * rounded, so `11` (the default) gives 11, 13 and 16, and `16` gives 16, 19
-   * and 23. A size, not a multiplier, and it names no typeface.
+   * and 23. With `sketch: true` the default is `16`. A size, not a multiplier,
+   * and it names no typeface.
    */
   font_size?: number;
   /**
@@ -6291,10 +6297,13 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
    */
   legend?: "right" | "left" | "top" | "bottom";
   /**
-   * `true` draws the plot as if by hand: every line and every outline bends a
-   * little, and no word bends. The letters keep the reader's own typeface.
-   * `theme("sketch")` sets it with no gridlines on a white panel, the look
-   * matplotlib calls `plt.xkcd()`.
+   * `true` draws the plot as if by hand: every line and outline bends a little
+   * and is drawn thicker, shapes are filled with solid color inside a black
+   * outline, and the words are written in handwritten capitals. An `opacity`, a
+   * `border_color` or a `font_size` that you set is kept. A title or a label
+   * with a letter outside the Latin alphabet, such as one in Korean, is written
+   * entirely in the reader's system font. `theme("sketch")` sets it with no
+   * gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
    */
   sketch?: boolean;
   /**
@@ -6369,8 +6378,9 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  * @param {number} [options.font_size] The size of a tick label in pixels, at
  *   least 4. The other text follows it: the axis names are 1.2 times as large
  *   and the title 1.2 times larger again, rounded, so `11` (the default) gives
- *   11, 13 and 16, and `16` gives 16, 19 and 23. A size, not a multiplier, and
- *   it names no typeface.
+ *   11, 13 and 16, and `16` gives 16, 19 and 23. With
+ *   `sketch: true` the default is `16`. A size, not a multiplier, and it names no
+ *   typeface.
  * @param {string} [options.background] The panel's fill: any color, including
  *   `"transparent"`.
  * @param {string} [options.strip] The fill of the band above each panel of a
@@ -6392,8 +6402,12 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
  * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
- *   line and every outline bends a little, and no word bends. The
- *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   line and outline bends a little and is drawn thicker, shapes are filled
+ *   with solid color inside a black outline, and the words are written in
+ *   handwritten capitals. An `opacity`, a `border_color` or a `font_size` that
+ *   you set is kept. A title or a label with a letter outside the Latin
+ *   alphabet, such as one in Korean, is written entirely in the reader's system
+ *   font. `theme("sketch")` sets it with no
  *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
@@ -6474,7 +6488,8 @@ export declare function theme(options: {
    * The size of a tick label in pixels, at least 4. The other text follows it:
    * the axis names are 1.2 times as large and the title 1.2 times larger again,
    * rounded, so `11` (the default) gives 11, 13 and 16, and `16` gives 16, 19
-   * and 23. A size, not a multiplier, and it names no typeface.
+   * and 23. With `sketch: true` the default is `16`. A size, not a multiplier,
+   * and it names no typeface.
    */
   font_size?: number;
   /**
@@ -6512,10 +6527,13 @@ export declare function theme(options: {
    */
   legend?: "right" | "left" | "top" | "bottom";
   /**
-   * `true` draws the plot as if by hand: every line and every outline bends a
-   * little, and no word bends. The letters keep the reader's own typeface.
-   * `theme("sketch")` sets it with no gridlines on a white panel, the look
-   * matplotlib calls `plt.xkcd()`.
+   * `true` draws the plot as if by hand: every line and outline bends a little
+   * and is drawn thicker, shapes are filled with solid color inside a black
+   * outline, and the words are written in handwritten capitals. An `opacity`, a
+   * `border_color` or a `font_size` that you set is kept. A title or a label
+   * with a letter outside the Latin alphabet, such as one in Korean, is written
+   * entirely in the reader's system font. `theme("sketch")` sets it with no
+   * gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
    */
   sketch?: boolean;
   /**

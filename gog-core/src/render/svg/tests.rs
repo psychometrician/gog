@@ -16453,100 +16453,59 @@ fn the_journal_preset_no_longer_leaves_gray_bars_over_a_white_panel() {
     assert!(faceted(ThemeSpec::default()).contains(STRIP_BG));
 }
 
-/// The lines of every group the sketch filter wraps, each run as one string.
-fn sketched_runs(svg: &str) -> Vec<String> {
-    let lines: Vec<&str> = svg.lines().collect();
-    let mut runs = Vec::new();
-    for (i, l) in lines.iter().enumerate() {
-        if !(l.contains("<g filter=\"url(#") && l.contains("sketch)")) { continue }
-        let mut depth = 0isize;
-        let mut run = String::new();
-        for m in &lines[i..] {
-            depth += (m.matches("<g ").count() + m.matches("<g>").count()) as isize
-                - m.matches("</g>").count() as isize;
-            run.push_str(m);
-            run.push('\n');
-            if depth <= 0 { break }
-        }
-        runs.push(run);
-    }
-    runs
-}
-
 /// **`theme("sketch")` is exactly its three properties** (ruled 2026-12-08), asserted
 /// on a faceted plot so the strips, which the preset leaves alone, are drawn too.
 #[test]
 fn the_sketch_preset_is_exactly_its_bundle() {
-    let preset = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() });
+    let preset = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() }.resolved());
     let bundle = faceted(ThemeSpec {
         sketch: Some(true), grid: Some("none".into()), background: Some("white".into()),
         ..Default::default()
-    });
+    }.resolved());
     assert_eq!(preset, bundle);
-    assert!(preset.contains("<feDisplacementMap"), "{preset}");
     // A preset is adjusted by what is named beside it.
     let gridded = faceted(ThemeSpec {
         preset: Some("sketch".into()), grid: Some("both".into()), ..Default::default()
-    });
+    }.resolved());
     assert_ne!(gridded, preset);
-    assert!(gridded.contains("<feDisplacementMap"));
 }
 
 /// An unset sketch and `sketch = false` draw the plot as it always was, byte for
-/// byte: no filter, no wrapping group.
+/// byte, in the reader's own font and at the usual size.
 #[test]
 fn a_plot_not_sketched_draws_as_before() {
-    let plain = faceted(ThemeSpec::default());
-    let off = faceted(ThemeSpec { sketch: Some(false), ..Default::default() });
+    let plain = faceted(ThemeSpec::default().resolved());
+    let off = faceted(ThemeSpec { sketch: Some(false), ..Default::default() }.resolved());
     assert_eq!(plain, off);
-    assert!(!plain.contains("<filter") && !plain.contains("filter=\""), "{plain}");
+    assert!(plain.contains("<text") && plain.contains("<line") && !plain.contains("scale("), "{plain}");
+    assert_eq!(ThemeSpec::default().resolved().font_size, None);
     // A plain request carries no `sketch` key, so an older engine reads it.
     assert!(!serde_json::to_string(&ThemeSpec::default()).unwrap().contains("sketch"));
 }
 
-/// **Every word stays straight and every shape bends.** No `<text>` sits inside a
-/// wrapped run, and every shape outside the definitions sits inside one, apart
-/// from the canvas, the paper the picture is drawn on.
+/// **The pen draws all of it** (ruled 2026-12-22): every word is letters drawn, every
+/// line and every shape is a bent path, and only the canvas and the dots keep the
+/// elements they had. No filter, which left a rough edge at any zoom.
 #[test]
-fn a_sketch_bends_every_shape_and_no_word() {
-    let svg = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() });
-    let runs = sketched_runs(&svg);
-    assert!(!runs.is_empty(), "{svg}");
-    for run in &runs {
-        assert!(!run.contains("<text"), "a word inside the filter: {run}");
+fn a_sketch_draws_every_shape_and_every_word_again() {
+    let svg = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() }.resolved());
+    for left in ["<text", "<line ", "<polyline", "<polygon", "filter"] {
+        assert!(!svg.contains(left), "{left} in {svg}");
     }
-    let bent: usize = runs.iter().map(|r| r.lines().count()).sum();
-    let mut inside_def = false;
-    let mut unbent = Vec::new();
-    for l in svg.lines() {
-        let t = l.trim_start();
-        if t.starts_with("<clipPath") || t.starts_with("<filter") || t.starts_with("<pattern")
-            || t.starts_with("<linearGradient") { inside_def = !t.ends_with("/>") && !t.contains("</"); continue }
-        if inside_def { inside_def = !(t.starts_with("</clipPath") || t.starts_with("</filter")
-            || t.starts_with("</pattern") || t.starts_with("</linearGradient")); continue }
-        let shape = ["<line", "<rect", "<circle", "<path", "<polygon", "<polyline", "<ellipse"]
-            .iter().any(|s| t.starts_with(s));
-        if shape && !t.starts_with("<rect width=") && !runs.iter().any(|r| r.contains(l)) {
-            unbent.push(l);
-        }
-    }
-    assert!(unbent.is_empty(), "shapes left straight: {unbent:#?}");
-    assert!(bent > 0);
+    let rects: Vec<&str> = svg.lines().filter(|l| l.contains("<rect")).collect();
+    assert!(rects.iter().all(|l| l.trim_start().starts_with("<rect width=")), "{rects:#?}");
+    assert!(svg.contains(" scale(") && svg.matches("<path").count() > 10, "{svg}");
 }
 
-/// The filter's id is the drawing's own, so two plots on one page never share it,
-/// and every reference to it names it.
+/// Handwritten capitals are lower than a typeface's, so a sketch starts at 16, and a
+/// size that is named wins, with the preset and without it.
 #[test]
-fn a_sketch_filter_is_named_for_its_drawing() {
-    let a = faceted(ThemeSpec { preset: Some("sketch".into()), ..Default::default() });
-    let b = faceted(ThemeSpec { preset: Some("sketch".into()), ratio: Some(1.0.into()), ..Default::default() });
-    let id = |svg: &str| -> String {
-        let at = svg.find("<filter id=\"").expect("a filter") + 12;
-        svg[at..].split('"').next().unwrap().to_string()
-    };
-    assert_ne!(id(&a), id(&b));
-    assert!(id(&a).ends_with("-sketch"), "{}", id(&a));
-    assert_eq!(a.matches("filter=\"url(#").count(), a.matches(&format!("url(#{})", id(&a))).count());
+fn a_sketchs_words_start_larger() {
+    for preset in [None, Some("sketch".to_string())] {
+        let of = |font_size| ThemeSpec { preset: preset.clone(), sketch: Some(true), font_size, ..Default::default() }.resolved().font_size;
+        assert_eq!(of(None), Some(16.0));
+        assert_eq!(of(Some(11.0)), Some(11.0));
+    }
 }
 
 #[test]

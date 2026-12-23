@@ -88,8 +88,7 @@ pub fn rasterize(
     options: &usvg::Options<'_>,
     what: &str,
 ) -> Result<tiny_skia::Pixmap, String> {
-    let svg = displacement_for_resvg(svg);
-    let tree = usvg::Tree::from_str(&svg, options).map_err(|e| match e {
+    let tree = usvg::Tree::from_str(svg, options).map_err(|e| match e {
         usvg::Error::ParsingFailed(usvg::roxmltree::Error::NodesLimitReached)
         | usvg::Error::ElementsLimitReached => too_many_shapes(what),
         e => format!("{what} could not be read back: {e}"),
@@ -116,85 +115,9 @@ pub fn rasterize(
     Ok(pixmap)
 }
 
-/// The hand-drawn bend, as this rasterizer reads it (ruled 2026-12-08).
-///
-/// resvg 0.45 applies an `feDisplacementMap`'s `scale` twice: once when it
-/// sizes the map for the canvas (`scale_coordinates`) and again for each pixel
-/// (`displacement_map::apply`). So `scale="12"` moves ink by 144 times the map's
-/// value, where a browser and librsvg move it by 12. `theme(sketch = true)` is
-/// the one place gog writes the element, and its bend came out about thirty
-/// pixels wide in a PNG and a few in the page. Handing resvg the square root
-/// gives back the bend that every other reader of the same SVG draws.
-/// `a_sketched_line_bends_as_far_as_in_a_browser` draws a bent line and
-/// measures it, so a resvg that fixes this fails the test rather than quietly
-/// shrinking the bend.
-fn displacement_for_resvg(svg: &str) -> std::borrow::Cow<'_, str> {
-    const TAG: &str = "<feDisplacementMap";
-    const KEY: &str = " scale=\"";
-    if !svg.contains(TAG) {
-        return std::borrow::Cow::Borrowed(svg);
-    }
-    let mut out = String::with_capacity(svg.len());
-    let mut rest = svg;
-    while let Some(at) = rest.find(TAG) {
-        let (head, tail) = rest.split_at(at);
-        out.push_str(head);
-        let end = tail.find('>').map_or(tail.len(), |e| e + 1);
-        let element = &tail[..end];
-        let value = element.find(KEY).map(|k| k + KEY.len()).and_then(|from| {
-            let len = element[from..].find('"')?;
-            let v = element[from..from + len].parse::<f64>().ok().filter(|v| *v > 0.0)?;
-            Some((from, len, v))
-        });
-        match value {
-            Some((from, len, v)) => {
-                out.push_str(&element[..from]);
-                out.push_str(&v.sqrt().to_string());
-                out.push_str(&element[from + len..]);
-            }
-            None => out.push_str(element),
-        }
-        rest = &tail[end..];
-    }
-    out.push_str(rest);
-    std::borrow::Cow::Owned(out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// How far, top to bottom, the dark pixels of a bent line reach.
-    fn spread(pixmap: &tiny_skia::Pixmap) -> u32 {
-        let w = pixmap.width();
-        let rows: Vec<u32> = pixmap.pixels().iter().enumerate()
-            .filter(|(_, p)| p.red() < 128)
-            .map(|(i, _)| i as u32 / w)
-            .collect();
-        rows.iter().max().unwrap() - rows.iter().min().unwrap() + 1
-    }
-
-    /// A line under the sketch filter, as `theme(sketch = true)` writes it,
-    /// strays by at most half the scale either way, in a PNG as on a page.
-    #[test]
-    fn a_sketched_line_bends_as_far_as_in_a_browser() {
-        let svg = concat!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">"#,
-            r#"<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="100" color-interpolation-filters="sRGB">"#,
-            r#"<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="3" result="w"/>"#,
-            r#"<feDisplacementMap in="SourceGraphic" in2="w" scale="12" xChannelSelector="R" yChannelSelector="G"/>"#,
-            r#"</filter><g filter="url(#s)"><line x1="0" y1="50" x2="400" y2="50" stroke="black" stroke-width="2"/></g></svg>"#,
-        );
-        let options = usvg::Options::default();
-        for scale in [1.0f32, 2.0] {
-            let bent = spread(&rasterize(svg, scale, &options, "the plot").unwrap());
-            // A 2 px line, and 6 px of bend either way at most.
-            assert!(bent as f32 <= (2.0 + 12.0) * scale + 2.0, "{bent} px at {scale}x");
-            assert!(bent as f32 > 2.0 * scale + 1.0, "it bends at all: {bent} px at {scale}x");
-        }
-        let straight = svg.replace(r#" filter="url(#s)""#, "");
-        assert!(spread(&rasterize(&straight, 1.0, &options, "the plot").unwrap()) <= 3);
-    }
 
     fn shapes(n: usize) -> String {
         let mut svg = String::from(

@@ -3233,17 +3233,17 @@ pub struct ThemeSpec {
     /// a border is what a shape is drawn with.
     #[serde(default)]
     pub frame: Option<String>,
-    /// Draw the plot as if by hand: every line and every outline bends a little,
-    /// and no word bends (ruled 2026-12-08).
+    /// Draw the plot as if by hand: bent, thicker lines, solid shapes inside a black
+    /// outline, and words in handwritten capitals (ruled 2026-12-22; until then only
+    /// the lines bent).
     ///
     /// It changes how the whole plot is drawn and never what it says, so it is the
-    /// page's, like `frame`, rather than one layer's `style()`. Words stay straight
-    /// because a word bent by the same amount as a line looks smudged rather than
-    /// written, and the letters stay the reader's system face: the engine measures
-    /// text with its own width table and names no typeface (§18).
+    /// page's, like `frame`, rather than one layer's `style()`. The letters are
+    /// outlines the engine holds and measures itself, so it still names no typeface
+    /// (§18), and `font_size` starts at [`SKETCH_FONT_SIZE`].
     ///
-    /// No amount: one wobble, chosen by drawing three side by side. `true` keeps
-    /// this meaning if an amount is ever asked for.
+    /// No amount: one pen, chosen by drawing several side by side. `true` keeps this
+    /// meaning if an amount is ever asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sketch: Option<bool>,
     /// How much room the plot asks for, in pixels. `None` takes the canvas.
@@ -3286,6 +3286,9 @@ pub struct ThemeSpec {
 /// The presets, and the whole list. Adding one is growth-policy paperwork, not a
 /// free-for-all — which is the difference between this and a hundred arguments.
 pub const THEME_PRESETS: &[&str] = &["gog", "minimal", "bw", "sketch"];
+
+/// The base text size of a plot drawn by hand, where an ordinary one starts at 11.
+pub const SKETCH_FONT_SIZE: f64 = 16.0;
 
 /// The panel's default fill, and the frame's color. `PANEL_BG` is a hair off
 /// white; `"bw"` is the preset that takes it the rest of the way.
@@ -3352,15 +3355,21 @@ impl ThemeSpec {
                 if out.frame.is_none() { out.frame = Some("full".to_string()); }
                 if out.strip.is_none() { out.strip = Some("white".to_string()); }
             }
-            // A plot drawn by hand on white paper: the wobble, no gridlines (a hand
+            // A plot drawn by hand on white paper: the pen, no gridlines (a hand
             // does not rule them), and a white panel. Matplotlib's `plt.xkcd()`
-            // sets the same three, with a handwritten typeface gog does not name.
+            // sets the same.
             Some("sketch") => {
                 if out.sketch.is_none() { out.sketch = Some(true); }
                 if out.grid.is_none() { out.grid = Some("none".to_string()); }
                 if out.background.is_none() { out.background = Some("white".to_string()); }
             }
             _ => {}
+        }
+        // Handwritten capitals are three quarters as tall as a typeface's at one size,
+        // so the words of a sketch start larger. Of the pen and not of the preset, or
+        // `theme(sketch = true)` alone would write small.
+        if out.sketched() && out.font_size.is_none() {
+            out.font_size = Some(SKETCH_FONT_SIZE);
         }
         out
     }

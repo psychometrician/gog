@@ -4246,8 +4246,8 @@ palette <- function(pal) {
 #'   of every other piece of text the plot draws. One number rather than three,
 #'   because the axis names and the title grow from it by a fixed ratio, 1.2
 #'   for each step, rounded: `11` (the default) gives 11, 13 and 16, and `16`
-#'   gives 16, 19 and 23. It is a
-#'   measurement, not a multiplier, so `font_size = 1.5` is refused. It names no
+#'   gives 16, 19 and 23. With `sketch = TRUE` the default is `16`. The
+#'   value is a measurement, not a multiplier, so `font_size = 1.5` is refused. It names no
 #'   typeface — the engine measures text with its own width table and has none to
 #'   choose.
 #' @param background The panel's fill — any color the rest of the grammar
@@ -4271,9 +4271,12 @@ palette <- function(pal) {
 #'   legend entries are written in a row, so the panel can use the full width. To
 #'   leave one legend out, write `legend = FALSE` on its channel instead, as in
 #'   `color(continent, legend = FALSE)`.
-#' @param sketch `TRUE` draws the plot as if by hand: every line and
-#'   every outline bends a little, and no word bends. The letters keep the
-#'   reader's own typeface. `theme("sketch")` sets it with no gridlines on a
+#' @param sketch `TRUE` draws the plot as if by hand: every line and outline
+#'   bends a little and is drawn thicker, shapes are filled with solid color
+#'   inside a black outline, and the words are written in handwritten capitals.
+#'   An `opacity`, a `border_color` or a `font_size` that you set is kept. A
+#'   title or a label with a letter outside the Latin alphabet, such as one in
+#'   Korean, is written entirely in the reader's system font. `theme("sketch")` sets it with no gridlines on a
 #'   white panel, the look matplotlib calls `plt.xkcd()`.
 #' @param width,height How many pixels the plot asks for. For a plot on its own,
 #'   this is the size of the image. In an arrangement made with `|` or `/`, it is

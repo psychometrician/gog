@@ -637,6 +637,7 @@ gloss:
   - {en: "background (the panel's color, `background`)", ko: 배경색, status: draft, note: "as text.ko's body (7 uses); style.ko's heading is 패널의 배경색, so text.ko's link text [패널의 바탕색](../style.qmd#the-panels-background) is to be aligned"}
   - {en: "the name on a strip / strip text (its color)", ko: "띠에 적는 이름 / 띠 글씨", status: draft, note: "style.ko: a strip's name is 이름, never 레이블 (the text mark's words); a dark strip is 어두운 띠"}
   - {en: "hexadecimal, base 16 / hex digit", ko: "16진법 / 자리", status: draft, note: "style.ko: first use 16진법(base 16); the hex value itself stays 16진수 색, first use 16진수 색(hex value); the last two hex digits are 마지막 두 자리"}
+  - {en: "a hand-drawn look / as if by hand / handwritten capitals / handwritten letters / the Latin alphabet / a web comic", ko: "손으로 그린 듯한 모습 / 손으로 그린 듯이 / 손으로 쓴 대문자 / 손글씨 / 로마자 / 웹 만화", status: draft, note: "style.ko, A hand-drawn look, 2026-12-22. As if with a pen is 펜으로 그린 것처럼; xkcd stays English and italic"}
   - {en: "typeface / system font", ko: "글꼴 / 시스템 글꼴", status: draft, note: "first use 글꼴(typeface); font size stays 글꼴 크기"}
   - {en: "multiplier (a scale factor)", ko: 배율, status: draft}
   - {en: "grayscale / black-and-white print / photocopy", ko: "회색조 / 흑백 인쇄 / 복사", status: draft}

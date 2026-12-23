@@ -1037,11 +1037,21 @@ sketch_spelt <- render_svg((data(theme_df) + bar + x(g) + y(v) +
                              facet(side))
 if (!identical(sketch_named, sketch_spelt))
   stop("FAIL: theme('sketch') is not its own properties spelled out")
-if (!grepl("feDisplacementMap", sketch_named, fixed = TRUE))
-  stop("FAIL: theme('sketch') drew no wobble")
-if (grepl("filter", render_svg(data(theme_df) + bar + x(g) + y(v) + theme(sketch = FALSE)),
-          fixed = TRUE))
-  stop("FAIL: theme(sketch = FALSE) still bent the plot")
+if (grepl("<text", sketch_named, fixed = TRUE) || !grepl(" scale(", sketch_named, fixed = TRUE))
+  stop("FAIL: theme('sketch') did not write its words by hand")
+if (grepl("<line ", sketch_named, fixed = TRUE))
+  stop("FAIL: theme('sketch') left a line straight")
+sketch_hangul <- render_svg(data(theme_df) + bar + x(g) + y(v) + theme("sketch") + title("\uc11c\uc6b8"))
+if (!grepl(">\uc11c\uc6b8</text>", sketch_hangul, fixed = TRUE))
+  stop("FAIL: a word the hand has no letters for should keep the reader's font")
+sketch_small <- render_svg(data(theme_df) + bar + x(g) + y(v) + theme("sketch", font_size = 11))
+if (identical(sketch_small, render_svg(data(theme_df) + bar + x(g) + y(v) + theme("sketch"))) ||
+    !identical(render_svg(data(theme_df) + bar + x(g) + y(v) + theme("sketch", font_size = 16)),
+               render_svg(data(theme_df) + bar + x(g) + y(v) + theme("sketch"))))
+  stop("FAIL: a sketch starts at 16 and takes the size it is given")
+if (!identical(render_svg(data(theme_df) + bar + x(g) + y(v) + theme(sketch = FALSE)),
+               render_svg(data(theme_df) + bar + x(g) + y(v))))
+  stop("FAIL: theme(sketch = FALSE) still changed the plot")
 sketch_json <- tempfile(fileext = ".json")
 save_json(data(theme_df) + bar + x(g) + y(v), sketch_json)
 if (any(grepl("sketch", readLines(sketch_json), fixed = TRUE)))
@@ -1050,7 +1060,7 @@ save_json(data(theme_df) + bar + x(g) + y(v) + theme(sketch = TRUE), sketch_json
 if (!any(grepl('"sketch": ?true', readLines(sketch_json))))
   stop("FAIL: theme(sketch = TRUE) did not reach the request as true")
 refuses_theme("theme(sketch = 'yes')", theme(sketch = "yes"))
-cat("PASS: theme('sketch') bends the plot and is only its three properties\n")
+cat("PASS: theme('sketch') draws the plot by hand and is only its three properties\n")
 
 # The band above each panel is furniture like any other, and the journal preset
 # has to cover it: a gray tint is what reproduces badly on paper.

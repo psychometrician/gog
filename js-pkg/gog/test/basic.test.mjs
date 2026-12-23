@@ -1125,9 +1125,15 @@ test("theme() is the page, style() is the ink", () => {
   assert.equal(sketchNamed, render_svg(
     plot(data(bars2), bar, x(col.g), y(col.v),
          theme({ sketch: true, grid: "none", background: "white" }), across(col.side))));
-  assert.ok(sketchNamed.includes("feDisplacementMap"), 'theme("sketch") drew no wobble');
-  assert.ok(!render_svg(plot(data(bars2), bar, x(col.g), y(col.v), theme({ sketch: false })))
-    .includes("filter"), "sketch: false must not bend the plot");
+  assert.ok(!sketchNamed.includes("<text") && sketchNamed.includes(" scale("),
+    "its words are written by hand");
+  assert.ok(!sketchNamed.includes("<line "), "no line is left straight");
+  const bars3 = (...more) => render_svg(plot(data(bars2), bar, x(col.g), y(col.v), ...more));
+  assert.equal(bars3(theme({ sketch: false })), bars3());
+  assert.ok(bars3(theme("sketch"), title("서울")).includes(">서울</text>"),
+    "a word the hand has no letters for keeps the reader's font");
+  assert.equal(bars3(theme("sketch", { font_size: 16 })), bars3(theme("sketch")));
+  assert.notEqual(bars3(theme("sketch", { font_size: 11 })), bars3(theme("sketch")));
   const sketchFile = `${os.tmpdir()}/gog-sketch.json`;
   save_json(plot(data(bars2), bar, x(col.g), y(col.v)), sketchFile);
   assert.ok(!fs.readFileSync(sketchFile, "utf8").includes("sketch"), "a plain plot sends no sketch key");

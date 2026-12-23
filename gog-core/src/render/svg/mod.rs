@@ -40,6 +40,8 @@ mod selection;
 mod play;
 mod ids;
 mod series;
+mod lettering;
+mod lettering_table;
 mod sketch;
 
 use self::axes::*;
@@ -5775,10 +5777,15 @@ impl SvgRenderer {
         remarks.extend(labels.cut.remark([left, right, top, bottom], is_polar, self.composed));
         let mut seen = std::collections::HashSet::new();
         remarks.retain(|d| seen.insert(d.message.clone()));
-        // Drawn by hand: the finished ink bent, its words left straight. Before the
-        // ids are namespaced, so the filter's id is made this drawing's own with them.
-        let svg = match spec.theme.resolved().sketched() {
-            true => sketch::sketch(&svg, self.width, self.height),
+        // Drawn by hand, once everything is in its place.
+        let theme = spec.theme.resolved();
+        let svg = match theme.sketched() {
+            true => sketch::sketch(&svg, &sketch::Paper {
+                panel: theme.background_or(PANEL_BG),
+                strip: theme.strip_or(STRIP_BG),
+                borders: spec.layers.iter().filter_map(|l| l.style.border_color.clone()).collect(),
+                border_sizes: spec.layers.iter().filter_map(|l| l.style.border_size).collect(),
+            }),
             false => svg,
         };
         let first = grid.panels.first().map_or(&grid.outer, |p| &p.rect);

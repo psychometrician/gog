@@ -114,6 +114,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **`theme("sketch")` looks drawn with a pen.** Lines are thicker and stay smooth
+  at any zoom, shapes are filled with solid color inside a black outline, dots
+  are round, and the words are written in handwritten capitals. Before, the lines
+  were thin, with uneven edges, and the words kept the usual font. An `opacity`, a
+  `border_color` or a `font_size` that you set is kept.
+  - The letters are part of the drawing, so no font has to be installed, and the
+    plot looks the same on a page, in a PDF and in a PNG. The words cannot be
+    selected on a page.
+  - The default `font_size` of a sketch is 16 and not 11, because handwritten
+    capitals are shorter than printed ones of the same size.
+  - A title or a label with a letter outside the Latin alphabet, such as one in
+    Korean, is written entirely in the reader's system font.
+  - Plots without the sketch are unchanged.
 - **`smooth` and `smooth_band` need three different values of `x`.** Over two,
   such as a table with two years, `line * smooth` drew two flat lines and a jump
   between them. It is now refused, and the message suggests `line * straight`,

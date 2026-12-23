@@ -888,8 +888,14 @@ _sketch = render_svg((data(theme_df) + bar + x(col.g) + y(col.v) + theme("sketch
 assert _sketch == render_svg(
     (data(theme_df) + bar + x(col.g) + y(col.v)
      + theme(sketch=True, grid="none", background="white")) | facet(col.side))
-assert "feDisplacementMap" in _sketch
-assert "filter" not in render_svg(data(theme_df) + bar + x(col.g) + y(col.v) + theme(sketch=False))
+assert "<text" not in _sketch and " scale(" in _sketch, "its words are written by hand"
+assert "<line " not in _sketch, "no line is left straight"
+_bars = data(theme_df) + bar + x(col.g) + y(col.v)
+assert render_svg(_bars + theme(sketch=False)) == render_svg(_bars)
+assert ">서울</text>" in render_svg(_bars + theme("sketch") + title("서울")), \
+    "a word the hand has no letters for keeps the reader's font"
+assert render_svg(_bars + theme("sketch", font_size=16)) == render_svg(_bars + theme("sketch"))
+assert render_svg(_bars + theme("sketch", font_size=11)) != render_svg(_bars + theme("sketch"))
 with tempfile.TemporaryDirectory() as _d:
     _p = os.path.join(_d, "plain.json")
     save_json(data(theme_df) + bar + x(col.g) + y(col.v), _p)
@@ -897,7 +903,7 @@ with tempfile.TemporaryDirectory() as _d:
     save_json(data(theme_df) + bar + x(col.g) + y(col.v) + theme(sketch=True), _p)
     assert json.load(open(_p))["spec"]["theme"]["sketch"] is True
 refuses("theme(sketch='yes')", lambda: theme(sketch="yes"))
-ok("theme('sketch') bends the plot and is only its three properties")
+ok("theme('sketch') draws the plot by hand and is only its three properties")
 
 # The band above each panel is furniture too, and a gray tint prints badly.
 assert "#e4e4ec" not in _bw

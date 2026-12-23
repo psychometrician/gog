@@ -866,8 +866,8 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 continent."*
 
 The gridlines are gone, and nothing about the points changed. `theme()` changes
-what is drawn around the marks. `theme(sketch = TRUE)` bends the marks too,
-as the section [A hand-drawn look](#a-hand-drawn-look) shows.
+what is drawn around the marks. The exception is `theme(sketch = TRUE)`, which
+also draws the marks as if by hand, as the section [A hand-drawn look](#a-hand-drawn-look) shows.
 
 `grid` takes one of four values: `"both"`, the default, `"x"`, `"y"` and
 `"none"`. The four plots below draw the same points with each of them:
@@ -1082,7 +1082,8 @@ The message asks for a number of pixels of at least 4, and gives the default,
 `font_size` does not name a typeface. The engine measures text with its own
 table of character widths, so it can lay out a plot with no font installed.
 It asks for the reader's system font, and the computer that opens the plot
-supplies the letters.
+supplies the letters. With `sketch = TRUE`, the letters are part of the drawing
+instead, as the section [A hand-drawn look](#a-hand-drawn-look) shows.
 
 A **preset** is a named bundle of these properties, and you ask for one by its
 name. You can still change any property in it, so one small change never means
@@ -1438,7 +1439,7 @@ between touching bars is drawn in gog's light gray.
 ## A hand-drawn look {#a-hand-drawn-look}
 
 For a talk or a blog post, a plot can look as if drawn by hand.
-`theme("sketch")` bends every line and every outline a little:
+`theme("sketch")` draws the whole plot as if with a pen:
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + theme("sketch")
@@ -1447,10 +1448,33 @@ data(gapminder_2007) + bar * count + x(continent) + theme("sketch")
 *"Given gapminder 2007: bars derived by count, x is continent, with the sketch
 preset."*
 
-The bars, the frame and the tick marks bend, and no word bends. No line moves
-more than a few pixels, so each bar's height still shows its count.
+The lines bend a little and are thicker. Each bar is filled with solid color
+inside a black outline, and the words are written in handwritten capitals. No
+line moves more than a few pixels, so each bar's height still shows its count.
 
-The preset is three settings. `sketch = TRUE` bends the lines,
+A line keeps its own color. This plot draws every year of the table shown in the
+section [What settings are for](#what-settings-are-for):
+
+```{r}
+data(gm_all) + line * mean + x(year) + y(life) + color(continent) +
+  theme("sketch") + title("People live longer")
+```
+
+*"Given all the gapminder years: lines derived by mean, x is year, y is life, color by
+continent, with the sketch preset."*
+
+A line drawn on a shape of its own color is the exception. In the next plot, the
+median of each box is black, so that it shows on the blue fill. The whiskers are
+black too, to match the outline:
+
+```{r}
+data(gapminder_2007) + box + x(continent) + y(life) + theme("sketch")
+```
+
+*"Given gapminder 2007: boxes, x is continent, y is life, with the sketch
+preset."*
+
+The preset is three settings. `sketch = TRUE` draws the plot as if by hand,
 `grid = "none"` removes the gridlines, and `background = "white"` makes the
 panel white. As with any preset, you can change any of them. This plot keeps
 the gridlines, and they bend like the other lines:
@@ -1463,11 +1487,23 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 continent, with the sketch preset and grid both."*
 
-The legend's box and swatches bend too, and its words do not.
+The dots stay round, inside a black outline.
 
-matplotlib draws a similar look with `plt.xkcd()`, which also changes the
-letters to a handwritten typeface. gog names no typeface on any plot, so the
-letters stay in the reader's system font.
+An `opacity`, a `border_color` or a `font_size` that you set is kept.
+`style(opacity = 0.5)` still draws pale bars, and `style(border_color = "navy")`
+still draws a navy outline. The default `font_size` of a sketch is 16 and not 11,
+because handwritten capitals are shorter than printed ones of the same size.
+`theme("sketch", font_size = 12)` makes the words smaller.
+
+The letters are part of the drawing, so no font has to be installed, and the
+plot looks the same on a page, in a PDF and in a PNG. The words of a sketch
+cannot be selected or searched on a page. gog has handwritten letters for English
+and for most other languages written in the Latin alphabet. A title or a label
+with any other letter, such as one in Korean, is written entirely in the reader's
+system font.
+
+matplotlib draws a similar look with `plt.xkcd()`. The name comes from *xkcd*, a
+web comic drawn in this style.
 
 ## What `theme()` refuses {#what-theme-refuses}
 
@@ -1674,7 +1710,7 @@ whole layer in `style()`, and draws no legend. `color`, `size`, `shape`,
 `palette()` chooses the colors a mapping uses. `theme()` holds the settings that
 belong to no mark: the axes, legends, gridlines and frame, the fonts, the strip,
 the background and the plot's size, with presets to start from.
-`theme(sketch = TRUE)` bends the marks as well. A block keeps atoms in a
+`theme(sketch = TRUE)` draws the marks as if by hand as well. A block keeps atoms in a
 variable, so every figure in a report can share one style.
 
 ## What comes next {#what-comes-next}

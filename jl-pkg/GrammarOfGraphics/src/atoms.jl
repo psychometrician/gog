@@ -4504,8 +4504,8 @@ const LEGEND_SIDES = ("right", "left", "top", "bottom")
 # write `legend = false` on its channel instead, as in
 # `color(:continent, legend = false)`.
 #
-# `sketch = true` draws the plot as if by hand: one displacement filter over the
-# finished drawing in the engine, so every mark bends alike and words stay straight.
+# `sketch = true` draws the plot as if by hand: the engine draws the finished plot
+# again with one pen, so every mark bends alike, and writes its words by hand.
 #
 # `width` and `height` are how many pixels the plot asks for. Alone that is the
 # image; composed into an arrangement with `|` or `/` it is the plot's *cell*, and the
@@ -4555,7 +4555,8 @@ which say how big the whole picture is and how far apart its plots are.
 - `font_size`: how many pixels a tick label is, and through it the size of every
   other piece of text the plot draws. The axis names and the title grow from it
   by a fixed ratio, 1.2 for each step, rounded: `11` (the default) gives 11, 13
-  and 16, and `16` gives 16, 19 and 23. It is a measurement, not a multiplier, so it must be at least 4, and
+  and 16, and `16` gives 16, 19 and 23. With `sketch = true` the default is
+  `16`. The value is a measurement, not a multiplier, so it must be at least 4, and
   `font_size = 1.5` is refused. It names no typeface: the engine measures text
   with its own table of widths, so there is no typeface to choose.
 - `background`: the panel's fill, any color the rest of the grammar accepts,
@@ -4577,10 +4578,14 @@ which say how big the whole picture is and how far apart its plots are.
   are placed in a row, so the panel can use the full width. To leave one
   legend out, write `legend = false` on its channel instead, as in
   `color(:species, legend = false)`; `true` or `false` here is refused.
-- `sketch`: `true` draws the plot as if by hand: every line and every
-  outline bends a little, and no word bends. The letters keep the reader's own
-  typeface. `theme("sketch")` sets it with no gridlines on a white panel, the
-  look matplotlib calls `plt.xkcd()`.
+- `sketch`: `true` draws the plot as if by hand: every line and outline bends a
+  little and is drawn thicker, shapes are filled with solid color inside a black
+  outline, and the words are written in handwritten capitals. An `opacity`, a
+  `border_color` or a `font_size` that you set is kept. A title or a label with
+  a letter outside the Latin alphabet, such as one in Korean, is written entirely in
+  the reader's system font.
+  `theme("sketch")` sets it with no gridlines on a white panel, the look
+  matplotlib calls `plt.xkcd()`.
 - `width`, `height`: how many pixels the plot asks for, each at least 40. On its
   own that is the size of the image. In an arrangement made with `|` or `/`, it
   is the size of the plot's cell; plots that ask for no size share the rest, so

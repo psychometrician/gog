@@ -4995,8 +4995,8 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
 // which leaves the width beside the panel to the panel. To leave one legend out,
 // write `legend: false` on its channel instead, as in
 // `color(col.continent, { legend: false })`.
-// `sketch: true` draws the plot as if by hand: one displacement filter over the
-// finished drawing in the engine, so every mark bends alike and words stay straight.
+// `sketch: true` draws the plot as if by hand: the engine draws the finished plot
+// again with one pen, so every mark bends alike, and writes its words by hand.
 // `width` and `height` are how many pixels the plot asks for. Alone that is the
 // image; composed into an arrangement with `beside()` or `below()` it is the
 // plot's *cell*, and the plots that ask for nothing split what is left — which
@@ -5042,8 +5042,9 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  * @param {number} [options.font_size] The size of a tick label in pixels, at
  *   least 4. The other text follows it: the axis names are 1.2 times as large
  *   and the title 1.2 times larger again, rounded, so `11` (the default) gives
- *   11, 13 and 16, and `16` gives 16, 19 and 23. A size, not a multiplier, and
- *   it names no typeface.
+ *   11, 13 and 16, and `16` gives 16, 19 and 23. With
+ *   `sketch: true` the default is `16`. A size, not a multiplier, and it names no
+ *   typeface.
  * @param {string} [options.background] The panel's fill: any color, including
  *   `"transparent"`.
  * @param {string} [options.strip] The fill of the band above each panel of a
@@ -5065,8 +5066,12 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
  * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
- *   line and every outline bends a little, and no word bends. The
- *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   line and outline bends a little and is drawn thicker, shapes are filled
+ *   with solid color inside a black outline, and the words are written in
+ *   handwritten capitals. An `opacity`, a `border_color` or a `font_size` that
+ *   you set is kept. A title or a label with a letter outside the Latin
+ *   alphabet, such as one in Korean, is written entirely in the reader's system
+ *   font. `theme("sketch")` sets it with no
  *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
