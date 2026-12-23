@@ -1,4 +1,4 @@
-//! Where a color scale in classes is cut — `color(poverty, levels = 5)` and
+//! Where a scale in classes is cut — `color(poverty, levels = 5)` and
 //! `color(poverty, at = c(10, 15, 20, 30))` (ruled 2026-12-23).
 //!
 //! `at` states the cuts. `levels` states about how many classes there are, and the

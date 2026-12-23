@@ -20753,14 +20753,14 @@ fn words_of(svg: &str) -> Vec<String> {
         .filter_map(|t| t.split('>').nth(1).and_then(|t| t.split('<').next()).map(str::to_string)).collect()
 }
 
-/// **A color scale in classes paints its classes and nothing between them**, on
-/// every mark, transform and space that reads a number on `color` (spec §10, ruled
-/// 2026-12-23). The two classes are pure red and pure green, so any color holding
-/// both is one the legend does not have: a stroke's stretch between two rows was the
-/// place it could happen, since it averaged its two ends' colors.
-#[test]
-fn a_scale_in_classes_paints_no_color_between_two_classes() {
-    use crate::legality::{check, ALL_MARKS};
+/// Every sentence of one layer that binds a number to `channel`: each mark, with the
+/// transforms, spaces and positions it can take, and each column of numbers. `see` is
+/// given the sentence in words and a way to build it with a scale of its own.
+fn each_measured_sentence(
+    channel: &Channel,
+    mut see: impl FnMut(&Mark, &str, &dyn Fn(ChannelDef) -> PlotSpec, &str, &HashMap<String, DataFrame>),
+) {
+    use crate::legality::ALL_MARKS;
     let n = 48usize;
     let pick = |names: [&str; 3], every: usize| (0..n).map(|i| names[(i / every) % 3].to_string()).collect();
     let wave = |a: f64, b: f64| (0..n).map(|i| 20.0 + ((i as f64) * a).sin() * 9.0 + (i % 7) as f64 * b).collect();
@@ -20779,6 +20779,35 @@ fn a_scale_in_classes_paints_no_color_between_two_classes() {
     let places: [(&str, &str, &str); 9] = [
         ("a", "", ""), ("u", "", ""), ("a", "v", ""), ("u", "v", ""), ("v", "a", ""), ("a", "b", ""),
         ("u", "w", ""), ("a", "b", "v"), ("u", "w", "v")];
+    for mark in &ALL_MARKS {
+        for (chain, space) in chains.iter().flat_map(|c| spaces.iter().map(move |s| (c, s))) {
+            for (x, y, z) in places {
+                for field in ["count", "density", "proportion", "level", "cumulative", "v"] {
+                    let build = |def: ChannelDef| {
+                        let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform)
+                            .encode_def(channel.clone(), def);
+                        let mut s = PlotSpec::new().data("t").coord(space.clone());
+                        if !x.is_empty() { s = s.x(x); }
+                        if !y.is_empty() { s = s.y(y); }
+                        if !z.is_empty() { s = s.z(z); }
+                        s.layer(layer)
+                    };
+                    let what = format!("{mark:?} * {chain:?} {space:?} x({x}) y({y}) z({z}) {channel:?}({field})");
+                    see(mark, &what, &build, field, &data);
+                }
+            }
+        }
+    }
+}
+
+/// **A color scale in classes paints its classes and nothing between them**, on
+/// every mark, transform and space that reads a number on `color` (spec §10, ruled
+/// 2026-12-23). The two classes are pure red and pure green, so any color holding
+/// both is one the legend does not have: a stroke's stretch between two rows was the
+/// place it could happen, since it averaged its two ends' colors.
+#[test]
+fn a_scale_in_classes_paints_no_color_between_two_classes() {
+    use crate::legality::check;
     let hexes = |svg: &str| -> std::collections::BTreeSet<(u8, u8, u8)> {
         svg.match_indices('#').filter_map(|(i, _)| svg.get(i + 1..i + 7))
             .filter_map(|h| Some((u8::from_str_radix(h.get(..2)?, 16).ok()?, u8::from_str_radix(h.get(2..4)?, 16).ok()?,
@@ -20786,45 +20815,194 @@ fn a_scale_in_classes_paints_no_color_between_two_classes() {
     };
     let mut both: std::collections::BTreeSet<String> = Default::default();
     let mut wrong: Vec<String> = Vec::new();
-    for mark in &ALL_MARKS {
-        for (chain, space) in chains.iter().flat_map(|c| spaces.iter().map(move |s| (c, s))) {
-            for (x, y, z) in places {
-                for field in ["count", "density", "proportion", "level", "cumulative", "v"] {
-                    for cut in [0.02, 3.0, 24.0] {
-                        let layer = chain.iter().cloned().fold(Layer::new(mark.clone()), Layer::transform)
-                            .encode_def(Channel::Color, ChannelDef::field(field).with_cuts(&[cut]));
-                        let mut s = PlotSpec::new().data("t").coord(space.clone());
-                        if !x.is_empty() { s = s.x(x); }
-                        if !y.is_empty() { s = s.y(y); }
-                        if !z.is_empty() { s = s.z(z); }
-                        let mut s = s.layer(layer);
-                        s.palette = PaletteDef::Custom(vec!["#ff0000".into(), "#00ff00".into()]);
-                        if check(&s, &data).iter().any(|d| d.is_fatal()) { continue }
-                        let svg = SvgRenderer::default().render(&s, &data);
-                        if mark_shapes(&svg) == 0 { continue }
-                        let what = format!("{mark:?} * {chain:?} {space:?} x({x}) y({y}) z({z}) color({field}) at {cut}");
-                        let inks = hexes(&svg);
-                        // A face in the cube is a class's color in shade, which stays pure.
-                        if let Some(c) = inks.iter().find(|(r, g, b)| *r > 40 && *g > 40 && *b < 30) {
-                            wrong.push(format!("{what}: {c:?}"));
-                        }
-                        // The legend holds both classes whatever is drawn, so ask the panel.
-                        let of = hexes(&panel_ink(&svg));
-                        if of.iter().any(|c| c.0 > 40 && c.1 < 30 && c.2 < 30) && of.iter().any(|c| c.1 > 40 && c.0 < 30 && c.2 < 30) {
-                            both.insert(format!("{mark:?}"));
-                        }
-                    }
-                }
+    each_measured_sentence(&Channel::Color, |mark, what, build, field, data| {
+        for cut in [0.02, 3.0, 24.0] {
+            let mut s = build(ChannelDef::field(field).with_cuts(&[cut]));
+            s.palette = PaletteDef::Custom(vec!["#ff0000".into(), "#00ff00".into()]);
+            if check(&s, data).iter().any(|d| d.is_fatal()) { continue }
+            let svg = SvgRenderer::default().render(&s, data);
+            if mark_shapes(&svg) == 0 { continue }
+            let inks = hexes(&svg);
+            // A face in the cube is a class's color in shade, which stays pure.
+            if let Some(c) = inks.iter().find(|(r, g, b)| *r > 40 && *g > 40 && *b < 30) {
+                wrong.push(format!("{what} at {cut}: {c:?}"));
+            }
+            // The legend holds both classes whatever is drawn, so ask the panel.
+            let of = hexes(&panel_ink(&svg));
+            if of.iter().any(|c| c.0 > 40 && c.1 < 30 && c.2 < 30) && of.iter().any(|c| c.1 > 40 && c.0 < 30 && c.2 < 30) {
+                both.insert(format!("{mark:?}"));
             }
         }
-    }
+    });
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.iter().take(30).cloned().collect::<Vec<_>>().join("\n"));
     for mark in ["Bar", "Point", "Line", "Path", "Step", "Zone", "Surface"] {
         assert!(both.contains(mark), "no {mark} drew both classes: {both:?}");
     }
 }
 
-/// **The legend of a scale in classes is a strip in steps**, with each cut's value at
+/// **A size or an opacity in classes draws its classes and nothing between them**, on
+/// every mark, transform and space that reads a number there (spec §10, ruled
+/// 2026-12-23). With one cut every radius, width, font size and opacity is one drawn
+/// when the cut leaves all the values in the lowest class, or all in the highest.
+#[test]
+fn a_size_or_an_opacity_in_classes_draws_nothing_between_two_classes() {
+    use crate::legality::check;
+    let drawn = |svg: &str| -> std::collections::BTreeSet<String> {
+        let ink = panel_ink(svg);
+        ["r", "stroke-width", "font-size", "opacity", "fill-opacity", "stroke-opacity"].iter()
+            .flat_map(|k| ink.split(&format!(" {k}=\"")).skip(1)
+                .filter_map(|t| t.split('"').next()).map(|v| format!("{k} {v}")).collect::<Vec<_>>())
+            .collect()
+    };
+    for (channel, marks) in [
+        (Channel::Size, vec!["Bar", "Point", "Rule"]),
+        (Channel::Opacity, vec!["Bar", "Point", "Line", "Path", "Step", "Rule", "Surface"]),
+    ] {
+        let mut both: std::collections::BTreeSet<String> = Default::default();
+        let mut wrong: Vec<String> = Vec::new();
+        each_measured_sentence(&channel, |mark, what, build, field, data| {
+            let at = |cut: f64| build(ChannelDef::field(field).with_cuts(&[cut]));
+            if check(&at(3.0), data).iter().any(|d| d.is_fatal()) { return }
+            let ink = |cut: f64| drawn(&SvgRenderer::default().render(&at(cut), data));
+            let (low, high) = (ink(1e12), ink(-1e12));
+            for cut in [0.02, 3.0, 24.0] {
+                let got = ink(cut);
+                let past: Vec<&String> = got.iter().filter(|v| !low.contains(*v) && !high.contains(*v)).collect();
+                if !past.is_empty() { wrong.push(format!("{what} at {cut}: {past:?}")) }
+                if got.iter().any(|v| !low.contains(v)) && got.iter().any(|v| !high.contains(v)) {
+                    both.insert(format!("{mark:?}"));
+                }
+            }
+        });
+        assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.iter().take(30).cloned().collect::<Vec<_>>().join("\n"));
+        for mark in marks {
+            assert!(both.contains(mark), "{channel:?}: no {mark} drew both classes: {both:?}");
+        }
+    }
+}
+
+/// A line's width in classes is one of the widths its legend shows: the stretch from a
+/// thin row to a thick one takes the class of the value halfway, not a width between.
+#[test]
+fn a_line_changes_from_one_width_to_the_next() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![0.0, 1.0, 2.0, 3.0]).with_float("b", vec![5.0; 4])
+        .with_float("v", vec![1.0, 1.0, 9.0, 9.0]))]);
+    let widths = |def: ChannelDef| -> std::collections::BTreeSet<String> {
+        let spec = PlotSpec::new().data("t").x("a").y("b").layer(Layer::new(Mark::Line).encode_def(Channel::Size, def));
+        let svg = SvgRenderer::default().render(&spec, &data);
+        // The line is level, so a tile's width is the distance between its two edges.
+        panel_ink(&svg).lines().filter(|l| l.starts_with("<path")).flat_map(|l| {
+            let d = l.split(" d=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+            // The round ends are arcs, no part of a stretch between two rows.
+            d.split('M').skip(1).filter(|tile| !tile.contains('A')).map(|tile| {
+                let nums: Vec<f64> = tile.split_whitespace().filter_map(|n| n.parse().ok()).collect();
+                let ys: Vec<f64> = nums.chunks(2).map(|p| p[1]).collect();
+                let of = |f: fn(f64, f64) -> f64| ys.iter().copied().reduce(f).unwrap();
+                format!("{:.1}", of(f64::max) - of(f64::min))
+            }).collect::<Vec<_>>()
+        }).collect()
+    };
+    let set = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(widths(ChannelDef::field("v")), set(&["1.0", "3.5", "6.0"]), "a smooth scale has a width between");
+    assert_eq!(widths(ChannelDef::field("v").with_cuts(&[4.0])), set(&["1.0", "6.0"]));
+}
+
+/// **The legend of a size or an opacity in classes shows every class, with the values
+/// it holds beside it** (spec §10, ruled 2026-12-23), and a column cut alike on
+/// `color` shares that one legend.
+#[test]
+fn a_size_or_an_opacity_in_classes_keys_each_class_with_its_range() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", (0..6).map(f64::from).collect())
+        .with_float("v", vec![3.3, 9.9, 10.0, 18.0, 31.0, 49.6]))]);
+    let v = || ChannelDef::field("v");
+    let plot = |bound: &[(Channel, ChannelDef)]| bound.iter().cloned().fold(
+        PlotSpec::new().data("t").x("a").y("a").layer(Layer::new(Mark::Point)),
+        |mut s, (c, d)| { s.layers[0].encodings.insert(c, d); s });
+    let svg = |s: &PlotSpec| {
+        let fatal: Vec<_> = crate::legality::check(s, &data).into_iter().filter(|d| d.is_fatal()).collect();
+        assert!(fatal.is_empty(), "{fatal:?}");
+        SvgRenderer::default().render(s, &data)
+    };
+    let legend = |svg: &str| words_of(svg).into_iter().skip_while(|w| w != "V").collect::<Vec<_>>();
+    let keyed = |s: &PlotSpec| legend(&svg(s));
+    let of = |svg: &str, key: &str| -> Vec<String> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<circle"))
+            .filter_map(|l| l.split(&format!(" {key}=\"")).nth(1).and_then(|t| t.split('"').next()).map(str::to_string)).collect()
+    };
+
+    for channel in [Channel::Size, Channel::Opacity] {
+        let p = |def: ChannelDef| plot(&[(channel.clone(), def)]);
+        assert_eq!(keyed(&p(v().with_levels(5))), ["V", "0 to 10", "10 to 20", "20 to 30", "30 to 40", "40 to 50"]);
+        assert_eq!(keyed(&p(v().with_cuts(&[30.0, 10.0]))), ["V", "&lt; 10", "10 to 30", "≥ 30"]);
+        assert_eq!(keyed(&p(v().with_cuts(&[20.0]))), ["V", "&lt; 20", "≥ 20"]);
+        assert_eq!(keyed(&p(v().with_cuts(&[20.0]).with_limits(Some(0.0), None))), ["V", "0 to 20", "≥ 20"]);
+        // An end a value passed holds the values past it, so it is not written as a value.
+        assert_eq!(keyed(&p(v().with_cuts(&[20.0, 30.0]).with_limits(Some(5.0), Some(60.0))
+            .with_outside(crate::ir::Outside::End))), ["V", "&lt; 20", "20 to 30", "30 to 60"]);
+        // Reversed, the ranges keep their order and the marks turn.
+        assert_eq!(keyed(&p(v().with_levels(5).with_reverse())), keyed(&p(v().with_levels(5))));
+        let mut across = p(v().with_cuts(&[10.0, 30.0]));
+        across.theme.legend = Some("bottom".into());
+        assert_eq!(keyed(&across), ["V", "&lt; 10", "10 to 30", "≥ 30"]);
+    }
+
+    // Each circle in the legend is one on the plot, and 10 is in the class above 10.
+    let sized = svg(&plot(&[(Channel::Size, v().with_cuts(&[10.0, 30.0]))]));
+    let r = of(&sized, "r");
+    assert_eq!((r[0] == r[1], r[1] == r[2], r[2] == r[3], r[4] == r[5]), (true, false, true, true), "{r:?}");
+    assert_eq!(r[6..], [r[0].clone(), r[2].clone(), r[4].clone()]);
+
+    // One column cut alike: one legend, each circle in its class's color, as solid as
+    // the marks, and at the class's opacity when `opacity` is cut there too.
+    let cuts = || v().with_cuts(&[10.0, 30.0]);
+    let one = svg(&plot(&[(Channel::Color, cuts()), (Channel::Size, cuts())]));
+    assert_eq!(legend(&one), ["V", "&lt; 10", "10 to 30", "≥ 30"]);
+    for key in ["r", "fill"] {
+        let of = of(&one, key);
+        assert_eq!(of[6..], [of[0].clone(), of[2].clone(), of[4].clone()], "{key}: {of:?}");
+    }
+    assert_eq!(of(&one, "fill-opacity")[6..], ["0.820", "0.820", "0.820"]);
+    let all = svg(&plot(&[(Channel::Color, cuts()), (Channel::Size, cuts()), (Channel::Opacity, cuts())]));
+    assert_eq!(legend(&all), legend(&one));
+    let solid: Vec<f64> = of(&all, "fill-opacity").iter().map(|o| o.parse().unwrap()).collect();
+    assert_eq!(solid[6..], [solid[0], solid[2], solid[4]]);
+    assert_eq!(legend(&svg(&plot(&[(Channel::Color, cuts()), (Channel::Opacity, cuts())]))), legend(&one));
+
+    // Two legends when they would say two things: other cuts, a smooth scale, two names,
+    // or a layer that maps one of the two.
+    let twice = |s: &PlotSpec, name: &str| words_of(&svg(s)).iter().filter(|w| *w == name).count();
+    assert_eq!(twice(&plot(&[(Channel::Color, cuts()), (Channel::Size, v().with_cuts(&[20.0]))]), "V"), 2);
+    assert_eq!(twice(&plot(&[(Channel::Color, cuts()), (Channel::Size, v())]), "V"), 2);
+    assert_eq!(twice(&plot(&[(Channel::Color, v()), (Channel::Size, v())]), "V"), 2);
+    let mut apart = plot(&[(Channel::Color, cuts())]);
+    apart = apart.layer(Layer::new(Mark::Point).encode_def(Channel::Size, cuts()));
+    assert_eq!(twice(&apart, "V"), 2);
+    let mut named = plot(&[(Channel::Color, cuts()), (Channel::Size, cuts())]);
+    named.legend_labels.size = Some("People".into());
+    assert_eq!((twice(&named, "People"), twice(&named, "V")), (1, 0));
+    named.legend_labels.color = Some("Color".into());
+    assert_eq!((twice(&named, "People"), twice(&named, "Color")), (1, 1));
+}
+
+/// The card is as tall as the keys it draws: a line and a point sized by one column
+/// share a key as tall as the circle, and it was given a row's height.
+#[test]
+fn a_legend_is_tall_enough_for_a_line_and_a_circle_in_one_key() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![0.0, 1.0, 2.0]).with_float("v", vec![1.0, 5.0, 9.0]))]);
+    let sized = |m: Mark| Layer::new(m).encode_def(Channel::Size, ChannelDef::field("v"));
+    let svg = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("a").y("a").layer(sized(Mark::Line)).layer(sized(Mark::Point)), &data);
+    let num = |l: &str, k: &str| -> f64 { l.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap() };
+    let card = svg.lines().rev().find(|l| l.contains("stroke=\"#d2d2da\"") && l.contains("rx=\"4\"")).unwrap();
+    let last = svg.lines().rev().find(|l| l.contains("<circle")).unwrap();
+    let room = num(card, "y") + num(card, "height") - num(last, "cy") - num(last, "r");
+    assert!(room >= 4.0, "{room} px under the largest circle");
+}
+
+/// **The legend of a color scale in classes is a strip in steps**, with each cut's value at
 /// the height where the color changes and the marks painted the same colors (spec §10,
 /// ruled 2026-12-23).
 #[test]

@@ -1751,7 +1751,7 @@ channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
   if (!is.null(values)) out$values <- values
   # `outside`, what becomes of a value past `limits`, by the same rule.
   if (!is.null(outside)) out$outside <- outside
-  # `levels` and `at`, a color scale in classes, by the same rule. One cut is still
+  # `levels` and `at`, a scale in classes, by the same rule. One cut is still
   # a list of cuts, so `I()` keeps it an array.
   if (!is.null(levels)) out$levels <- levels
   if (!is.null(at)) out$at <- I(at)

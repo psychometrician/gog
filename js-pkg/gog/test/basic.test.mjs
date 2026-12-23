@@ -5355,10 +5355,11 @@ test("a value past the limits takes the end it passed, and the legend says so", 
   refuses(() => color(col.v, { limits: [1, 2], outside: "clip" }), /is "end" or "drop"/);
 });
 
-// `levels` and `at` cut a color scale into classes, and the legend is a strip in steps
-// with each cut's value where the color changes. Only `color` takes them, on numbers or
-// dates. The same block runs in all four bindings.
-test("a color scale in classes prints its cuts where the color changes", () => {
+// `levels` and `at` cut a color, a size or an opacity into classes. A color's legend is a
+// strip in steps with each cut's value where the color changes, and the other two draw
+// each class beside its range of values. One column cut alike on two of them has one
+// legend. The same block runs in all four bindings.
+test("a scale in classes prints its cuts or its ranges, once for one column", () => {
   const t = data({ a: [1, 2, 3, 4, 5, 6], v: [3.3, 9.9, 10, 18, 31, 49.6],
     day: [0, 20, 40, 60, 80, 100].map((d) => new Date(2024, 0, 10 + d)) });
   const drawn = (...atoms) => render_svg(plot(t, point, x(col.a), y(col.a), ...atoms));
@@ -5375,9 +5376,21 @@ test("a color scale in classes prints its cuts where the color changes", () => {
   assert.deepEqual(key(drawn(color(col.v, { at: [10, 30] }))).slice(-3), ["V", "30", "10"]);
   assert.equal(new Set(inks(drawn(color(col.v, { at: 10 })))).size, 2);
   assert.equal(key(drawn(color(col.day, { at: new Date(2024, 2, 1) }))).at(-1), "2024-03-01");
+  const sized = drawn(size(col.v, { at: [10, 30] }));
+  const r = [...sized.matchAll(/<circle[^>]* r="([0-9.]+)/g)].map((m) => m[1]);
+  assert.ok(r[0] === r[1] && r[1] !== r[2] && r[2] === r[3] && r[3] !== r[4], r.join(" "));
+  assert.deepEqual(r.slice(6), [r[0], r[2], r[4]]);
+  const ranges = ["V", "&lt; 10", "10 to 30", "≥ 30"];
+  assert.deepEqual(key(sized).slice(-4), ranges);
+  assert.deepEqual(key(drawn(opacity(col.v, { levels: 5 }))).slice(-5),
+    ["0 to 10", "10 to 20", "20 to 30", "30 to 40", "40 to 50"]);
+  const one = drawn(color(col.v, { at: [10, 30] }), size(col.v, { at: [10, 30] }));
+  const paint = inks(one);
+  assert.deepEqual(key(one).slice(-4), ranges);
+  assert.equal(key(one).filter((w) => w === "V").length, 1);
+  assert.deepEqual(paint.slice(6), [paint[0], paint[2], paint[4]]);
   refuses(() => drawn(color(col.v, { levels: 3, at: 10 })), /takes `levels` or `at`, not both/);
-  refuses(() => drawn(size(col.v, { levels: 3 })), /only `color` is drawn in classes/);
-  refuses(() => render_svg(plot(t, point, x(col.a, { levels: 3 }), y(col.a))), /no color to cut into classes/);
+  refuses(() => render_svg(plot(t, point, x(col.a, { levels: 3 }), y(col.a))), /nothing to cut into classes/);
   refuses(() => drawn(play(col.a, { at: 3 })), /no range along it to cut into classes/);
   refuses(() => color(col.v, { levels: 2.5 }), /one positive whole number/);
   refuses(() => color(col.v, { at: "ten" }), /one or more numbers/);

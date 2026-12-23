@@ -108,7 +108,8 @@ column of numbers or dates, and not together with \code{at}.}
 
 \item{at}{The values to cut the color scale at: \code{at = c(10, 15, 20, 30)} makes
 five classes. A value on a cut belongs to the class above it. On a column of
-dates, give dates. Not together with \code{levels}.}
+dates, give dates. Not together with \code{levels}. When \code{size} or \code{opacity} cuts the
+same column at the same values, one legend shows both.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

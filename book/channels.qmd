@@ -262,6 +262,38 @@ life, reversed."*
 The legend still lists the smallest value, 39.61 years, at the top, now beside
 the largest circle.
 
+### Sizes in classes {#sizes-in-classes}
+
+In the first plot of the section [`size`](#size), the circles of China and India are
+large. The other circles are all small, and most of them look the same size. To see differences among the
+other countries, cut the sizes into **classes**. A class is a range of values that all
+have one size. `at` takes the **cuts**, the values where one class ends and the next
+begins. `x` is now on a log scale:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(population, at = c(1e7, 1e8)) +
+  x_label("GDP per person") + title("Population in three sizes")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, size by population,
+cut at 1e7 and 1e8."*
+
+The legend draws one circle for each class and writes the range of values beside it. The
+largest circle now stands for every country with 100 million people or more. There are
+ten of them. One is Nigeria, the large circle at a life expectancy of 47. In the first
+plot, Nigeria's circle is almost as small as the circles around it.
+
+Classes hide the differences inside them. China has more than four times as many people as
+the United States, and here both circles are the same size. Use classes when a reader has
+to see which class a country is in, and leave `at` out when the differences inside a class
+matter.
+
+To let gog choose the cuts, write `levels`, as in `size(population, scale = "log",
+levels = 5)`. It asks for about five classes, cut at round numbers. The section [`levels`
+and `at`: a scale in classes](scales.qmd#levels-and-at-a-scale-in-classes) explains both
+arguments, and says which class a value equal to a cut belongs to.
+
 ## `shape` {#shape}
 
 A journal prints your figure in black and white, and the colors you chose print
@@ -558,6 +590,28 @@ The one stroke runs up and down through all five countries at each year, so no
 country's line can be read. Splitting the rows into one line per country, with
 no color of its own, is the job of `group`, the next section.
 
+### Opacity in classes {#opacity-in-classes}
+
+`at` and `levels` cut the opacities into classes in the same way as [the
+sizes](#sizes-in-classes). Here is the first plot of the section [`opacity`](#opacity)
+again, now with three opacities:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  opacity(population, at = c(1e7, 1e8)) +
+  title("Opacity: population in three classes")
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, opacity by population, cut at 1e7
+and 1e8."*
+
+In that plot, only China and India are nearly opaque. Here all ten countries with 100
+million people or more are nearly opaque. The 66 countries with 10 to 100 million people are
+fainter, and the 66 with fewer than 10 million are the faintest. The legend draws a gray
+square for each class and writes the range of values beside it. Two faint points that
+overlap look darker than either of them alone, so compare the legend with a point that no
+other point covers.
+
 ## `group` {#group}
 
 The section above used `group` twice. It is the one channel that splits a mark
@@ -779,18 +833,35 @@ The color legend is the ramp in one strip, and the size legend below it is three
 gray circles. The strip has the largest value at the top, while the size legend
 lists the smallest first, so read each legend by its own labels.
 
+Cut both scales into [classes](#sizes-in-classes) at the same values, and the two
+channels share one legend:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(population, at = c(1e7, 1e8)) + color(population, at = c(1e7, 1e8)) +
+  x_label("GDP per person") + title("Three classes, on size and color")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, size by population
+and color by population, both cut at 1e7 and 1e8."*
+
+Each class has one size and one color, so three circles show every size and every color in
+the plot. Write the same `at`, or the same `levels` and `scale`, in both channels. With
+different cuts, the plot has two legends again.
+
 One rule decides whether two channels share a legend. One column on two
 channels gets one legend when a single sample can show both channels at once: a
 glyph in a color for a categorical column, or a circle at a size and an opacity
-for a continuous one. A ramp on `color` is drawn as a strip, and no sample can replace it,
-so it keeps a legend of its own. Two different columns always get a legend
+for a continuous one. A smooth ramp on `color` is drawn as a strip, and no sample can
+replace it, so it keeps a legend of its own. Two different columns always get a legend
 each:
 
 | What the plot maps | Legends |
 |---|---|
 | one categorical column on `color`, `shape` or `pattern` | one: each category's glyph or stroke, in its color |
 | one continuous column on `size` and `opacity` | one: three circles, each at its size and opacity |
-| one continuous column on `color`, and on `size` or `opacity` | two: the color strip and the circles |
+| one continuous column on `color`, and on `size` or `opacity` | two: the color strip and the circles or squares |
+| one continuous column on `color`, and on `size` or `opacity`, with both scales cut at the same values | one: a circle or a square for each class, in the color of the class |
 | two different columns | one for each column |
 
 ## Palettes {#palettes}
@@ -1200,11 +1271,11 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 The message says to drop it.
 
-You can also cut the scale into **classes**, ranges of values that each have one color.
-`color(population, at = c(1e7, 1e8))` makes three: below 10 million, from 10 to 100
-million, and 100 million or more. Their colors are clearly different even on a skewed
-column ([`levels` and `at`: colors in
-classes](scales.qmd#levels-and-at-colors-in-classes)).
+Classes, ranges of values that each have one color, are another way to color a skewed
+column. `color(population, at = c(1e7, 1e8))` makes three: below 10 million, from 10 to
+100 million, and 100 million or more. Their three colors are clearly different ([`levels` and `at`: a scale in
+classes](scales.qmd#levels-and-at-a-scale-in-classes)). `size` and `opacity` take
+[classes](#sizes-in-classes) too.
 
 ### Custom colors {#custom-colors}
 
@@ -1537,6 +1608,11 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
   color(continent) + shape(continent) +
   color_label("World region") + shape_label("Continent")
 ```
+
+`color` also shares a legend with `size` or `opacity` when both scales are cut into
+classes at the same values, as in the section [Multiple channels](#multiple-channels).
+The word of either channel names that legend too. Two different names there are not
+refused: each channel then has a legend of its own.
 
 A plot draws a legend for each column ([A legend for each
 column](encoding-scope.qmd#a-legend-for-each-column)). When two layers map

@@ -195,6 +195,10 @@ pub(crate) enum LegendSwatch {
     /// short line at each width with a dot of each radius on it; drawn as the
     /// first layer's key alone, the dots' sizes went undecoded.
     Overlay(Vec<LegendSwatch>),
+    /// A class's size or opacity key drawn in the class's own color, as solid as the
+    /// marks: the one key of a column that `color` cuts at the same values
+    /// ([`ColorClasses`]). A size key that carries an opacity keeps that opacity.
+    Inked { key: Box<LegendSwatch>, ink: String, solid: f64 },
 }
 
 /// How a mark draws its key for a channel that sizes or fades it: a stroke as a
@@ -246,6 +250,66 @@ fn drawn_as_a_stroke(mark: &Mark) -> bool {
     crate::legality::texture_of(mark) == Some(crate::legality::Texture::Dash)
 }
 
+/// The key of one size, drawn as each mark that shows it is.
+fn size_key(glyphs: &[KeyGlyph], f: f64) -> LegendSwatch {
+    one_or_overlay(glyphs.iter().map(|g| match g {
+        KeyGlyph::Letters => LegendSwatch::SizeText(text_size_at(f)),
+        KeyGlyph::Stroke => LegendSwatch::SizeStroke(width_at(f)),
+        KeyGlyph::Glyph => LegendSwatch::SizeCircle(radius_at(f)),
+    }).collect())
+}
+
+/// The key of one opacity, drawn as each mark that shows it is.
+fn opacity_key(glyphs: &[KeyGlyph], f: f64) -> LegendSwatch {
+    one_or_overlay(glyphs.iter().map(|g| match g {
+        KeyGlyph::Letters => LegendSwatch::OpacityText(opacity_at(f)),
+        KeyGlyph::Stroke => LegendSwatch::OpacityStroke(opacity_at(f)),
+        KeyGlyph::Glyph => LegendSwatch::OpacityRect(opacity_at(f)),
+    }).collect())
+}
+
+/// A color legend in classes, kept so that a size or an opacity cut at the same
+/// values can join it.
+///
+/// **One column cut at the same values is one legend** (ruled 2026-12-23), as one
+/// column on `size` and `opacity` is. A smooth ramp stays beside the size key, since
+/// nobody can picture the colors between three circles. In classes there is nothing
+/// between them: each class has one color and one size, so a circle for each class in
+/// that color shows all there is.
+struct ColorClasses {
+    /// The legend's place among the boxes.
+    at: usize,
+    column: String,
+    /// Each class's range of values, and its color, from the smallest class up.
+    ranges: Vec<String>,
+    colors: Vec<String>,
+    solid: f64,
+}
+
+impl ColorClasses {
+    /// The keys of `channel`'s classes in this legend's colors, or `None` when the two
+    /// are separate legends: another column or other cuts, a layer that maps one of
+    /// the channels and not the other, or a name written for each.
+    fn joined(&self, spec: &PlotSpec, channel: &Channel, column: &str, rows: &[LegendRow]) -> Option<Vec<LegendRow>> {
+        let reads = |l: &Layer, c: &Channel| l.encodings.get(c).is_some_and(|d| d.field == column);
+        let name = |c: &Channel| crate::legality::legend_name(spec, c, column);
+        let one_name = match (name(&Channel::Color), name(channel)) {
+            (Some(a), Some(b)) => a == b,
+            _ => true,
+        };
+        let same = self.column == column && one_name
+            && self.ranges.len() == rows.len()
+            && self.ranges.iter().zip(rows).all(|(range, row)| *range == row.label)
+            && spec.layers.iter().all(|l| reads(l, &Channel::Color) == reads(l, channel));
+        same.then(|| rows.iter().zip(&self.colors).map(|(row, ink)| LegendRow {
+            label: row.label.clone(),
+            swatch: LegendSwatch::Inked {
+                key: Box::new(row.swatch.clone()), ink: ink.clone(), solid: self.solid,
+            },
+        }).collect())
+    }
+}
+
 impl LegendSwatch {
     /// The column width this swatch needs. Every kind takes the standard column
     /// except a line, which needs room for its pattern to repeat and for a width
@@ -257,6 +321,7 @@ impl LegendSwatch {
                 LEGEND_DASH_SWATCH_W,
             LegendSwatch::Overlay(parts) =>
                 parts.iter().map(LegendSwatch::column_w).fold(LEGEND_SWATCH_W, f64::max),
+            LegendSwatch::Inked { key, .. } => key.column_w(),
             _ => LEGEND_SWATCH_W,
         }
     }
@@ -270,6 +335,7 @@ impl LegendSwatch {
             LegendSwatch::SizeText(px) => (px + 6.0).max(LEGEND_ROW_H),
             LegendSwatch::Overlay(parts) =>
                 parts.iter().map(LegendSwatch::row_h).fold(LEGEND_ROW_H, f64::max),
+            LegendSwatch::Inked { key, .. } => key.row_h(),
             _ => LEGEND_ROW_H,
         }
     }
@@ -413,6 +479,16 @@ fn has_no_data(layer: &Layer, drawn: Option<&DataFrame>, field: &str) -> bool {
 }
 
 impl LegendBox {
+    /// Draw these keys in place of the strip, one for each class. The countries with no
+    /// value keep their key, after the others.
+    fn take_keys(&mut self, mut rows: Vec<LegendRow>) {
+        if std::mem::take(&mut self.no_data) {
+            rows.push(no_data_row());
+        }
+        self.rows = rows;
+        self.gradient = None;
+    }
+
     /// The name drawn at the top of the legend: the one written, else the
     /// column's.
     pub(crate) fn shown(&self) -> &str {
@@ -461,11 +537,11 @@ impl LegendBox {
     }
 
     pub(crate) fn height(&self, font_md: f64) -> f64 {
-        let rows_h: f64 = self.rows.iter().map(|r| match r.swatch {
-            LegendSwatch::SizeCircle(_) | LegendSwatch::SizeOpacityCircle(..)
-                | LegendSwatch::SizeText(_) => r.swatch.row_h(),
-            _ => self.gradient.as_ref().map_or(LEGEND_ROW_H, Strip::row_h),
-        }).sum();
+        // The height each row is drawn at. The keys of a line and a point sized by one
+        // column were measured at the standard row and drawn at the circle's, so the
+        // largest circle ran into the edge of the card.
+        let rows_h: f64 = self.rows.iter()
+            .map(|r| self.gradient.as_ref().map_or(r.swatch.row_h(), Strip::row_h)).sum();
         let rows_h = rows_h + if self.no_data { LEGEND_ROW_H } else { 0.0 };
         LEGEND_PADDING + self.head_h(font_md) + rows_h + LEGEND_PADDING
     }
@@ -614,6 +690,7 @@ pub(crate) fn collect_legends(
     // has keyed already; until this ruling each drew the first column's key and
     // stopped, since a second column was refused.
     let mut keyed_color: Vec<String> = Vec::new();
+    let mut color_classes: Vec<ColorClasses> = Vec::new();
 
     // Color legend (categorical string column)
     for layer in spec.layers.iter() {
@@ -812,6 +889,11 @@ pub(crate) fn collect_legends(
                 let rows = class_labels(df, field, &sc, classes, &format).into_iter().rev()
                     .map(|label| LegendRow { label, swatch: LegendSwatch::ColorRect(String::new()) })
                     .collect();
+                color_classes.push(ColorClasses {
+                    at: boxes.len(), column: column.to_string(),
+                    ranges: class_ranges(df, field, &sc, classes, &format),
+                    colors: colors.clone(), solid: step_opacity(layer),
+                });
                 (rows, Some(Strip::Steps(colors, step_opacity(layer))))
             }
             None => {
@@ -963,7 +1045,7 @@ pub(crate) fn collect_legends(
         }
     }
 
-    // Size legend (numeric column — show min / mid / max)
+    // Size legend (numeric column — show min / mid / max, or each class)
     let mut keyed_size: Vec<String> = Vec::new();
     for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Size) else { continue };
@@ -975,25 +1057,22 @@ pub(crate) fn collect_legends(
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(ctx, &Channel::Size, &def.field);
-        let at = key_stops(&sc, col, [0.0, 0.5, 1.0]);
-        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
-        let rows = at.into_iter().map(|(v, f, past)| {
-            LegendRow {
-                label: format!("{past}{}", continuous_label(df, &def.field, v, &format, largest)),
-                swatch: one_or_overlay(glyphs.iter().map(|g| match g {
-                    KeyGlyph::Letters => LegendSwatch::SizeText(text_size_at(f)),
-                    KeyGlyph::Stroke => LegendSwatch::SizeStroke(width_at(f)),
-                    KeyGlyph::Glyph => LegendSwatch::SizeCircle(radius_at(f)),
-                }).collect()),
-            }
-        }).collect();
+        let rows = sampled_rows(df, &def.field, col, &sc, &format, |f| size_key(&glyphs, f));
+        keyed_size.push(def.field.clone());
+        if let Some((at, rows)) = color_classes.iter()
+            .find_map(|c| c.joined(spec, &Channel::Size, &def.field, &rows).map(|rows| (c.at, rows)))
+        {
+            boxes[at].take_keys(rows);
+            decodes[at].push(Channel::Size);
+            continue;
+        }
         boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, no_data: false, opacity: None });
         decodes.push(vec![Channel::Size]);
         columns.push(def.field.clone());
-        keyed_size.push(def.field.clone());
     }
 
-    // Opacity legend (numeric column — show min / mid / max), mirroring size.
+    // Opacity legend (numeric column — show min / mid / max, or each class),
+    // mirroring size.
     let mut keyed_opacity: Vec<String> = Vec::new();
     for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Opacity) else { continue };
@@ -1005,18 +1084,7 @@ pub(crate) fn collect_legends(
         let sc = drawn_scale(wholes.get(i), &Channel::Opacity, df, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(ctx, &Channel::Opacity, &def.field);
-        let at = key_stops(&sc, col, [0.0, 0.5, 1.0]);
-        let largest = largest_of(at.iter().map(|&(v, _, _)| v));
-        let rows: Vec<LegendRow> = at.into_iter().map(|(v, f, past)| {
-            LegendRow {
-                label: format!("{past}{}", continuous_label(df, &def.field, v, &format, largest)),
-                swatch: one_or_overlay(glyphs.iter().map(|g| match g {
-                    KeyGlyph::Letters => LegendSwatch::OpacityText(opacity_at(f)),
-                    KeyGlyph::Stroke => LegendSwatch::OpacityStroke(opacity_at(f)),
-                    KeyGlyph::Glyph => LegendSwatch::OpacityRect(opacity_at(f)),
-                }).collect()),
-            }
-        }).collect();
+        let rows = sampled_rows(df, &def.field, col, &sc, &format, |f| opacity_key(&glyphs, f));
         // **One column on `size` and `opacity` is one key** (ruled 2026-10-11, the
         // consistency audit's F9), as one category on `color` and `shape` is: two
         // keys under one title, each with the same three values, read as two
@@ -1029,13 +1097,27 @@ pub(crate) fn collect_legends(
         // circles and cannot picture the colors between three swatches, which
         // `channels.qmd` states as the legend rule. Three colored circles would break
         // it (on `viridis` a point's color matched none of them), so `color` with
-        // `size` keeps its strip beside the size key.
+        // `size` keeps its strip beside the size key. In classes nothing lies between
+        // two swatches, so there the three do share one key ([`ColorClasses`]).
         let title = auto_label(&def.field);
+        let colored = color_classes.iter()
+            .find_map(|c| c.joined(spec, &Channel::Opacity, &def.field, &rows).map(|rows| (c.at, rows)));
+        // A color strip that no size has joined yet takes the opacity keys whole.
+        if let Some((at, inked)) = &colored {
+            if boxes[*at].gradient.is_some() {
+                boxes[*at].take_keys(inked.clone());
+                decodes[*at].push(Channel::Opacity);
+                continue;
+            }
+        }
         // A stroke's two keys merge the same way, into one line at each width
         // and opacity.
         // An overlay merges part by part, each part with its own mark's opacity.
-        let merged = boxes.iter().position(|b| b.title == title
+        // A size key in a color's classes takes it when the opacity is cut there too.
+        let merged = boxes.iter().enumerate().position(|(i, b)| b.title == title
             && b.rows.len() == rows.len()
+            && (colored.as_ref().is_some_and(|(at, _)| *at == i)
+                || !color_classes.iter().any(|c| c.at == i))
             && b.rows.iter().zip(&rows).all(|(s, o)| s.label == o.label
                 && merge_size_opacity(&s.swatch, &o.swatch).is_some()));
         if let Some(at) = merged {
@@ -1170,6 +1252,50 @@ fn class_labels(
             false => continuous_label(df, field, v, format, largest),
         };
         format!("{past}{value}")
+    }).collect()
+}
+
+/// The range of values each class holds, from the smallest class up, for a legend
+/// that draws one swatch for each class: `10M to 100M` (ruled 2026-12-23). An open end
+/// is written with a sign, `< 10M` and `≥ 100M`, and so is an end that a value passed
+/// (`outside = "end"`), whose class holds the values past it too.
+///
+/// A value on a cut is in the class above it ([`Classes`]), so the last class's own end
+/// is the one value a range includes at the top.
+fn class_ranges(
+    df: &DataFrame, field: &str, sc: &ChannelScale, classes: &crate::scale::Classes, format: &NumberFormat,
+) -> Vec<String> {
+    let ends = class_labels(df, field, sc, classes, format);
+    let bounds = classes.bounds();
+    let [low, high] = sc.passed();
+    let last = classes.count() - 1;
+    (0..=last).map(|c| {
+        if c == 0 && (low || bounds[0].is_none()) {
+            format!("< {}", ends[1])
+        } else if c == last && (high || bounds[last + 1].is_none()) {
+            format!("≥ {}", ends[last])
+        } else {
+            format!("{} to {}", ends[c], ends[c + 1])
+        }
+    }).collect()
+}
+
+/// The rows of a size or an opacity legend, smallest first: three samples of a smooth
+/// scale, or every class of one in classes.
+fn sampled_rows(
+    df: &DataFrame, field: &str, col: &[f64], sc: &ChannelScale, format: &NumberFormat,
+    swatch: impl Fn(f64) -> LegendSwatch,
+) -> Vec<LegendRow> {
+    if let Some(classes) = sc.classes() {
+        return class_ranges(df, field, sc, classes, format).into_iter().enumerate()
+            .map(|(c, label)| LegendRow { label, swatch: swatch(sc.turn(classes.place(c))) })
+            .collect();
+    }
+    let at = key_stops(sc, col, [0.0, 0.5, 1.0]);
+    let largest = largest_of(at.iter().map(|&(v, _, _)| v));
+    at.into_iter().map(|(v, f, past)| LegendRow {
+        label: format!("{past}{}", continuous_label(df, field, v, format, largest)),
+        swatch: swatch(f),
     }).collect()
 }
 
@@ -1512,8 +1638,6 @@ fn ramp_id(stops: &[String]) -> String {
     format!("ramp{h:016x}")
 }
 
-/// One key's swatch, centered on (`cx`, `cy`). The same drawing whichever way the
-/// legend is laid, so a key reads the same beside the plot as under it.
 /// A size key and an opacity key on one column, merged into one swatch: a circle
 /// at each radius and opacity, a line at each width and opacity, and an overlay
 /// part by part. `None` when the two do not pair.
@@ -1526,16 +1650,31 @@ fn merge_size_opacity(size: &LegendSwatch, opacity: &LegendSwatch) -> Option<Leg
         (LegendSwatch::Overlay(ss), LegendSwatch::Overlay(os)) if ss.len() == os.len() =>
             ss.iter().zip(os).map(|(s, o)| merge_size_opacity(s, o))
                 .collect::<Option<Vec<_>>>().map(LegendSwatch::Overlay),
+        (LegendSwatch::Inked { key, ink, solid }, o) => merge_size_opacity(key, o)
+            .map(|key| LegendSwatch::Inked { key: Box::new(key), ink: ink.clone(), solid: *solid }),
         _ => None,
     }
 }
 
+/// One key's swatch, centered on (`cx`, `cy`). The same drawing whichever way the
+/// legend is laid, so a key reads the same beside the plot as under it.
 fn write_swatch(svg: &mut String, swatch: &LegendSwatch, cx: f64, cy: f64,
                 opacity: Option<f64>, tex: &mut FillTexture) {
+    write_key(svg, swatch, NEUTRAL_INK, None, cx, cy, opacity, tex);
+}
+
+/// A swatch in `ink`, and as solid as `solid` says when the key itself carries no
+/// opacity: the neutral ink at a key's own opacity, or a class's color at the marks'
+/// ([`LegendSwatch::Inked`]).
+#[allow(clippy::too_many_arguments)]
+fn write_key(svg: &mut String, swatch: &LegendSwatch, ink: &str, solid: Option<f64>,
+             cx: f64, cy: f64, opacity: Option<f64>, tex: &mut FillTexture) {
     match swatch {
+        LegendSwatch::Inked { key, ink, solid } =>
+            write_key(svg, key, ink, Some(*solid), cx, cy, opacity, tex),
         LegendSwatch::Overlay(parts) => {
             for part in parts {
-                write_swatch(svg, part, cx, cy, opacity, tex);
+                write_key(svg, part, ink, solid, cx, cy, opacity, tex);
             }
         }
         LegendSwatch::ColorRect(color) => {
@@ -1546,33 +1685,34 @@ fn write_swatch(svg: &mut String, swatch: &LegendSwatch, cx: f64, cy: f64,
             ).unwrap();
         }
         LegendSwatch::ShapeMark(kind, color) => {
-            let ink = color.as_deref().unwrap_or("#3c3c46");
+            let ink = color.as_deref().unwrap_or(ink);
             write_shape(svg, *kind, cx, cy, 5.5, ink, opacity.unwrap_or(OPACITY_DEFAULT), None);
         }
         LegendSwatch::OpacityRect(o) => {
             let s = 6.0;
             writeln!(svg,
-                r##"    <rect x="{x:.2}" y="{y:.2}" width="{w:.2}" height="{w:.2}" fill="#3c3c46" fill-opacity="{o:.3}" rx="2"/>"##,
+                r##"    <rect x="{x:.2}" y="{y:.2}" width="{w:.2}" height="{w:.2}" fill="{ink}" fill-opacity="{o:.3}" rx="2"/>"##,
                 x = cx - s, y = cy - s, w = s * 2.0
             ).unwrap();
         }
         LegendSwatch::SizeCircle(rad) => {
             writeln!(svg,
-                r##"    <circle cx="{cx:.2}" cy="{cy:.2}" r="{rad:.2}" fill="#3c3c46" fill-opacity="0.60"/>"##,
+                r##"    <circle cx="{cx:.2}" cy="{cy:.2}" r="{rad:.2}" fill="{ink}" fill-opacity="{o}"/>"##,
+                o = solid.map_or("0.60".to_string(), |o| format!("{o:.3}")),
             ).unwrap();
         }
         LegendSwatch::SizeOpacityCircle(rad, o) => {
             writeln!(svg,
-                r##"    <circle cx="{cx:.2}" cy="{cy:.2}" r="{rad:.2}" fill="#3c3c46" fill-opacity="{o:.3}"/>"##,
+                r##"    <circle cx="{cx:.2}" cy="{cy:.2}" r="{rad:.2}" fill="{ink}" fill-opacity="{o:.3}"/>"##,
             ).unwrap();
         }
         LegendSwatch::SizeText(px) | LegendSwatch::OpacityText(px) => {
             let (px, o) = match swatch {
-                LegendSwatch::SizeText(_) => (*px, 1.0),
+                LegendSwatch::SizeText(_) => (*px, solid.unwrap_or(1.0)),
                 _ => (OPACITY_TEXT_PX, *px),
             };
             writeln!(svg,
-                r##"    <text x="{cx:.2}" y="{y:.2}" font-size="{px:.1}" text-anchor="middle" fill="#3c3c46" fill-opacity="{o:.3}">a</text>"##,
+                r##"    <text x="{cx:.2}" y="{y:.2}" font-size="{px:.1}" text-anchor="middle" fill="{ink}" fill-opacity="{o:.3}">a</text>"##,
                 y = cy + estimate_cap_height(px) / 2.0
             ).unwrap();
         }
@@ -1594,14 +1734,14 @@ fn write_swatch(svg: &mut String, swatch: &LegendSwatch, cx: f64, cy: f64,
             // stroke has by default, and an opacity key alone at a 2 px width,
             // the dash key's.
             let (w, o) = match swatch {
-                LegendSwatch::SizeStroke(w) => (*w, OPACITY_DEFAULT),
+                LegendSwatch::SizeStroke(w) => (*w, solid.unwrap_or(OPACITY_DEFAULT)),
                 LegendSwatch::OpacityStroke(o) => (2.0, *o),
                 LegendSwatch::SizeOpacityStroke(w, o) => (*w, *o),
                 _ => unreachable!(),
             };
             let half = LEGEND_DASH_SWATCH_W / 2.0 - 1.0;
             writeln!(svg,
-                r##"    <line x1="{:.2}" y1="{cy:.2}" x2="{:.2}" y2="{cy:.2}" stroke="#3c3c46" stroke-width="{w:.2}" stroke-opacity="{o:.3}" stroke-linecap="round"/>"##,
+                r##"    <line x1="{:.2}" y1="{cy:.2}" x2="{:.2}" y2="{cy:.2}" stroke="{ink}" stroke-width="{w:.2}" stroke-opacity="{o:.3}" stroke-linecap="round"/>"##,
                 cx - half + w / 2.0, cx + half - w / 2.0
             ).unwrap();
         }

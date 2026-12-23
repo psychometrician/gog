@@ -4848,10 +4848,11 @@ end
                    refusal_of(() -> color(:v, limits = (1, 2), outside = "clip")))
 end
 
-# `levels` and `at` cut a color scale into classes, and the legend is a strip in steps
-# with each cut's value where the color changes. Only `color` takes them, on numbers or
-# dates. The same block runs in all four bindings.
-@testset "a color scale in classes prints its cuts where the color changes" begin
+# `levels` and `at` cut a color, a size or an opacity into classes. A color's legend is a
+# strip in steps with each cut's value where the color changes, and the other two draw
+# each class beside its range of values. One column cut alike on two of them has one
+# legend. The same block runs in all four bindings.
+@testset "a scale in classes prints its cuts or its ranges, once for one column" begin
     t = (a = [1, 2, 3, 4, 5, 6], v = [3.3, 9.9, 10.0, 18.0, 31.0, 49.6],
          day = [Dates.Date(2024, 1, 10) + Dates.Day(20i) for i in 0:5])
     p = data(t) + point + x(:a) + y(:a)
@@ -4865,11 +4866,19 @@ end
     @test key(render_svg(p + color(:v, at = [10, 30])))[end-2:end] == ["V", "30", "10"]
     @test length(unique(inks(render_svg(p + color(:v, at = 10))))) == 2
     @test key(render_svg(p + color(:day, at = Dates.Date(2024, 3, 1))))[end] == "2024-03-01"
+    sized = render_svg(p + GrammarOfGraphics.size(:v, at = [10, 30]))
+    r = [m[1] for m in eachmatch(r"<circle[^>]* r=\"([0-9.]+)", sized)]
+    @test r[1] == r[2] && r[2] != r[3] && r[3] == r[4] && r[4] != r[5] && r[7:9] == r[[1, 3, 5]]
+    ranges = ["V", "&lt; 10", "10 to 30", "≥ 30"]
+    @test key(sized)[end-3:end] == ranges
+    @test key(render_svg(p + opacity(:v, levels = 5)))[end-4:end] ==
+          ["0 to 10", "10 to 20", "20 to 30", "30 to 40", "40 to 50"]
+    one = render_svg(p + color(:v, at = [10, 30]) + GrammarOfGraphics.size(:v, at = [10, 30]))
+    @test key(one)[end-3:end] == ranges && Base.count(==("V"), key(one)) == 1
+    @test inks(one)[7:9] == inks(one)[[1, 3, 5]]
     @test occursin("takes `levels` or `at`, not both",
                    refusal_of(() -> render_svg(p + color(:v, levels = 3, at = 10))))
-    @test occursin("only `color` is drawn in classes",
-                   refusal_of(() -> render_svg(p + GrammarOfGraphics.size(:v, levels = 3))))
-    @test occursin("no color to cut into classes",
+    @test occursin("nothing to cut into classes",
                    refusal_of(() -> render_svg(data(t) + point + x(:a, levels = 3) + y(:a))))
     @test occursin("no range along it to cut into classes",
                    refusal_of(() -> render_svg(p + play(:a, at = 3))))

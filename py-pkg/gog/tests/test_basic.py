@@ -5586,10 +5586,11 @@ for _call, _words in [
 ok("a value past the limits takes the end it passed, and the legend says so")
 
 
-# --- A color scale in classes -------------------------------------------------------------
-# `levels` and `at` cut it, and the legend is a strip in steps with each cut's value where
-# the color changes. Only `color` takes them, on numbers or dates. The same block runs in
-# all four bindings.
+# --- A scale in classes -------------------------------------------------------------------
+# `levels` and `at` cut a color, a size or an opacity. A color's legend is a strip in steps
+# with each cut's value where the color changes, and the other two draw each class beside
+# its range of values. One column cut alike on two of them has one legend. The same block
+# runs in all four bindings.
 import datetime as _dt
 _t = data({"a": [1, 2, 3, 4, 5, 6], "v": [3.3, 9.9, 10.0, 18.0, 31.0, 49.6],
            "day": [_dt.date(2024, 1, 10) + _dt.timedelta(days=d) for d in (0, 20, 40, 60, 80, 100)]}, name="cl")
@@ -5604,10 +5605,20 @@ assert "linearGradient" not in _round
 assert _key(render_svg(_cut + color(col.v, at=[10, 30])))[-3:] == ["V", "30", "10"]
 assert len(set(_ink(render_svg(_cut + color(col.v, at=10))))) == 2
 assert _key(render_svg(_cut + color(col.day, at=_dt.date(2024, 3, 1))))[-1] == "2024-03-01"
+_sized = render_svg(_cut + size(col.v, at=[10, 30]))
+_r = re.findall(r'<circle[^>]* r="([0-9.]+)', _sized)
+assert _r[0] == _r[1] != _r[2] == _r[3] != _r[4] and _r[6:] == [_r[0], _r[2], _r[4]], _r
+_ranges = ["V", "&lt; 10", "10 to 30", "≥ 30"]
+assert _key(_sized)[-4:] == _ranges, _key(_sized)
+assert _key(render_svg(_cut + opacity(col.v, levels=5)))[-5:] == \
+    ["0 to 10", "10 to 20", "20 to 30", "30 to 40", "40 to 50"]
+_one = render_svg(_cut + color(col.v, at=[10, 30]) + size(col.v, at=[10, 30]))
+_inks = _ink(_one)
+assert _key(_one)[-4:] == _ranges and _key(_one).count("V") == 1, _key(_one)
+assert _inks[6:] == [_inks[0], _inks[2], _inks[4]], _inks
 for _call, _words in [
         (lambda: render_svg(_cut + color(col.v, levels=3, at=10)), "takes `levels` or `at`, not both"),
-        (lambda: render_svg(_cut + size(col.v, levels=3)), "only `color` is drawn in classes"),
-        (lambda: render_svg(_t + point + x(col.a, levels=3) + y(col.a)), "no color to cut into classes"),
+        (lambda: render_svg(_t + point + x(col.a, levels=3) + y(col.a)), "nothing to cut into classes"),
         (lambda: render_svg(_cut + play(col.a, at=3)), "no range along it to cut into classes"),
         (lambda: color(col.v, levels=2.5), "one positive whole number"),
         (lambda: color(col.v, at="ten"), "one or more numbers")]:
@@ -5616,7 +5627,7 @@ for _call, _words in [
         raise AssertionError(f"should be refused: {_words}")
     except GogError as refusal:
         assert _words in str(refusal), refusal
-ok("a color scale in classes prints its cuts where the color changes")
+ok("a scale in classes prints its cuts or its ranges, once for one column")
 
 
 # --- A banded crater leaves its middle to the bands below ------------------------------

@@ -14,8 +14,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   in steps, with each cut's value where the color changes. They work on every mark
   that takes a column of numbers on `color`, on dates, on a log scale, and with
   `limits`, `outside` and `reverse`. A value equal to a cut belongs to the class
-  above it. They are refused together, on a column of text, and on every channel
-  other than `color`.
+  above it. They are refused together, on a column of text, on a position, and on a
+  channel for categories such as `shape`.
+- **`levels` and `at` cut a size or an opacity into classes too.** `size(population,
+  at = c(1e7, 1e8))` draws three sizes, and `opacity(population, levels = 5)` about
+  five opacities. The legend draws one sample for each class and writes the class's
+  range of values beside it, such as `10M to 100M`. When `color` and `size`, or
+  `color` and `opacity`, cut one column at the same values, one legend shows both.
 - **`text` writes one name in each region of a map.** On a `map()` or a
   `globe()`, `text + group(country) + label(country)` on a table of boundaries
   writes each country's name once, where the country is widest. A name that would
@@ -265,6 +270,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   plot wider than its column is drawn smaller, to fit. A plot whose width or
   height was not a whole number of pixels, such as a pair with a stated
   `panel_width`, kept its full width and was cut off, with a scroll bar under it.
+- **A legend's box is as tall as its samples.** When a line and a point shared a
+  `size` legend, the largest circle was drawn past the bottom of the box.
 - **The name of a `y` axis is no longer cut in an arrangement.** When plots
   shared a scale whose numbers were longer than a plot's own, the axis name of
   that plot could be drawn past the left edge.

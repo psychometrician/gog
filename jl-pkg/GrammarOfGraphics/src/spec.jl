@@ -1026,7 +1026,7 @@ function channel_def(a::Atom)
     # What becomes of a value past `limits`, by the same rule.
     os = get(a.fields, :outside, nothing)
     os === nothing || (out["outside"] = os)
-    # A color scale in classes, about how many or where it is cut, by the same rule.
+    # A scale in classes, about how many or where it is cut, by the same rule.
     for (key, word) in ((:levels, "levels"), (:at, "at"))
         value = get(a.fields, key, nothing)
         value === nothing || (out[word] = value)

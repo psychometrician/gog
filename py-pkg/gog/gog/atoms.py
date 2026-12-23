@@ -2832,9 +2832,9 @@ def _check_outside(outside: Any) -> Optional[str]:
 
 
 def _check_class_levels(levels: Any) -> Optional[int]:
-    """`levels=5` — about how many classes a color scale is cut into (spec §10,
-    ruled 2026-12-23). `contour()` takes the same word. Every channel takes it and
-    forwards it, as `reverse`, and the engine refuses it where there is no color to
+    """`levels=5` — about how many classes a scale is cut into (spec §10, ruled
+    2026-12-23). `contour()` takes the same word. Every channel takes it and
+    forwards it, as `reverse`, and the engine refuses it where there is no scale to
     cut. Only the shape is checked here."""
     if levels is None:
         return None
@@ -2842,18 +2842,18 @@ def _check_class_levels(levels: Any) -> Optional[int]:
             or not _math.isfinite(levels) or int(levels) != levels or levels < 1:
         raise GogError(
             "gog: `levels=` needs one positive whole number, about how many classes to cut "
-            "the colors into, e.g. `color(col.poverty, levels=5)`."
+            "the scale into, e.g. `color(col.poverty, levels=5)`."
         )
     return int(levels)
 
 
 def _check_class_cuts(at: Any) -> Optional[list]:
-    """`at=[10, 15, 20, 30]` — the values a color scale is cut at (spec §10, ruled
+    """`at=[10, 15, 20, 30]` — the values a scale is cut at (spec §10, ruled
     2026-12-23), one number or several, or dates on a column of dates."""
     if at is None:
         return None
     shape = GogError(
-        "gog: `at=` needs one or more numbers, the values to cut the colors at, e.g. "
+        "gog: `at=` needs one or more numbers, the values to cut the scale at, e.g. "
         "`color(col.poverty, at=[10, 15, 20, 30])`. On a column of dates use dates: "
         "`color(col.day, at=date(2024, 3, 15))`."
     )
@@ -3080,13 +3080,14 @@ _OUTSIDE_MEASURE = """
 """
 _CLASSES_NOT_TAKEN = """
     levels, at : optional
-        Not taken: only `color` is drawn in classes. gog refuses each of them
-        when the plot is drawn.
+        Not taken: only a `color`, `size` or `opacity` that measures a number
+        is drawn in classes. gog refuses each of them when the plot is drawn.
 """
 _CLASSES_NOT_ON_AN_AXIS = """
     levels, at : optional
-        Not taken: only `color` is drawn in classes. gog refuses each of them
-        when the plot is drawn. To group the values along an axis, use `bin`.
+        Not taken: only a `color`, `size` or `opacity` that measures a number
+        is drawn in classes. gog refuses each of them when the plot is drawn.
+        To group the values along an axis, use `bin`.
 """
 _LEGEND_TAKEN = """
     legend : bool, optional
@@ -4048,7 +4049,9 @@ _CATEGORY_PARAMETERS = dict(
     at : number or list of numbers, optional
         The values to cut the color scale at: `at=[10, 15, 20, 30]` makes
         five classes. A value on a cut belongs to the class above it. On a
-        column of dates, give dates. Not together with `levels`.
+        column of dates, give dates. Not together with `levels`. When `size`
+        or `opacity` cuts the same column at the same values, one legend
+        shows both.
 """)
 def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
           limits: Limits = None, tick_count: Optional[int] = None,
@@ -4172,8 +4175,22 @@ def colour(*args: Any, **kwargs: Any) -> Atom:
         with the limits after it is computed. Either way a message says how
         many are left out.
         Layers that map the same column share one scale, fitted over all of
-        them, so their bindings give the same `limits`, `outside`, `scale`
-        and `reverse`.
+        them, so their bindings give the same `limits`, `outside`, `scale`,
+        `reverse`, `levels` and `at`.
+""", levels="""
+    levels : int, optional
+        About how many classes to cut the size scale into, from 2 to 26:
+        `levels=5`. The cuts fall on round numbers, so there can be a few
+        classes more or fewer. Every value in a class takes one size, and
+        the legend shows each class with its range of values beside it. Only
+        on a column of numbers or dates, and not together with `at`.
+""", at="""
+    at : number or list of numbers, optional
+        The values to cut the size scale at: `at=[100, 200]` makes three
+        classes. A value on a cut belongs to the class above it, so 100 is in
+        the class the legend writes as "100 to 200". On a column of dates,
+        give dates. Not together with `levels`. When `color` cuts the same
+        column at the same values, one legend shows both.
 """)
 def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
          limits: Limits = None, tick_count: Optional[int] = None,
@@ -4217,6 +4234,10 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
     ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp)
+
+    The same numbers in classes, cut where you say.
+
+    >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp, at=[100, 200])
     """
     return _channel("size", field, scale, base, limits, tick_count, speed, free, legend, axis,
                     decimals, short, percent, reverse, exponent, ticks, values, outside, levels, at)
@@ -4234,8 +4255,22 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
         with the limits after it is computed. Either way a message says how
         many are left out.
         Layers that map the same column share one scale, fitted over all of
-        them, so their bindings give the same `limits`, `outside`, `scale`
-        and `reverse`.
+        them, so their bindings give the same `limits`, `outside`, `scale`,
+        `reverse`, `levels` and `at`.
+""", levels="""
+    levels : int, optional
+        About how many classes to cut the opacity scale into, from 2 to 26:
+        `levels=5`. The cuts fall on round numbers, so there can be a few
+        classes more or fewer. Every value in a class takes one opacity, and
+        the legend shows each class with its range of values beside it. Only
+        on a column of numbers or dates, and not together with `at`.
+""", at="""
+    at : number or list of numbers, optional
+        The values to cut the opacity scale at: `at=[100, 200]` makes three
+        classes. A value on a cut belongs to the class above it, so 100 is in
+        the class the legend writes as "100 to 200". On a column of dates,
+        give dates. Not together with `levels`. When `color` cuts the same
+        column at the same values, one legend shows both.
 """)
 def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
             limits: Limits = None, tick_count: Optional[int] = None,
@@ -4275,6 +4310,10 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
     ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp)
+
+    The same numbers in classes, cut where you say.
+
+    >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp, at=[100, 200])
     """
     return _channel("opacity", field, scale, base, limits, tick_count, speed, free, legend, axis,
                     decimals, short, percent, reverse, exponent, ticks, values, outside, levels, at)

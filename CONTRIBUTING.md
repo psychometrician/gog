@@ -108,7 +108,7 @@ it — the layering is acyclic, and keeping it that way is the point.
 | `render/stroke.rs` | How a stroke whose width or opacity changes along it is cut into tiles that meet without overlapping, and how a dash is cut along it | — |
 | `render/ground.rs` | What is already painted under a word, read back from the drawing, so a label with no color of its own takes the ink that reads on it | `color` |
 | `render/ticks.rs` | Tick selection — linear, logarithmic, calendar | `time` |
-| `render/classes.rs` | Where a color scale is cut into classes — the round numbers `levels` picks, the values `at` names, and the ends the legend writes | `ir`, `scale`, `ticks`, `time` |
+| `render/classes.rs` | Where the scale of a color, a size or an opacity is cut into classes — the round numbers `levels` picks, the values `at` names, and the ends the legend writes | `ir`, `scale`, `ticks`, `time` |
 | `render/palette.rs` | Which colors a scale hands out — palettes and ramps | `color`, `data`, `ir`, `legality`, `text` |
 | `render/mod.rs` | `Layout` and `RenderContext`, shared by the render modules | `data`, `ir` |
 | `render/layout.rs` | Where every rectangle on the canvas comes from — margins, panels, strips | `render/mod`, `text`, `ticks` |

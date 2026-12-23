@@ -162,6 +162,29 @@ billion dollars. Width also keeps the smallest relations in view: France to
 Spain, worth 50 billion, is a thin stroke here, and nearly disappears in the
 opacity plot.
 
+Which relations are worth 300 billion dollars or more? The widths above do not tell you
+exactly. `at` cuts the widths into **classes**, ranges of values that each have one width ([`levels` and `at`: a scale in
+classes](../scales.qmd#levels-and-at-a-scale-in-classes)):
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + size(billions, at = c(100, 300)) +
+  point * layout(exporter, importer) +
+  network() +
+  title("Three widths, cut at 100 and 300")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer,
+sized by billions, cut at 100 and 300, and also points derived by layout from exporter to
+importer, in the network."*
+
+The legend draws one stroke for each class and writes the range of values beside it. Five
+relations are worth 300 billion dollars or more: the exports of China, Mexico and Canada
+to the United States, and the exports of the United States to Canada and Mexico. Thirteen
+are worth at least 100 billion and less than 300 billion, and four are worth less than 100
+billion. `opacity`
+takes `at` in the same way.
+
 An edge draws one stroke per row, so each row gives its stroke a width and an
 opacity of its own. A `line` joins many rows into one stroke, and there the
 width and the opacity change along the stroke instead ([Stroke width and

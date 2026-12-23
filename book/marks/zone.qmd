@@ -1555,8 +1555,8 @@ Each cell now has one of four colors. The two lighter ones are below 60, and the
 darker ones are 60 or more. The Americas first reach 60 in 1967, and Asia in 1982.
 Europe and Oceania are above 60 in every year, and Africa is below 60 in every year.
 When you do not need a cut at a particular value, `levels` takes the number of classes
-instead, and gog cuts at round numbers ([`levels` and `at`: colors in
-classes](../scales.qmd#levels-and-at-colors-in-classes)).
+instead, and gog cuts at round numbers ([`levels` and `at`: a scale in
+classes](../scales.qmd#levels-and-at-a-scale-in-classes)).
 
 Some grids have cells that no row of the table fills. A column still owns
 slots when at least half of the evenly spaced values in its range appear in it.

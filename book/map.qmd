@@ -316,7 +316,34 @@ That plot has a name, the **proportional-symbol map**. It is a
 [bubble chart](marks/point.qmd) drawn on a map. gog has no mark with either of
 these names. The plot is `point` with `size` bound, in the map space.
 
-Color works the same way. Here the column bound to it is a category, so each
+Which of these earthquakes were the strongest? The map does not show it clearly, because
+a circle for magnitude 5.9 is nearly as large as one for magnitude 6. You can cut the
+sizes into **classes**, ranges of values that each have one size. `at` takes the
+**cuts**, the values where one class ends and the next begins. Two cuts, at 5 and 6, make
+three classes:
+
+```{r}
+data(world_borders) + path + x(lon, limits = c(163, 195)) +
+  y(lat, limits = c(-50, -5)) + group(piece) +
+  style(color = "gray") +
+  data(quakes_fiji) + point + x(east) + y(north) +
+  size(magnitude, at = c(5, 6)) +
+  style(color = "tomato", opacity = 0.4) +
+  map() + title("Magnitude in three classes")
+```
+
+*"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
+to -5, grouped by piece; then given quakes Fiji: points, x is east, y is north,
+sized by magnitude, cut at 5 and 6, in the map space."*
+
+The table has 1,000 earthquakes. Five of them had a magnitude of 6 or more, and they have
+the largest circles. All five are in the group in the west, between 165°E and 171°E.
+Another 193 had a magnitude of at least 5 and below 6, and the other 802 were below 5. An
+earthquake of exactly magnitude 5 belongs to the class that starts at that cut, the one
+the legend writes as "5 to 6" ([`levels` and `at`: a scale in
+classes](scales.qmd#levels-and-at-a-scale-in-classes)).
+
+`color` can carry a column on a map too. Here the column is a category, so each
 continent is given its own hue:
 
 ```{r}
@@ -1131,8 +1158,8 @@ in the United States.
 
 In which counties is the rate 20% or more? The map above cannot tell you exactly,
 because its colors change little by little. `levels` cuts the color scale into
-**classes**, ranges of values that each have one color ([`levels` and `at`: colors in
-classes](scales.qmd#levels-and-at-colors-in-classes)). The map below asks for five:
+classes, so that each class has one color ([`levels` and `at`: a scale in
+classes](scales.qmd#levels-and-at-a-scale-in-classes)). The map below asks for five:
 
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) +
@@ -1151,8 +1178,8 @@ colors. There are 449 of them.
 
 Most of this map has one color, because 2,045 of the 3,109 counties have a rate
 between 10% and 20%. The darkest color has only four counties. To see differences among
-the 2,045, divide the range from 10% to 20% into smaller classes. `at` takes the
-**cuts**, the rates where one class ends and the next begins:
+the 2,045, divide the range from 10% to 20% into smaller classes, and write the cuts in
+`at`:
 
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) +

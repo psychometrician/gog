@@ -2568,15 +2568,15 @@ function check_outside(word)
     String(word)
 end
 
-# `levels` and `at`, a color scale in classes (ruled 2026-12-23): about how many
-# classes, or the values the colors are cut at. `contour` takes the same two words.
-# Every channel takes them and forwards them, as `reverse`, and the engine refuses
-# them where there is no color to cut. Only the shape is checked here.
+# `levels` and `at`, a color, a size or an opacity in classes (ruled 2026-12-23):
+# about how many classes, or the values the scale is cut at. `contour` takes the same
+# two words. Every channel takes them and forwards them, as `reverse`, and the engine
+# refuses them where there is no scale to cut. Only the shape is checked here.
 function check_class_levels(levels)
     levels === nothing && return nothing
     (levels isa Real && !(levels isa Bool) && isfinite(levels) && isinteger(levels) && levels >= 1) ||
         throw(GogError("gog: `levels = ` needs one positive whole number, about how many " *
-                       "classes to cut the colors into, e.g. `color(:poverty, levels = 5)`."))
+                       "classes to cut the scale into, e.g. `color(:poverty, levels = 5)`."))
     as_count(levels)
 end
 function check_class_cuts(at)
@@ -2587,7 +2587,7 @@ function check_class_cuts(at)
         v isa Dates.Date ? Dates.datetime2unix(Dates.DateTime(v)) : v
     cuts = Any[seconds(v) for v in values]
     (!isempty(cuts) && all(v -> v isa Real && !(v isa Bool) && isfinite(v), cuts)) ||
-        throw(GogError("gog: `at = ` needs one or more numbers, the values to cut the colors " *
+        throw(GogError("gog: `at = ` needs one or more numbers, the values to cut the scale " *
                        "at, e.g. `color(:poverty, at = [10, 15, 20, 30])`. On a column of dates " *
                        "use dates: `color(:day, at = Date(2024, 3, 15))`."))
     Float64[Float64(v) for v in cuts]
@@ -2757,12 +2757,12 @@ const HELP_OUTSIDE_MEASURE = """
   the end it passed, and the legend marks that end with ≤ or ≥. Only with
   `limits`."""
 const HELP_NO_CLASSES = """
-- `levels`, `at`: not taken. Only `color` is drawn in classes. gog refuses each of
-  them when the plot is drawn."""
+- `levels`, `at`: not taken. Only a `color`, `size` or `opacity` that measures a
+  number is drawn in classes. gog refuses each of them when the plot is drawn."""
 const HELP_CLASSES_AXIS = """
-- `levels`, `at`: not taken. Only `color` is drawn in classes. gog refuses each of
-  them when the plot is drawn. To group the values along an axis, use
-  [`bin`](@ref)."""
+- `levels`, `at`: not taken. Only a `color`, `size` or `opacity` that measures a
+  number is drawn in classes. gog refuses each of them when the plot is drawn. To
+  group the values along an axis, use [`bin`](@ref)."""
 const HELP_CLASSES = """
 - `levels`: about how many classes to cut the color scale into, a whole number
   from 2 to 26: `levels = 5`. The cuts fall on round numbers, so there can be a
@@ -2771,7 +2771,20 @@ const HELP_CLASSES = """
   column of numbers or dates, and not together with `at`.
 - `at`: the values to cut the color scale at: `at = [10, 15, 20, 30]` makes five
   classes. A value on a cut belongs to the class above it. On a column of dates,
-  give dates. Not together with `levels`."""
+  give dates. Not together with `levels`. When `size` or `opacity` cuts the same
+  column at the same values, one legend shows both."""
+# The same two on `size` and `opacity`, whose legend shows a swatch for each class.
+help_classes_measured(word::AbstractString) = """
+- `levels`: about how many classes to cut the $word scale into, a whole number
+  from 2 to 26: `levels = 5`. The cuts fall on round numbers, so there can be a
+  few classes more or fewer. Every value in a class takes one $word, and the
+  legend shows each class with its range of values beside it. Only on a column of
+  numbers or dates, and not together with `at`.
+- `at`: the values to cut the $word scale at: `at = [100, 200]` makes three
+  classes. A value on a cut belongs to the class above it, so 100 is in the class
+  the legend writes as "100 to 200". On a column of dates, give dates. Not together
+  with `levels`. When `color` cuts the same column at the same values, one legend
+  shows both."""
 const HELP_LEGEND_NUMBERS = """
 - `decimals`: how many decimal places each number in the legend is printed
   with, a whole number from 0 to 10.
@@ -3549,7 +3562,8 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale`, `reverse`, `levels`
+  and `at`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3559,7 +3573,7 @@ $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
 $HELP_OUTSIDE_MEASURE
-$HELP_NO_CLASSES
+$(help_classes_measured("size"))
 
 $HELP_CHANNEL_RETURNS
 
@@ -3573,6 +3587,9 @@ cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
 
 # Cars with more horsepower are drawn larger.
 p = data(cars) + point + x(:wt) + y(:mpg) + size(:hp)
+
+# The same numbers in classes, cut where you say.
+q = data(cars) + point + x(:wt) + y(:mpg) + size(:hp, at = [100, 200])
 ```
 """
 const size = scaled_channel(:size, "size")
@@ -3598,7 +3615,8 @@ $HELP_BASE_LEGEND
   transform computes, such as a mean or a count, is compared with the limits
   after it is computed. Either way a message says how many are left out.
   Layers that map the same column share one scale, fitted over all of them, so
-  their bindings give the same `limits`, `outside`, `scale` and `reverse`.
+  their bindings give the same `limits`, `outside`, `scale`, `reverse`, `levels`
+  and `at`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3608,7 +3626,7 @@ $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 $HELP_NO_VALUES
 $HELP_OUTSIDE_MEASURE
-$HELP_NO_CLASSES
+$(help_classes_measured("opacity"))
 
 $HELP_CHANNEL_RETURNS
 
@@ -3620,6 +3638,9 @@ cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
 
 # Cars with more horsepower are drawn more opaque.
 p = data(cars) + point + x(:wt) + y(:mpg) + opacity(:hp)
+
+# The same numbers in classes, cut where you say.
+q = data(cars) + point + x(:wt) + y(:mpg) + opacity(:hp, at = [100, 200])
 ```
 """
 const opacity = scaled_channel(:opacity, "opacity")

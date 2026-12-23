@@ -91,6 +91,20 @@ data(trade_partners) +
 
 가장 굵은 선 세 개는 위 그래프에서 가장 진했던 선 세 개이고, 이 선들은 United States에서 만납니다. 범례에는 500억, 2,750억, 5,000억 달러의 세 값에 선이 하나씩 그려집니다. 굵기로 보여 주면 가장 작은 관계도 눈에 띕니다. 500억 달러어치인 France에서 Spain으로 가는 선은 여기서는 가는 선으로 보이지만, 불투명도 그래프에서는 거의 보이지 않습니다.
 
+교역액이 3,000억 달러 이상인 관계는 어느 것일까요? 위 그래프의 굵기만 보고는 정확히 알 수 없습니다. `at`을 쓰면 굵기를 **단계**(class)로 나눌 수 있습니다. 단계는 같은 굵기로 그리는 값의 범위입니다([`levels`과 `at`: 척도를 단계로 나누기](../scales.qmd#levels-and-at-a-scale-in-classes)).
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + size(billions, at = c(100, 300)) +
+  point * layout(exporter, importer) +
+  network() +
+  title("Three widths, cut at 100 and 300")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, size는 100과 300에서 나눈 billions별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, network 공간에서."*
+
+범례에는 단계마다 선이 하나씩 있고, 그 옆에 값의 범위가 적혀 있습니다. 교역액이 3,000억 달러 이상인 관계는 5개입니다. China, Mexico, Canada가 United States에 수출하는 세 관계와, United States가 Canada와 Mexico에 수출하는 두 관계입니다. 13개는 교역액이 1,000억 달러 이상 3,000억 달러 미만이고, 4개는 1,000억 달러보다 적습니다. `at`은 `opacity`에도 같은 방식으로 쓸 수 있습니다.
+
 edge는 행마다 선을 하나씩 그리므로, 선마다 그 행의 값으로 굵기와 불투명도를 따로 정할 수 있습니다. `line`은 여러 행을 이어 선 하나로 그리므로, 굵기와 불투명도가 선을 따라 바뀝니다([선의 굵기와 불투명도](line.qmd#stroke-width-and-opacity)).
 
 대륙마다 어느 나라의 수출일까요? edge에서는 `color`에 범주형(categorical) 열을 써야 합니다. `continent` 열에는 행마다 수출국이 속한 대륙이 들어 있고, 값은 네 가지입니다. `billions` 같은 연속형 열을 쓰면 gog가 문장을 거부하므로, 이런 열은 앞에서처럼 `opacity`나 `size`에 매핑합니다. 선마다 어느 두 나라를 잇는지 볼 수 있도록 이 그래프에는 나라 이름도 적습니다.

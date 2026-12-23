@@ -3520,8 +3520,9 @@ export declare const floor: Atom;
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn. To group the values along an axis, use `bin`.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
@@ -3659,8 +3660,9 @@ export declare function x(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn. To group the values along an axis, use `bin`.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn. To group the
+   * values along an axis, use `bin`.
    */
   levels?: number;
   /**
@@ -3751,8 +3753,9 @@ export declare function x(field: Column, options?: {
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn. To group the values along an axis, use `bin`.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
@@ -3884,8 +3887,9 @@ export declare function y(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn. To group the values along an axis, use `bin`.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn. To group the
+   * values along an axis, use `bin`.
    */
   levels?: number;
   /**
@@ -3978,8 +3982,9 @@ export declare function y(field: Column, options?: {
  *   an axis would show a value it does not have. It belongs on a `color`,
  *   `size` or `opacity` that measures a number, and gog refuses it here when
  *   the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn. To group the values along an axis, use `bin`.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn. To group the values along an axis, use `bin`.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The position, to write into `plot()`.
@@ -4109,8 +4114,9 @@ export declare function z(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn. To group the values along an axis, use `bin`.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn. To group the
+   * values along an axis, use `bin`.
    */
   levels?: number;
   /**
@@ -4567,7 +4573,8 @@ export declare const map: Atom & {
  * @param {number|Date|Array<(number|Date)>} [options.at] The values to cut the color
  *   scale at: `{ at: [10, 15, 20, 30] }` makes five classes. A value on a cut
  *   belongs to the class above it. On a column of dates, give dates. Not together
- *   with `levels`.
+ *   with `levels`. When `size` or `opacity` cuts the same column at the same values,
+ *   one legend shows both.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4707,7 +4714,8 @@ export declare function color(field: Column, options?: {
   /**
    * The values to cut the color scale at: `{ at: [10, 15, 20, 30] }` makes five
    * classes. A value on a cut belongs to the class above it. On a column of
-   * dates, give dates. Not together with `levels`.
+   * dates, give dates. Not together with `levels`. When `size` or `opacity`
+   * cuts the same column at the same values, one legend shows both.
    */
   at?: number | Date | readonly (number | Date)[];
 }): Atom;
@@ -4803,8 +4811,9 @@ export declare function colour(): never;
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
@@ -4902,8 +4911,8 @@ export declare function group(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn.
    */
   levels?: number;
   /**
@@ -4947,7 +4956,7 @@ export declare function group(field: Column, options?: {
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`,
- *   `outside`, `scale` and `reverse`.
+ *   `outside`, `scale`, `reverse`, `levels` and `at`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -4985,10 +4994,16 @@ export declare function group(field: Column, options?: {
  *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
  *   at the size of the end it passed, and the legend marks that end with
  *   ≤ or ≥. Only with `limits`.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
- * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
- *   reason as `levels`.
+ * @param {number} [options.levels] About how many classes to cut the size scale
+ *   into, a whole number from 2 to 26: `{ levels: 5 }`. The cuts fall on round
+ *   numbers, so there can be a few classes more or fewer. Every value in a class
+ *   takes one size, and the legend shows each class with its range of values
+ *   beside it. Only on a column of numbers or dates, and not together with `at`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] The values to cut the size
+ *   scale at: `{ at: [100, 200] }` makes three classes. A value on a cut belongs to
+ *   the class above it, so 100 is in the class the legend writes as "100 to 200". On
+ *   a column of dates, give dates. Not together with `levels`. When `color` cuts the
+ *   same column at the same values, one legend shows both.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5001,6 +5016,9 @@ export declare function group(field: Column, options?: {
  *
  * // Cars with more horsepower are drawn larger.
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg), size(col.hp));
+ *
+ * // The same numbers in classes, cut where you say.
+ * const q = plot(data(cars), point, x(col.wt), y(col.mpg), size(col.hp, { at: [100, 200] }));
  */
 export declare function size(field: Column, options?: {
   /**
@@ -5030,7 +5048,7 @@ export declare function size(field: Column, options?: {
    * as a mean or a count, is compared with the limits after it is computed.
    * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
-   * same `limits`, `outside`, `scale` and `reverse`.
+   * same `limits`, `outside`, `scale`, `reverse`, `levels` and `at`.
    */
   limits?: readonly (number | null)[];
   /**
@@ -5100,12 +5118,19 @@ export declare function size(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * About how many classes to cut the size scale into, a whole number from 2 to
+   * 26: `{ levels: 5 }`. The cuts fall on round numbers, so there can be a few
+   * classes more or fewer. Every value in a class takes one size, and the
+   * legend shows each class with its range of values beside it. Only on a
+   * column of numbers or dates, and not together with `at`.
    */
   levels?: number;
   /**
-   * Not taken, for the same reason as `levels`.
+   * The values to cut the size scale at: `{ at: [100, 200] }` makes three
+   * classes. A value on a cut belongs to the class above it, so 100 is in the
+   * class the legend writes as "100 to 200". On a column of dates, give dates.
+   * Not together with `levels`. When `color` cuts the same column at the same
+   * values, one legend shows both.
    */
   at?: number | Date | readonly (number | Date)[];
 }): Atom;
@@ -5164,8 +5189,9 @@ export declare function size(field: Column, options?: {
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
@@ -5274,8 +5300,8 @@ export declare function shape(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn.
    */
   levels?: number;
   /**
@@ -5314,7 +5340,7 @@ export declare function shape(field: Column, options?: {
  *   compared with the limits after it is computed. Either way a message says how
  *   many are left out. Layers that map the same column share one scale,
  *   fitted over all of them, so their bindings give the same `limits`,
- *   `outside`, `scale` and `reverse`.
+ *   `outside`, `scale`, `reverse`, `levels` and `at`.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
@@ -5352,10 +5378,16 @@ export declare function shape(field: Column, options?: {
  *   `limits`. `"drop"`, the default, leaves it out. `"end"` keeps it, drawn
  *   at the opacity of the end it passed, and the legend marks that end with
  *   ≤ or ≥. Only with `limits`.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
- * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
- *   reason as `levels`.
+ * @param {number} [options.levels] About how many classes to cut the opacity scale
+ *   into, a whole number from 2 to 26: `{ levels: 5 }`. The cuts fall on round
+ *   numbers, so there can be a few classes more or fewer. Every value in a class
+ *   takes one opacity, and the legend shows each class with its range of values
+ *   beside it. Only on a column of numbers or dates, and not together with `at`.
+ * @param {number|Date|Array<(number|Date)>} [options.at] The values to cut the opacity
+ *   scale at: `{ at: [100, 200] }` makes three classes. A value on a cut belongs to
+ *   the class above it, so 100 is in the class the legend writes as "100 to 200". On
+ *   a column of dates, give dates. Not together with `levels`. When `color` cuts the
+ *   same column at the same values, one legend shows both.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5368,6 +5400,9 @@ export declare function shape(field: Column, options?: {
  *
  * // Cars with more horsepower are drawn more opaque.
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg), opacity(col.hp));
+ *
+ * // The same numbers in classes, cut where you say.
+ * const q = plot(data(cars), point, x(col.wt), y(col.mpg), opacity(col.hp, { at: [100, 200] }));
  */
 export declare function opacity(field: Column, options?: {
   /**
@@ -5397,7 +5432,7 @@ export declare function opacity(field: Column, options?: {
    * as a mean or a count, is compared with the limits after it is computed.
    * Either way a message says how many are left out. Layers that map the same
    * column share one scale, fitted over all of them, so their bindings give the
-   * same `limits`, `outside`, `scale` and `reverse`.
+   * same `limits`, `outside`, `scale`, `reverse`, `levels` and `at`.
    */
   limits?: readonly (number | null)[];
   /**
@@ -5467,12 +5502,19 @@ export declare function opacity(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * About how many classes to cut the opacity scale into, a whole number from 2
+   * to 26: `{ levels: 5 }`. The cuts fall on round numbers, so there can be a
+   * few classes more or fewer. Every value in a class takes one opacity, and
+   * the legend shows each class with its range of values beside it. Only on a
+   * column of numbers or dates, and not together with `at`.
    */
   levels?: number;
   /**
-   * Not taken, for the same reason as `levels`.
+   * The values to cut the opacity scale at: `{ at: [100, 200] }` makes three
+   * classes. A value on a cut belongs to the class above it, so 100 is in the
+   * class the legend writes as "100 to 200". On a column of dates, give dates.
+   * Not together with `levels`. When `color` cuts the same column at the same
+   * values, one legend shows both.
    */
   at?: number | Date | readonly (number | Date)[];
 }): Atom;
@@ -5535,8 +5577,9 @@ export declare function opacity(field: Column, options?: {
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
@@ -5649,8 +5692,8 @@ export declare function label(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn.
    */
   levels?: number;
   /**
@@ -5721,8 +5764,9 @@ export declare function label(field: Column, options?: {
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
@@ -5832,8 +5876,8 @@ export declare function pattern(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn.
    */
   levels?: number;
   /**
@@ -5902,8 +5946,9 @@ export declare function pattern(field: Column, options?: {
  * @param {"end"|"drop"} [options.outside] Not taken: only a `color`, `size` or
  *   `opacity` that measures a number has a range for a value to be outside of.
  *   gog refuses it when the plot is drawn.
- * @param {number} [options.levels] Not taken: only `color` is drawn in classes. gog
- *   refuses it when the plot is drawn.
+ * @param {number} [options.levels] Not taken: only a `color`, `size` or `opacity`
+ *   that measures a number is drawn in classes. gog refuses it when the plot is
+ *   drawn.
  * @param {number|Date|Array<(number|Date)>} [options.at] Not taken, for the same
  *   reason as `levels`.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
@@ -6003,8 +6048,8 @@ export declare function play(field: Column, options?: {
    */
   outside?: "end" | "drop";
   /**
-   * Not taken: only `color` is drawn in classes. gog refuses it when the plot
-   * is drawn.
+   * Not taken: only a `color`, `size` or `opacity` that measures a number is
+   * drawn in classes. gog refuses it when the plot is drawn.
    */
   levels?: number;
   /**

@@ -118,15 +118,16 @@ impl<'a> StrokeRows<'a> {
     }
 
     /// The width of the segment joining two rows of a stroke drawn through many
-    /// (`line`, `step`, `path`): the width at the **mean** of their two fractions,
-    /// the rule a measured color follows along the same segment
-    /// ([`StrokeRamp::segment`]). A row joined to itself is that row's own width,
-    /// which is all a stroke drawn one per row ever asks for.
+    /// (`line`, `step`, `path`): the width halfway between the two, the rule a
+    /// measured color follows along the same segment ([`StrokeRamp::segment`]), so in
+    /// classes it is one of the widths the legend shows ([`ChannelScale::between`]).
+    /// A row joined to itself is that row's own width, which is all a stroke drawn
+    /// one per row ever asks for.
     pub(crate) fn segment_width(&self, i: usize, j: usize) -> f64 {
         match self.widths {
             Some(vals) => {
-                let f = |k: usize| self.width_scale.fraction(vals.get(k).copied().unwrap_or(f64::NAN));
-                let w = crate::render::encode::width_at((f(i) + f(j)) / 2.0);
+                let v = |k: usize| vals.get(k).copied().unwrap_or(f64::NAN);
+                let w = crate::render::encode::width_at(self.width_scale.between(v(i), v(j)));
                 (w * 100.0).round() / 100.0
             }
             None => self.width,
@@ -137,8 +138,8 @@ impl<'a> StrokeRows<'a> {
     pub(crate) fn segment_opacity(&self, i: usize, j: usize) -> f64 {
         match self.opacities {
             Some(vals) => {
-                let f = |k: usize| self.opacity_scale.fraction(vals.get(k).copied().unwrap_or(f64::NAN));
-                crate::render::encode::opacity_at((f(i) + f(j)) / 2.0)
+                let v = |k: usize| vals.get(k).copied().unwrap_or(f64::NAN);
+                crate::render::encode::opacity_at(self.opacity_scale.between(v(i), v(j)))
             }
             None => self.opacity,
         }

@@ -1348,7 +1348,7 @@ function channelDef(atom) {
     ...(atom.fields.values == null ? {} : { values: atom.fields.values }),
     // What becomes of a value past `limits`, by the same rule.
     ...(atom.fields.outside == null ? {} : { outside: atom.fields.outside }),
-    // A color scale in classes, about how many or where it is cut, by the same rule.
+    // A scale in classes, about how many or where it is cut, by the same rule.
     ...(atom.fields.levels == null ? {} : { levels: atom.fields.levels }),
     ...(atom.fields.at == null ? {} : { at: atom.fields.at }),
   };

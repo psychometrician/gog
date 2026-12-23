@@ -424,12 +424,12 @@ pub(super) fn rows_lack_column(
             let chain = std::iter::once(m)
                 .chain(ts.iter().map(transform_name))
                 .collect::<Vec<_>>().join(" * ");
-            let what = if *channel == Channel::Size { "width" } else { "opacity" };
+            let (a_what, what) = if *channel == Channel::Size { ("a width", "width") } else { ("an opacity", "opacity") };
             let one = "whisker";
             return Some(format!(
                 "gog: `{c}({field})` names the column `{chain}` measures, and each {one} it \
                  draws holds two of its values, a low and a high, so there is no one `{field}` \
-                 to take a {what} from. To give each {one} a {what} from a column, make a \
+                 to take {a_what} from. To give each {one} {a_what} from a column, make a \
                  table with one row for each {one} and draw it with `{m} * bounds(<low>, \
                  <high>)`. Otherwise, set one {what} for the layer with `style({c} = )`."
             ));

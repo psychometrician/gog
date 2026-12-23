@@ -1186,7 +1186,7 @@ shows a value that its row does not have:
 data(gapminder_2007) + point + x(gdp, limits = c(0, 20000), outside = "end") + y(life)
 ```
 
-### `levels` and `at`: colors in classes {#levels-and-at-colors-in-classes}
+### `levels` and `at`: a scale in classes {#levels-and-at-a-scale-in-classes}
 
 On a ramp, two values that are close together have almost the same color, so a color
 tells you only roughly how large its value is. You can cut the scale into **classes**
@@ -1206,8 +1206,8 @@ population on a log scale, in about 5 classes."*
 The legend now has steps, one for each class. A number between two steps is a **cut**,
 the value where one class ends and the next begins. The numbers at the top and the
 bottom, 10 billion and 100,000, are the ends of the scale. The darkest step, from 1 to
-10 billion, holds only China and India. A value equal to a cut belongs to the class
-above it, so exactly 10 million belongs to the class from 10 to 100 million.
+10 billion, holds only China and India. A value equal to a cut belongs to the class that
+starts at that cut, so exactly 10 million belongs to the class from 10 to 100 million.
 
 gog cuts the scale at round numbers. On this log scale, each cut is a power of ten. On a
 linear scale, the difference between two neighboring cuts is always the same. For
@@ -1249,16 +1249,44 @@ moved.
 
 `levels` and `at` work on a column of dates too, where `at` takes dates. With `limits`,
 the first class starts at the low limit and the last class ends at the high one, and the
-legend writes both numbers. Write `levels` or `at`, not both. Only `color` takes them.
-gog refuses them on a position and on every other channel, such as `size`:
+legend writes both numbers. If you also write `outside = "end"`, these two classes hold
+the values outside the limits too, and the legend says so with a sign such as `≥`. Write
+`levels` or `at`, not both.
+
+`size` and `opacity` take `levels` and `at` too. Every value in a class then has one
+size, or one opacity. The plot below has the same five classes as the first plot in this
+section, drawn as sizes:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(population, scale = "log", levels = 5) +
+  x_label("GDP per person") + title("Population in five sizes")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, size by population
+on a log scale, in about 5 classes."*
+
+This legend draws a circle for each class and writes the class's range of values beside
+it. One weakness of these labels is that they write each cut twice. 10 million is the end
+of "1M to 10M" and the start of "10M to 100M". By the rule above, exactly 10 million
+belongs to "10M to 100M", and the two labels do not say so. If your table has a value
+equal to a cut, tell your reader which class it belongs to.
+
+The [Channels and legends](channels.qmd) chapter draws [sizes](channels.qmd#sizes-in-classes) and
+[opacities](channels.qmd#opacity-in-classes) with cuts named in `at`. It also shows that
+`color` and `size` share one legend when they cut one column at the same values
+([Multiple channels](channels.qmd#multiple-channels)).
+
+gog refuses `levels` and `at` on a channel that measures nothing, such as `shape`, and on
+a position:
 
 ```{r}
 #| error: true
-data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
-  size(population, levels = 5)
+data(gapminder_2007) + point + x(gdp, levels = 5) + y(life)
 ```
 
-The message says why, and asks you to drop `levels` or to map `population` to `color`.
+The message says why, and names `bin`, the transform that groups the values along an
+axis.
 
 ## The column's type picks the axis {#the-columns-type-picks-the-axis}
 
@@ -1888,7 +1916,7 @@ inside its channel, beside the column, so it cannot land on the wrong axis. A lo
 or a power scale spreads values that crowd one end, and a date column gets a
 calendar axis. A scale moves where a value is drawn, never the
 value itself, and a statistic is computed on the axis as drawn. `limits` states
-the range yourself. On `color`, `levels` and `at` cut the scale into classes, each with one color. `tick_count` sets a target number of ticks, and `ticks` lists
+the range yourself. On `color`, `size` and `opacity`, `levels` and `at` cut the scale into classes. `tick_count` sets a target number of ticks, and `ticks` lists
 their exact places. `percent`, `short` and `decimals` change how the numbers are
 written, `reverse = TRUE` runs an axis from high to low, and `axis = FALSE`
 leaves an axis out.

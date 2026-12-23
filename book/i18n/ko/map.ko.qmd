@@ -188,7 +188,23 @@ data(world_borders) + path + x(lon, limits = c(163, 195)) +
 
 이런 지도를 **proportional-symbol map**이라고 합니다. 지도에 그린 [bubble chart](marks/point.qmd)입니다. 하지만 gog에는 이런 이름의 마크가 따로 없습니다. `size`를 연결(binding)한 `point`를 지도에 그렸을 뿐입니다.
 
-색도 크기와 같은 방식으로 씁니다. 이번에는 색에 범주형(categorical) 열을 연결했으므로, 대륙마다 색상(hue)이 다릅니다.
+이 지도에 그린 지진 가운데 가장 강한 것은 어느 것일까요? 지도만 보고는 분명히 알 수 없습니다. 규모 5.9인 지진과 규모 6인 지진은 원의 크기가 거의 같기 때문입니다. 이럴 때는 크기를 **단계**(class)로 나눌 수 있습니다. 단계는 같은 크기로 그리는 값의 범위입니다. 한 단계가 끝나고 다음 단계가 시작하는 값을 **경계**(cut)라고 하며, 경계는 `at`에 적습니다. 5와 6을 경계로 삼으면 단계는 세 개가 됩니다.
+
+```{r}
+data(world_borders) + path + x(lon, limits = c(163, 195)) +
+  y(lat, limits = c(-50, -5)) + group(piece) +
+  style(color = "gray") +
+  data(quakes_fiji) + point + x(east) + y(north) +
+  size(magnitude, at = c(5, 6)) +
+  style(color = "tomato", opacity = 0.4) +
+  map() + title("Magnitude in three classes")
+```
+
+*"world borders에서: path, x는 163부터 195까지의 lon, y는 -50부터 -5까지의 lat, piece별로 묶음; 그다음 quakes Fiji에서: point, x는 east, y는 north, size는 5와 6에서 나눈 magnitude별, map 공간에서."*
+
+이 데이터에는 지진이 1,000개 있습니다. 그 가운데 다섯 개가 규모 6 이상이며, 가장 큰 원으로 그려져 있습니다. 이 다섯 개는 모두 지도 서쪽의 무리에 있고, 동경 165도와 171도 사이에서 일어났습니다. 193개는 규모가 5 이상 6 미만이고, 나머지 802개는 5보다 작습니다. 규모가 정확히 5인 지진은 그 경계에서 시작하는 단계에 들어가며, 이 단계는 범례에 "5 to 6"으로 적혀 있습니다([`levels`과 `at`: 척도를 단계로 나누기](scales.qmd#levels-and-at-a-scale-in-classes)).
+
+지도에서는 `color`로도 열을 나타낼 수 있습니다. 이번에는 범주형(categorical) 열을 연결했으므로, 대륙마다 색상(hue)이 다릅니다.
 
 ```{r}
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
@@ -672,7 +688,7 @@ data(us_counties) + zone + x(lon) + y(lat) + group(county) + color(poverty) +
 
 ### 단계로 나눈 카운티의 빈곤율 {#county-rates-in-classes}
 
-빈곤율이 20% 이상인 카운티는 어디일까요? 위의 지도에서는 색이 조금씩 바뀌므로 정확히 알 수 없습니다. `levels`를 쓰면 색 척도가 **단계**(class)로 나뉩니다. 단계는 같은 색으로 칠하는 값의 범위입니다([`levels`와 `at`: 색을 단계로 나누기](scales.qmd#levels-and-at-colors-in-classes)). 아래 지도에서는 다섯 단계로 나눕니다.
+빈곤율이 20% 이상인 카운티는 어디일까요? 위의 지도에서는 색이 조금씩 바뀌므로 정확히 알 수 없습니다. `levels`을 쓰면 색 척도가 단계로 나뉘고, 단계마다 한 색으로 칠해집니다([`levels`과 `at`: 척도를 단계로 나누기](scales.qmd#levels-and-at-a-scale-in-classes)). 아래 지도에서는 다섯 단계로 나눕니다.
 
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) +
@@ -685,7 +701,7 @@ data(us_counties) + zone + x(lon) + y(lat) + group(county) +
 
 각 단계의 폭은 10%포인트이고, 범례에는 각 단계가 시작하고 끝나는 빈곤율이 적혀 있습니다. 빈곤율이 20% 이상인 카운티는 가장 진한 세 가지 색으로 칠한 곳이며, 모두 449개입니다.
 
-이 지도는 대부분 한 색입니다. 카운티 3,109개 가운데 2,045개의 빈곤율이 10%에서 20% 사이이기 때문입니다. 가장 진한 색으로 칠한 카운티는 네 개뿐입니다. 이 2,045개 사이의 차이를 보려면 10%에서 20% 사이를 더 작은 단계로 나눕니다. `at`에는 **경계**(cut), 곧 한 단계가 끝나고 다음 단계가 시작하는 빈곤율을 적습니다.
+이 지도는 대부분 한 색입니다. 카운티 3,109개 가운데 2,045개의 빈곤율이 10%에서 20% 사이이기 때문입니다. 가장 진한 색으로 칠한 카운티는 네 개뿐입니다. 이 2,045개 사이의 차이를 보려면 10%에서 20% 사이를 더 작은 단계로 나누고, 그 경계를 `at`에 적습니다.
 
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) +

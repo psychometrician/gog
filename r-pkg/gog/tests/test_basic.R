@@ -8342,9 +8342,10 @@ local({
 })
 
 # ---------------------------------------------------------------------------
-# `levels` and `at` cut a color scale into classes, and the legend is a strip in
-# steps with each cut's value where the color changes. Only `color` takes them, on
-# numbers or dates. The same block runs in all four bindings.
+# `levels` and `at` cut a color, a size or an opacity into classes. A color's legend is
+# a strip in steps with each cut's value where the color changes, and the other two draw
+# each class beside its range of values. One column cut alike on two of them has one
+# legend. The same block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(a = 1:6, v = c(3.3, 9.9, 10, 18, 31, 49.6),
@@ -8364,15 +8365,29 @@ local({
   if (length(unique(inks(render_svg(p + color(v, at = 10))))) != 2) stop("FAIL: one cut makes two classes")
   if (!identical(utils::tail(key(render_svg(p + color(day, at = as.Date("2024-03-01")))), 1), "2024-03-01"))
     stop("FAIL: a cut on a column of dates is a date")
+  radii <- function(svg) sub('.*r="', "", regmatches(svg, gregexpr('<circle[^>]* r="[0-9.]+', svg))[[1]])
+  sized <- render_svg(p + size(v, at = c(10, 30)))
+  r <- radii(sized)
+  if (r[1] != r[2] || r[2] == r[3] || r[3] != r[4] || r[4] == r[5] || !identical(r[7:9], r[c(1, 3, 5)]))
+    stop("FAIL: the legend should draw the three sizes on the plot, got ", paste(r, collapse = " "))
+  ranges <- c("V", "&lt; 10", "10 to 30", "\u2265 30")
+  if (!identical(utils::tail(key(sized), 4), ranges))
+    stop("FAIL: each size should stand beside its range, got ", paste(utils::tail(key(sized), 4), collapse = ", "))
+  if (!identical(utils::tail(key(render_svg(p + opacity(v, levels = 5))), 5),
+                 c("0 to 10", "10 to 20", "20 to 30", "30 to 40", "40 to 50")))
+    stop("FAIL: each opacity should stand beside its range")
+  one <- render_svg(p + color(v, at = c(10, 30)) + size(v, at = c(10, 30)))
+  if (!identical(utils::tail(key(one), 4), ranges) || sum(key(one) == "V") != 1 ||
+      !identical(inks(one)[7:9], inks(one)[c(1, 3, 5)]))
+    stop("FAIL: one column cut alike on `color` and `size` should have one legend")
   why <- function(e) tryCatch({ e; "" }, error = conditionMessage)
   if (!grepl("takes `levels` or `at`, not both", why(render_svg(p + color(v, levels = 3, at = 10))), fixed = TRUE) ||
-      !grepl("only `color` is drawn in classes", why(render_svg(p + size(v, levels = 3))), fixed = TRUE) ||
-      !grepl("no color to cut into classes", why(render_svg(data(t) + point + x(a, levels = 3) + y(a))), fixed = TRUE) ||
+      !grepl("nothing to cut into classes", why(render_svg(data(t) + point + x(a, levels = 3) + y(a))), fixed = TRUE) ||
       !grepl("no range along it to cut into classes", why(render_svg(p + play(a, at = 3))), fixed = TRUE) ||
       !grepl("one positive whole number", why(color(v, levels = 2.5)), fixed = TRUE) ||
       !grepl("one or more numbers", why(color(v, at = "ten")), fixed = TRUE))
-    stop("FAIL: `levels` and `at` should be refused together, off `color`, and in another shape")
-  cat("PASS: a color scale in classes prints its cuts where the color changes\n")
+    stop("FAIL: `levels` and `at` should be refused together, on a position, and in another shape")
+  cat("PASS: a scale in classes prints its cuts or its ranges, once for one column\n")
 })
 
 # ---------------------------------------------------------------------------

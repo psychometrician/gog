@@ -43,7 +43,8 @@ left out before any transform runs. A value a transform computes, such as a
 mean or a count, is compared with the limits after it is computed. Either
 way a message says how many are left out. Layers that map the same
 column share one scale, fitted over all of them, so their bindings give the
-same \code{limits}, \code{outside}, \code{scale} and \code{reverse}.}
+same \code{limits},
+\code{outside}, \code{scale}, \code{reverse}, \code{levels} and \code{at}.}
 
 \item{tick_count}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis
 with ticks to count. gog refuses it here.}
@@ -95,8 +96,17 @@ default, leaves it out. \code{"end"} keeps it, drawn at the size of the end it
 passed, and the legend writes "less than or equal to" or "greater than or
 equal to", as a sign, before that end's value. Only with \code{limits}.}
 
-\item{levels, at}{Not taken: only \code{color} is drawn in classes. gog refuses each
-of them here.}
+\item{levels}{About how many classes to cut the size scale into, a whole
+number from 2 to 26: \code{levels = 5}. The cuts fall on round numbers, so there can
+be a few classes more or fewer. Every value in a class takes one size, and the
+legend shows each class with its range of values beside it. Only on a column of
+numbers or dates, and not together with \code{at}.}
+
+\item{at}{The values to cut the size scale at: \code{at = c(100, 200)} makes three
+classes. A value on a cut belongs to the class above it, so 100 is in the class
+the legend writes as "100 to 200". On a column of dates, give dates. Not together
+with \code{levels}. When \code{color} cuts the same column at the same values, one legend
+shows both.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -115,4 +125,7 @@ the sizes. To give every mark of a layer one size instead, write the setting
 \examples{
 # Cars with more horsepower are drawn larger.
 p <- data(mtcars) + point + x(wt) + y(mpg) + size(hp)
+
+# The same numbers in classes, cut where you say.
+q <- data(mtcars) + point + x(wt) + y(mpg) + size(hp, at = c(100, 200))
 }
