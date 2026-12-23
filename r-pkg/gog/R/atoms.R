@@ -2443,7 +2443,8 @@ check_values <- function(values) {
 #' @param limits  The two ends of the axis, as `c(low, high)`. `NA` on either
 #'   end leaves that end fitted to the data. Rows outside the limits are left
 #'   out, and gog says how many. A line breaks where a value is left out, and a
-#'   fitted curve is cut at the limit.
+#'   fitted curve is cut at the limit. On a `map()`, a region or an outline is cut at the edge
+#'   of the map instead.
 #' @param tick_count  About how many ticks to draw, 2 or more. The axis may
 #'   draw a few more or fewer, because it rounds the tick values to readable
 #'   numbers.
@@ -2520,7 +2521,8 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @param limits  The two ends of the axis, as `c(low, high)`. `NA` on either
 #'   end leaves that end fitted to the data. Rows outside the limits are left
 #'   out, and gog says how many. A line breaks where a value is left out, and a
-#'   fitted curve is cut at the limit.
+#'   fitted curve is cut at the limit. On a `map()`, a region or an outline is cut at the edge
+#'   of the map instead.
 #' @param tick_count  About how many ticks to draw, 2 or more. The axis may
 #'   draw a few more or fewer, because it rounds the tick values to readable
 #'   numbers.
@@ -2863,17 +2865,28 @@ network <- function(turn = NULL, tilt = NULL) {
 #' * `"area"` -- every region is drawn with an area in proportion to its true
 #'   size. The
 #'   default, because a map is usually read by area: a projection that inflates
-#'   Greenland says something false about the number inside it. Uses the Equal
-#'   Earth projection, which reaches both poles.
+#'   Greenland says something false about the number inside it. Reaches both
+#'   poles.
 #' * `"angle"` -- every small shape keeps its true form, and areas are distorted
 #'   instead. Uses Mercator, so Greenland is drawn as large as Africa, which is
 #'   fourteen times larger. On Mercator the poles are infinitely far away, so the
 #'   map stops at 85.05 degrees of latitude. A row beyond that is drawn at the
 #'   edge, and gog says how many were.
 #'
+#' With `"area"`, a map of 180 degrees of longitude or less is centered on the
+#' middle of the part it shows, so a country or a continent is drawn upright. It
+#' uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
+#' Earth projection.
+#'
+#' `limits` on `x` and `y`, in degrees, chooses the part of the earth to draw. A
+#' region or an outline that crosses the edge of the map is cut there and keeps
+#' its shape. The ones outside the map are left out, and gog says how many.
+#'
 #' The panel is shaped by the projection rather than by the page, so
 #' `theme(ratio = )` is refused here: an equal-area map stretched to fit a box is
-#' no longer equal-area, though it still looks like a map.
+#' no longer equal-area, though it still looks like a map. `free = TRUE` on `x`
+#' or `y` is refused for the same reason. Draw one map for each part instead, and
+#' join them with `|`.
 #'
 #' Where many rows share one place, `zone * bin` cuts the map into cells of
 #' longitude and latitude, the same cells it cuts on a flat plot, and colors each
@@ -2891,6 +2904,10 @@ network <- function(turn = NULL, tilt = NULL) {
 #'
 #' # The same earthquakes, counted in cells of longitude and latitude.
 #' q <- data(quakes) + zone * bin + x(long) + y(lat) + map(preserve = "angle")
+#'
+#' # A map of a wider part of the earth than the places cover.
+#' r <- data(quakes) + point + x(long, limits = c(160, 195)) +
+#'   y(lat, limits = c(-45, -5)) + map()
 #' @export
 map <- function(preserve = "area") {
   # Validated at the line the caller wrote, rather than at the wire. The engine

@@ -3525,10 +3525,13 @@ test("the globe draws its disk and graticule, and refuses with direction", () =>
     layer(surface, density({ levels: 4 })), layer(path, density({ levels: 4 })), space()));
   assert.ok((traced.match(/<line /g) || []).length >= 100, "contour lines beside raised bands stand at their levels");
   // A path cut at the map's seam keeps its arrowheads at the data's own ends
-  // (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+  // (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head. The places
+  // around it make the map one of the whole world, which has a seam.
+  const around = { lon: [-170, 0, 170], lat: [-50, 0, 60] };
   const flight = { lon: [139.69, -118.24], lat: [35.69, 34.05] };
   const headsAt = (arrow) => (render_svg(plot(data(flight), path, x(col.lon), y(col.lat),
-    style({ arrow }), map())).match(/<polygon[^>]*stroke="none"/g) || []).length;
+    style({ arrow }), data(around), point, x(col.lon), y(col.lat),
+    map())).match(/<polygon[^>]*stroke="none"/g) || []).length;
   assert.deepEqual([headsAt("end"), headsAt("start"), headsAt("both")], [1, 1, 2],
     "a path cut at the map's seam carries heads only at its first and last rows");
   // With its measure named, the bar is the spike.
@@ -5053,7 +5056,7 @@ test("a marginal density keeps the scatter's own extent", () => {
 // bends toward the poles as the meridian does; it was a straight vertical line.
 // Mercator keeps it straight. Four bindings, one block.
 test("a meridian rule follows the meridian on an Equal Earth map", () => {
-  const places = { lon: [0, 90, -90, 0, 0], lat: [0, 0, 0, 60, -60] };
+  const places = { lon: [0, 150, -150, 0, 0], lat: [0, 0, 0, 60, -60] };
   const drawn = (preserve) => render_svg(plot(
     data(places, { name: "places" }), point, x(col.lon), y(col.lat),
     data({ lon: [90] }, { name: "mer" }), rule, style({ color: "firebrick" }),
@@ -7166,8 +7169,13 @@ test("a ribbon of one-row bands is refused, and an unbound axis has no numbers",
 // the world. The same block runs in all four.
 test("a map cuts a path at the seam, and spans the world with no longitude", () => {
   const t = { lon: [160, 175, -175, -160], lat: [0, 5, 10, 15], g: ["a", "a", "a", "a"] };
-  let svg = render_svg(plot(data(t, { name: "t" }), layer(path), x(col.lon), y(col.lat), group(col.g), map()));
-  assert.equal((svg.match(/<polyline[^>]*stroke="#4e79a7"/g) || []).length, 2, "two strokes, one each side of the seam");
+  const around = [data({ lon: [-170, 0, 170], lat: [-50, 0, 60] }, { name: "around" }), point, x(col.lon), y(col.lat)];
+  const strokes = (...more) => (render_svg(plot(data(t, { name: "t" }), layer(path), x(col.lon), y(col.lat),
+    group(col.g), ...more, map())).match(/<polyline[^>]*stroke="#4e79a7"/g) || []).length;
+  assert.equal(strokes(...around), 2, "two strokes, one each side of the seam");
+  // Alone, the path is a map of its own part of the earth, which has no seam.
+  assert.equal(strokes(), 1, "one stroke on a map of the Pacific");
+  let svg;
   svg = render_svg(plot(data({ lat: [0] }, { name: "eq" }), layer(rule), y(col.lat), map()));
   assert.ok(svg.includes(">100\u00b0</text>"), "a map with no longitude spans the world");
 });
@@ -7994,4 +8002,33 @@ test("a map makes room for its names, and a label the edge cuts is named", () =>
       .filter((l) => l.startsWith("gog: ") && !l.includes("nothing was rendered"));
     return fatal.length === 1 && fatal[0].includes("`count` cuts none");
   });
+});
+
+// A map of part of the earth is centered on it, `limits` cut a region at the edge and
+// keep its shape, and `free` on a map is refused (ruled 2026-12-23). The same block runs
+// in all four bindings.
+test("a map is centered on its part of the earth, and `limits` cut a region at the edge", () => {
+  const asia = data({ lon: [80, 100, 100, 120], lat: [40, 30, 45, 40] });
+  const at = [...render_svg(plot(asia, point, x(col.lon), y(col.lat), map()))
+    .matchAll(/<circle cx="([0-9.]+)/g)].map((m) => Number(m[1]));
+  assert.equal(at.length, 4);
+  assert.ok(Math.abs(at[1] - at[2]) < 0.02 && Math.abs(at[0] + at[3] - 2 * at[1]) < 0.02, String(at));
+  const lands = data({
+    lon: [0, 10, 10, 0, 0, 10, 60, 60, 10, 10, 70, 80, 80, 70],
+    lat: [40, 40, 50, 50, 40, 40, 40, 50, 50, 40, 40, 40, 50, 40],
+    land: [...Array(5).fill("near"), ...Array(5).fill("wide"), ...Array(4).fill("far")],
+  });
+  const said = [];
+  const write = process.stderr.write;
+  let svg;
+  process.stderr.write = (chunk) => { said.push(String(chunk)); return true; };
+  try {
+    svg = render_svg(plot(lands, zone, x(col.lon, { limits: [-5, 20] }), y(col.lat, { limits: [38, 52] }),
+      group(col.land), color(col.land), map()));
+  } finally { process.stderr.write = write; }
+  assert.match(said.join(""), /leaves 1 of 3 regions of `land` outside the map/);
+  assert.equal(svg.split('fill-rule="evenodd"').length - 1, 2);
+  assert.ok(!svg.includes(">far<"));
+  assert.throws(() => render_svg(plot(lands, point, x(col.lon, { free: true }), y(col.lat), map(), across(col.land))),
+    /does not draw it on a `map\(\)`/);
 });

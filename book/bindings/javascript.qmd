@@ -648,7 +648,7 @@ import { plot, data, zone, x, y, group, style, map, col, render_svg } from "gram
 
 const counties = JSON.parse(readFileSync("counties.geojson", "utf8"));
 render_svg(plot(data(counties), zone, x(col.lon), y(col.lat), group(col.NAME),
-  style({ border_color: "white" }), map({ preserve: "angle" })));
+  style({ border_color: "white" }), map()));
 ```
 
 A GeoJSON file holds one feature for each region, here each county. A
@@ -661,8 +661,6 @@ row of its county. `NAME` is the
 property that holds each county's name in this file, so `group(col.NAME)` fills
 each county as one region. With no `color()`, every county has the same fill, so
 `style({ border_color: "white" })` draws a white line around each county.
-`preserve: "angle"` keeps the shape of each county
-([Choosing a projection](../map.qmd#choosing-a-projection)).
 
 A GeoJSON file written to the current standard, RFC 7946, gives longitude and
 latitude in degrees. An older file can give another **coordinate system**,

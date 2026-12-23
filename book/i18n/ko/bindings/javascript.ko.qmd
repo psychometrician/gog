@@ -382,10 +382,10 @@ import { plot, data, zone, x, y, group, style, map, col, render_svg } from "gram
 
 const counties = JSON.parse(readFileSync("counties.geojson", "utf8"));
 render_svg(plot(data(counties), zone, x(col.lon), y(col.lat), group(col.NAME),
-  style({ border_color: "white" }), map({ preserve: "angle" })));
+  style({ border_color: "white" }), map()));
 ```
 
-GeoJSON 파일에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일의 지역은 카운티입니다. 피처의 윤곽선은 `geometry`에, 이름 같은 나머지 값은 `properties`에 들어 있으며, 이 나머지 값을 피처의 속성(property)이라고 합니다. `data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 속성마다 열이 하나씩 이어지며, 이 열에는 카운티의 속성 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성이므로, `group(col.NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style({ border_color: "white" })`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve: "angle"`로 그리면 카운티의 모양이 일그러지지 않습니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+GeoJSON 파일에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일의 지역은 카운티입니다. 피처의 윤곽선은 `geometry`에, 이름 같은 나머지 값은 `properties`에 들어 있으며, 이 나머지 값을 피처의 속성(property)이라고 합니다. `data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 속성마다 열이 하나씩 이어지며, 이 열에는 카운티의 속성 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성이므로, `group(col.NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style({ border_color: "white" })`로 카운티마다 둘레에 흰 선을 긋습니다.
 
 현재의 GeoJSON 표준인 RFC 7946에 따라 쓴 파일에는 경도와 위도가 도 단위로 적혀 있습니다. 점의 위치를 적는 방식을 **좌표계**(coordinate system)라고 합니다. 이 표준이 나오기 전에 쓴 파일에는 다른 좌표계가 `crs`라는 이름으로 적혀 있을 수 있습니다. `data()`는 이런 파일을 거부하며, 거부 메시지에는 파일을 도 단위로 바꾸는 `ogr2ogr` 명령어가 나옵니다. 파일에는 지역뿐 아니라 도로 같은 선이나 도시 같은 장소가 담겨 있기도 합니다. 데이터 하나에는 이 가운데 한 종류만 담을 수 있으므로, 여러 종류가 섞인 파일은 `data()`가 거부합니다. 거부 메시지에는 한 종류만 남기는 방법이 나옵니다.
 

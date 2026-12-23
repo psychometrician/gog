@@ -114,6 +114,24 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A map of part of the earth is centered on that part.** With
+  `map(preserve = "area")`, the default, a map of 180 degrees of longitude or less
+  is drawn around its own middle, so a country or a continent is upright. Every
+  equal-area map was centered on longitude 0, so Korea and the United States were
+  drawn slanted. Areas are true, as before. The gridlines of such a map bend in
+  both directions, and a `rule` at a longitude or a latitude bends with them. A
+  map of the whole earth looks the same as before, and so does
+  `map(preserve = "angle")`.
+- **`limits` on a map cut a region at the map's edge.** A country or an outline
+  that crosses the edge of the map keeps its shape up to the edge. Before, its
+  points past the limits were removed and the points on either side were joined,
+  which gave the country a false shape. A message counts the regions or the paths
+  left out, and not their points, and the legend and the color scale cover only the
+  ones the map shows. Limits that no region reaches are refused. A place drawn with
+  `point` or `text` is still left out as one row.
+- **`free` on a map is refused.** It stretched each panel by itself, so areas were
+  not true, and it labeled the axis with numbers that were not degrees. The message
+  offers one map for each part instead.
 - **`theme("sketch")` looks drawn with a pen.** Lines are thicker and stay smooth
   at any zoom, shapes are filled with solid color inside a black outline, dots
   are round, and the words are written in handwritten capitals. Before, the lines
@@ -202,6 +220,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A map across the 180th meridian is drawn in one piece.** Russia alone, or the
+  countries of Oceania, was drawn at the two ends of a map of the whole earth. A
+  path that crosses the Pacific is one line on such a map, and is still cut at the
+  edge of a map of the whole earth.
+- **An outline that touches its own first point is closed.** A county made of two
+  parts that meet at one corner was reported as an outline that never returns to
+  where it started. The message named 11 counties of the United States, and none of
+  them was open.
 - **A map makes room for the names at its edge.** On `map()`, a name past the
   last place was cut at the panel's side, so "Busan Metropolitan City" printed
   as "Bu". The map is now widened to hold it, as an axis is. An end stated with

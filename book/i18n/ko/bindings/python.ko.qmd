@@ -376,11 +376,11 @@ from gog import data, zone, x, y, group, style, map, col, save_svg
 
 counties = geopandas.read_file("counties.shp")
 plot = (data(counties) + zone + x(col.lon) + y(col.lat) + group(col.NAME)
-        + style(border_color="white") + map(preserve="angle"))
+        + style(border_color="white") + map())
 save_svg(plot, "counties.svg")
 ```
 
-`data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 파일에 원래 있던 열이 이어지며, 이 열에는 카운티의 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 열이므로, `group(col.NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color="white")`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve="angle"`로 그리면 카운티의 모양이 일그러지지 않습니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+`data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 파일에 원래 있던 열이 이어지며, 이 열에는 카운티의 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 열이므로, `group(col.NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color="white")`로 카운티마다 둘레에 흰 선을 긋습니다.
 
 파일 가운데는 점을 평면 지도에 이미 투영(projection)해서 적은 것도 있습니다. 이런 파일에는 대개 기준으로 정한 한 점에서 동쪽과 북쪽으로 몇 미터 떨어져 있는지가 적혀 있습니다. 어떤 평면 지도에 투영했는지 파일에 적혀 있으면, `data()`는 그 파일을 거부합니다. 거부 메시지에는 파일을 도 단위로 바꾸는 코드 `data(counties.to_crs(4326))`이 나옵니다. 점의 위치를 적는 방식을 **좌표계**(coordinate system)라고 하며, EPSG는 좌표계마다 번호를 하나씩 붙여 둔 공개 목록입니다. GPS에서 쓰는 경도와 위도는 이 목록에서 4326번입니다. 파일에는 지역뿐 아니라 도로 같은 선이나 도시 같은 장소가 담겨 있기도 합니다. 데이터 하나에는 이 가운데 한 종류만 담을 수 있으므로, 여러 종류가 섞인 파일은 `data()`가 거부합니다. 거부 메시지에는 한 종류만 남기는 방법이 나옵니다.
 

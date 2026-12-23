@@ -2994,7 +2994,8 @@ function positionAtom(kind, name, raw) {
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
  *   `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows outside the limits
  *   are left out, and gog says how many. A line breaks where a value is left
- *   out, and a fitted curve is cut at the limit.
+ *   out, and a fitted curve is cut at the limit. On a `map()`, a region or an
+ *   outline is cut at the edge of the map instead.
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
@@ -3103,7 +3104,8 @@ export function x(...raw) {
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
  *   `[new Date(2024, 0, 1), new Date(2024, 11, 31)]`. Rows outside the limits
  *   are left out, and gog says how many. A line breaks where a value is left
- *   out, and a fitted curve is cut at the limit.
+ *   out, and a fitted curve is cut at the limit. On a `map()`, a region or an
+ *   outline is cut at the edge of the map instead.
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
@@ -3570,8 +3572,8 @@ export const network = callableAtom(
 // `size(col.x)` the proportional-symbol map.
 //
 // A sphere cannot be laid flat without giving something up, and area and angle
-// cannot both survive. `preserve` names which one does: "area" (the default,
-// Equal Earth) keeps every region's true size, which is what a map read by area
+// cannot both survive. `preserve` names which one does: "area" (the default)
+// keeps every region's true size, which is what a map read by area
 // needs; "angle" (Mercator) keeps every small shape's true form and pays for it
 // in area.
 /**
@@ -3584,9 +3586,19 @@ export const network = callableAtom(
  * `x` and `y` already give the place, so a quantity goes on another channel instead:
  * `size()` gives the proportional-symbol map, and `color()` shades each place.
  *
+ * With `"area"`, a map of 180 degrees of longitude or less is centered on the
+ * middle of the part it shows, so a country or a continent is drawn upright. It
+ * uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
+ * Earth projection.
+ *
+ * `limits` on `x` and `y`, in degrees, chooses the part of the earth to draw. A
+ * region or an outline that crosses the edge of the map is cut there and keeps
+ * its shape. The ones outside the map are left out, and gog says how many.
+ *
  * No flat map of a sphere keeps both true areas and true angles. The panel is
- * shaped by the projection, so `theme({ ratio })` is refused here. Write `map`
- * bare for the default, or call it to choose.
+ * shaped by the projection, so `theme({ ratio })` is refused here, and so is
+ * `free: true` on `x` or `y`. Draw one map for each part instead, and join them
+ * with `beside()`. Write `map` bare for the default, or call it to choose.
  *
  * Where many rows share one place, `layer(zone, bin)` cuts the map into cells
  * of longitude and latitude, the same cells it cuts on a flat plot, and colors
@@ -3598,9 +3610,9 @@ export const network = callableAtom(
  *
  * @param {object} [options] Settings, by name.
  * @param {"area"|"angle"} [options.preserve] What the flattening keeps.
- *   `"area"` (the default, the Equal Earth projection) gives every region an
+ *   `"area"` (the default) gives every region an
  *   area in proportion to its true size, which is what a map read by area
- *   needs. `"angle"` (Mercator) keeps the true shape of small regions, but
+ *   needs, and it reaches both poles. `"angle"` (Mercator) keeps the true shape of small regions, but
  *   areas grow toward the poles. On Mercator the poles are infinitely far
  *   away, so the map stops at 85.05 degrees of latitude. A row beyond that is
  *   drawn at the edge, and gog says how many were.
@@ -3622,6 +3634,10 @@ export const network = callableAtom(
  * // The same earthquakes, counted in cells of longitude and latitude.
  * const r = plot(data(quakes), layer(zone, bin), x(col.long), y(col.lat),
  *   map({ preserve: "angle" }));
+ *
+ * // A map of a wider part of the earth than the places cover.
+ * const s = plot(data(quakes), point, x(col.long, { limits: [160, 195] }),
+ *   y(col.lat, { limits: [-45, -5] }), map());
  */
 export const map = callableAtom(new Atom("coord_map", { preserve: "area" }), (...raw) => {
   const { preserve = "area" } = readArgs(raw, "map", ["preserve"]);

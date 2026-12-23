@@ -3075,7 +3075,8 @@ _POSITION_PARAMETERS = dict(
             `(date(2024, 1, 1), date(2024, 12, 31))`.
             Rows outside the limits are left out, and gog says how many. A line
             breaks where a value is left out, and a fitted curve is cut at the
-            limit.
+            limit. On a `map()`, a region or an outline is cut at the edge of
+            the map instead.
     """,
     tick_count="""
         tick_count : int, optional
@@ -3249,7 +3250,9 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
                      speed, axis, decimals, short, percent, reverse, exponent, ticks, values, outside)
 
 
-@_with_parameters(_POSITION_PARAMETERS)
+@_with_parameters({**_POSITION_PARAMETERS, "limits": _POSITION_PARAMETERS["limits"].replace(
+    """On a `map()`, a region or an outline is cut at the edge of
+            the map instead.""", "").replace("limit. \n", "limit.\n")})
 def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
       limits: Limits = None, tick_count: Optional[int] = None, speed: Optional[float] = None,
       free: bool = False, legend: Optional[bool] = None,
@@ -3681,7 +3684,7 @@ The network space, where the nodes that `layout` places are drawn flat."""
 #
 # A sphere cannot be laid flat without giving something up, and area and angle
 # cannot both survive. ``preserve`` names which one does: ``"area"`` (the
-# default, Equal Earth) keeps every region's true size, which is what a map
+# default) keeps every region's true size, which is what a map
 # read by area needs; ``"angle"`` (Mercator) keeps every small shape's true
 # form and pays for it in area.
 class _Map(CallableAtom):
@@ -3747,10 +3750,21 @@ map = with_help(_Map("coord_map", preserve="area"), """
     `size(col.amount)` gives the proportional-symbol map, and
     `color(col.amount)` shades each place.
 
+    With "area", a map of 180 degrees of longitude or less is centered on the
+    middle of the part it shows, so a country or a continent is drawn upright.
+    It uses the Lambert azimuthal equal-area projection. A wider map uses the
+    Equal Earth projection.
+
+    `limits` on `x` and `y`, in degrees, chooses the part of the earth to draw.
+    A region or an outline that crosses the edge of the map is cut there and
+    keeps its shape. The ones outside the map are left out, and gog says how
+    many.
+
     The panel is shaped by the projection rather than by the page, so
     `theme(ratio=)` is refused here: an equal-area map stretched to fit a box
-    is no longer equal-area, though it still looks like a map. Bare `+ map`
-    is the same as `+ map()`.
+    is no longer equal-area, though it still looks like a map. `free=True` on
+    `x` or `y` is refused for the same reason. Draw one map for each part
+    instead, and join them with `|`. Bare `+ map` is the same as `+ map()`.
 
     Where many rows share one place, `zone * bin` cuts the map into cells of
     longitude and latitude, the same cells it cuts on a flat plot, and colors
@@ -3771,8 +3785,8 @@ map = with_help(_Map("coord_map", preserve="area"), """
         What the flattening keeps, since a sphere cannot be laid flat with
         both area and angle intact. "area" draws every region with an area
         in proportion to its true size. It is the default, because a map is
-        usually read by area, and it uses the Equal Earth projection, which
-        reaches both poles. "angle" keeps every small shape's true form, and
+        usually read by area, and it reaches both poles. "angle" keeps every
+        small shape's true form, and
         areas are distorted instead: it uses Mercator, so Greenland is drawn
         as large as Africa, which is fourteen times larger. On Mercator the
         poles are infinitely far away, so the map stops at 85.05 degrees of
@@ -3799,6 +3813,11 @@ map = with_help(_Map("coord_map", preserve="area"), """
     The same earthquakes, counted in cells of longitude and latitude.
 
     >>> r = data(quakes) + zone * bin + x(col.long) + y(col.lat) + map(preserve="angle")
+
+    A map of a wider part of the earth than the places cover.
+
+    >>> s = (data(quakes) + point + x(col.long, limits=[160, 195])
+    ...      + y(col.lat, limits=[-45, -5]) + map)
 """)
 """map(preserve='area')
 

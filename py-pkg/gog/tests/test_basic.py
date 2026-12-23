@@ -1473,11 +1473,14 @@ assert _traced.count("<line ") >= 100, "contour lines beside raised bands stand 
 ok("a layer with no height beside raised bands is refused; their contours draw")
 
 # A path cut at the map's seam keeps its arrowheads at the data's own ends
-# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head. The places
+# around it make the map one of the whole world, which has a seam.
+_seam_places = {"lon": [-170, 0, 170], "lat": [-50, 0, 60]}
 _flight_seam = {"lon": [139.69, -118.24], "lat": [35.69, 34.05]}
 def _heads_at(arrow):
     s = render_svg(data(_flight_seam, name="flight") + path + x(col.lon) + y(col.lat)
-                   + style(arrow=arrow) + map())
+                   + style(arrow=arrow) + data(_seam_places, name="places") + point
+                   + x(col.lon) + y(col.lat) + map())
     return len(re.findall(r'<polygon[^>]*stroke="none"', s))
 assert (_heads_at("end"), _heads_at("start"), _heads_at("both")) == (1, 1, 2), \
     "a path cut at the map's seam carries heads only at its first and last rows"
@@ -5329,7 +5332,7 @@ ok("a stated floor starts the density at 0")
 # Drawn through the projection, so it bends toward the poles as the meridian does; it
 # was a straight vertical line. Mercator keeps it straight. Four bindings, one block.
 import re as _re
-_places = {"lon": [0.0, 90.0, -90.0, 0.0, 0.0], "lat": [0.0, 0.0, 0.0, 60.0, -60.0]}
+_places = {"lon": [0.0, 150.0, -150.0, 0.0, 0.0], "lat": [0.0, 0.0, 0.0, 60.0, -60.0]}
 def _meridian(p):
     return render_svg(data(_places, name="places") + point + x(col.lon) + y(col.lat)
                       + data({"lon": [90.0]}, name="mer") + rule
@@ -7413,9 +7416,12 @@ print("PASS: a ribbon of one-row bands is refused, and an unbound axis has no nu
 # the seam, not one line across the whole map; and a map with no longitude spans
 # the world. The same block runs in all four.
 _t = {"lon": [160.0, 175.0, -175.0, -160.0], "lat": [0.0, 5.0, 10.0, 15.0], "g": ["a"] * 4}
-_svg = render_svg(data(_t, name="t") + path + x(col.lon) + y(col.lat) + group(col.g) + map())
-_strokes = len(_re.findall(r'<polyline[^>]*stroke="#4e79a7"', _svg))
-assert _strokes == 2, f"a path across the seam should be two strokes; drew {_strokes}"
+_route = data(_t, name="t") + path + x(col.lon) + y(col.lat) + group(col.g)
+_around = data({"lon": [-170, 0, 170], "lat": [-50, 0, 60]}, name="around")
+_strokes = [len(_re.findall(r'<polyline[^>]*stroke="#4e79a7"', render_svg(_p)))
+            for _p in (_route + _around + point + x(col.lon) + y(col.lat) + map(), _route + map())]
+# Alone, the path is a map of its own part of the earth, which has no seam.
+assert _strokes == [2, 1], f"a path across the seam should be two strokes, and one alone; drew {_strokes}"
 _svg = render_svg(data({"lat": [0.0]}, name="eq") + rule + y(col.lat) + map())
 assert ">100\u00b0</text>" in _svg, "a map with no longitude spans the world"
 print("PASS: a map cuts a path at the seam, and spans the world with no longitude")
@@ -8563,3 +8569,28 @@ except GogError as _e:
     _fatal = [l for l in str(_e).splitlines() if l.startswith("gog: ") and "nothing was rendered" not in l]
     assert len(_fatal) == 1 and "`count` cuts none" in _fatal[0], _e
 ok("a map makes room for its names, and a label the edge cuts is named")
+
+# A map of part of the earth is centered on it, `limits` cut a region at the edge and
+# keep its shape, and `free` on a map is refused (ruled 2026-12-23). The same block runs
+# in all four bindings.
+_asia = data({"lon": [80, 100, 100, 120], "lat": [40, 30, 45, 40]})
+_at = [float(v) for v in re.findall(r'<circle cx="([0-9.]+)', render_svg(
+    _asia + point + x(col.lon) + y(col.lat) + map()))]
+assert len(_at) == 4 and abs(_at[1] - _at[2]) < 0.02 and abs(_at[0] + _at[3] - 2 * _at[1]) < 0.02, _at
+_lands = data({"lon": [0, 10, 10, 0, 0, 10, 60, 60, 10, 10, 70, 80, 80, 70],
+               "lat": [40, 40, 50, 50, 40, 40, 40, 50, 50, 40, 40, 40, 50, 40],
+               "land": ["near"] * 5 + ["wide"] * 5 + ["far"] * 4})
+_window = (_lands + zone + x(col.lon, limits=[-5, 20]) + y(col.lat, limits=[38, 52])
+           + group(col.land) + color(col.land) + map())
+_shown = _heard(_window)
+assert "leaves 1 of 3 regions of `land` outside the map" in _shown, _shown
+with warnings.catch_warnings(), contextlib.redirect_stderr(io.StringIO()):
+    warnings.simplefilter("ignore")
+    _svg = render_svg(_window)
+assert _svg.count('fill-rule="evenodd"') == 2 and ">far<" not in _svg
+try:
+    render_svg(_lands + point + x(col.lon, free=True) + y(col.lat) + map() | facet(col.land))
+    raise AssertionError("`free` on a map should be refused")
+except GogError as _e:
+    assert "does not draw it on a `map()`" in str(_e), _e
+ok("a map is centered on its part of the earth, and `limits` cut a region at the edge")

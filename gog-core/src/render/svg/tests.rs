@@ -1560,7 +1560,7 @@ fn a_map_is_drawn_at_the_projections_proportions_and_not_the_panels() {
         let svg = SvgRenderer::default().render(&world_map(preserve), &world());
         let pts = centers(&svg);
         assert_eq!(pts.len(), 7, "every place should be drawn once");
-        let geo = crate::render::geo::Geo::new(&crate::ir::MapView { preserve });
+        let geo = crate::render::geo::Geo::new(&crate::ir::MapView { preserve }, (-180.0, 180.0), (-90.0, 90.0));
 
         // Row 0 is (0, 0); row 3 is (180, 0); row 5 is (0, 60).
         let px_east = (pts[3].0 - pts[0].0) / geo.project(180.0, 0.0).0;
@@ -1617,7 +1617,7 @@ fn a_meridian_rule_on_an_equal_earth_map_follows_the_meridian() {
         // (90, 60) is where the projection puts it, measured off those three.
         let pts = centers(&svg);
         let geo = crate::render::geo::Geo::new(&crate::ir::MapView {
-            preserve: crate::ir::Preserve::Area });
+            preserve: crate::ir::Preserve::Area }, (-180.0, 180.0), (-90.0, 90.0));
         let px_per_unit = (pts[1].0 - pts[0].0) / geo.project(90.0, 0.0).0;
         let at60 = pts[0].0 + geo.project(90.0, 60.0).0 * px_per_unit;
         assert!((x_at(pts[1].1) - pts[1].0).abs() < 0.5, "at the equator");
@@ -5445,10 +5445,12 @@ fn a_map_path_is_cut_at_the_seam_and_an_unbound_map_spans_the_world() {
         .with_float("lon", vec![160.0, 175.0, -175.0, -160.0])
         .with_float("lat", vec![0.0, 5.0, 10.0, 15.0])
         .with_str("g", s(&["a", "a", "a", "a"]));
-    let data = HashMap::from([("t".to_string(), df)]);
+    // Beside places all around the world, since a path alone is a map of its own part.
+    let data = HashMap::from([("t".to_string(), df), ("w".to_string(), world()["t"].clone())]);
     let map = || CoordSpace::Map(crate::ir::MapView::default());
     let spec = PlotSpec::new().data("t").x("lon").y("lat").coord(map())
-        .layer(Layer::new(Mark::Path).encode(Channel::Group, "g"));
+        .layer(Layer::new(Mark::Path).encode(Channel::Group, "g"))
+        .layer(Layer::new(Mark::Point).data("w"));
     let svg = SvgRenderer::default().render(&spec, &data);
     let strokes: Vec<Vec<(f64, f64)>> = svg.lines()
         .filter(|l| l.contains("<polyline") && l.contains(r##"stroke="#4e79a7""##))
@@ -5480,14 +5482,16 @@ fn a_map_path_cut_at_the_seam_keeps_its_arrowheads_at_the_datas_own_ends() {
     let flight = DataFrame::new()
         .with_float("lon", vec![139.69, -118.24])
         .with_float("lat", vec![35.69, 34.05]);
-    let data = HashMap::from([("t".to_string(), flight)]);
-    let draw = |arrow: &str| {
+    let data = HashMap::from([("t".to_string(), flight), ("w".to_string(), world()["t"].clone())]);
+    let drawn = |arrow: &str, alone: bool| {
         let mut layer = Layer::new(Mark::Path);
         layer.style.arrow = Some(arrow.to_string());
-        let spec = PlotSpec::new().data("t").x("lon").y("lat")
+        let mut spec = PlotSpec::new().data("t").x("lon").y("lat")
             .coord(CoordSpace::Map(crate::ir::MapView::default())).layer(layer);
+        if !alone { spec = spec.layer(Layer::new(Mark::Point).data("w")); }
         SvgRenderer::default().render(&spec, &data)
     };
+    let draw = |arrow: &str| drawn(arrow, false);
     let tips = |svg: &str| -> Vec<f64> {
         svg.lines().filter(|l| l.trim_start().starts_with("<polygon") && l.contains("stroke=\"none\""))
             .map(|l| l.split("points=\"").nth(1).unwrap().split(' ').next().unwrap()
@@ -5502,6 +5506,113 @@ fn a_map_path_cut_at_the_seam_keeps_its_arrowheads_at_the_datas_own_ends() {
     assert_eq!(tips(&both).len(), 2, "one head at each of the data's ends:\n{both}");
     // Los Angeles is on the left piece and Tokyo on the right.
     assert!(tips(&end)[0] < tips(&start)[0], "the end head is on the left, at Los Angeles");
+    // Alone, the route is a map of the Pacific about its own middle, which has no seam:
+    // one stroke, with Los Angeles on the right (ruled 2026-12-23).
+    let alone = drawn("both", true);
+    assert_eq!(strokes(&alone), 1, "one stroke across the Pacific:\n{alone}");
+    assert!(tips(&drawn("end", true))[0] > tips(&drawn("start", true))[0], "east is to the right");
+}
+
+/// Two square countries side by side, one with a corner far to the east, and a map of
+/// the first 20 degrees.
+fn neighbors(limits: Option<[f64; 4]>) -> (PlotSpec, HashMap<String, DataFrame>) {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let df = DataFrame::new()
+        .with_float("lon", vec![0.0, 10.0, 10.0, 0.0, 0.0, 10.0, 60.0, 60.0, 10.0, 10.0, 70.0, 80.0, 80.0, 70.0])
+        .with_float("lat", vec![40.0, 40.0, 50.0, 50.0, 40.0, 40.0, 40.0, 50.0, 50.0, 40.0, 40.0, 40.0, 50.0, 40.0])
+        .with_str("g", s(&["a", "a", "a", "a", "a", "b", "b", "b", "b", "b", "c", "c", "c", "c"]));
+    let mut spec = PlotSpec::new().data("t").x("lon").y("lat")
+        .coord(CoordSpace::Map(crate::ir::MapView::default()))
+        .layer(Layer::new(Mark::Zone).encode(Channel::Group, "g").encode(Channel::Color, "g"));
+    if let Some([w, e, s, n]) = limits {
+        spec.x = Some(crate::ir::ChannelDef::field("lon").with_limits(Some(w), Some(e)));
+        spec.y = Some(crate::ir::ChannelDef::field("lat").with_limits(Some(s), Some(n)));
+    }
+    (spec, HashMap::from([("t".to_string(), df)]))
+}
+
+/// **`limits` on a map cuts a region at the panel's edge and keeps its shape** (ruled
+/// 2026-12-23). The rows past the window were left out as observations are, so the
+/// corners on either side were joined: a country reaching past the edge became a
+/// triangle, under a note that counted its corners. The regions outside are counted
+/// now, and a window no region reaches is refused.
+#[test]
+fn limits_on_a_map_cut_a_region_at_the_edge() {
+    let regions = |svg: &str| svg.matches("fill-rule=\"evenodd\"").count();
+    let (spec, data) = neighbors(Some([-5.0, 20.0, 38.0, 52.0]));
+    let drawn = SvgRenderer::default().draw(&spec, &data);
+    assert_eq!(regions(&drawn.svg), 2, "{}", drawn.svg);
+    // The second country fills its part of the panel up to the right edge, top to bottom.
+    let b = drawn.svg.split("<path d=\"").nth(2).unwrap().split('"').next().unwrap();
+    let right = b.split(' ').filter_map(|p| p.trim_start_matches(['M', 'L']).split_once(','))
+        .filter(|(x, _)| x.parse::<f64>().unwrap() >= drawn.panel.x1).count();
+    assert!(right >= 2, "both of its corners on the right are past the panel's edge: {b}");
+    let said: Vec<&str> = drawn.remarks.iter().map(|d| d.message.as_str()).collect();
+    assert!(said.iter().any(|m| m.contains("leaves 1 of 3 regions of `g` outside the map")), "{said:?}");
+    // A region off the map has no line in the legend.
+    let names = text_of(&drawn.svg);
+    assert!(names.contains(&"b".to_string()) && !names.contains(&"c".to_string()), "{names:?}");
+    assert!(crate::legality::check(&spec, &data).iter().all(|d| !d.message.contains("excludes")), "no corner is counted as a row");
+
+    // A window inside one country is that country.
+    let (inside, data) = neighbors(Some([2.0, 4.0, 43.0, 45.0]));
+    assert!(crate::legality::check(&inside, &data).iter().all(|d| !d.is_fatal()));
+    assert_eq!(regions(&SvgRenderer::default().render(&inside, &data)), 1);
+    // And one no country reaches is nothing to draw.
+    let (sea, data) = neighbors(Some([-40.0, -20.0, 0.0, 10.0]));
+    assert!(crate::legality::check(&sea, &data).iter().any(|d| d.is_fatal() && d.message.contains("leaves no region on the map")));
+
+    // A place is a row still, and is left out with a note.
+    let (mut spec, data) = neighbors(Some([-5.0, 20.0, 38.0, 52.0]));
+    spec.layers = vec![Layer::new(Mark::Point)];
+    assert!(crate::legality::check(&spec, &data).iter().any(|d| d.message.contains("excludes")));
+}
+
+/// **On a map of a region every degree line bends, and a number stands where its line
+/// meets the edge** (ruled 2026-12-23). A `rule` at a degree lies on the map's own line
+/// at that degree, whether its table holds one position or two.
+#[test]
+fn a_region_draws_its_degree_lines_and_rules_as_curves() {
+    let (mut spec, mut data) = neighbors(Some([-5.0, 20.0, 38.0, 52.0]));
+    for (name, field, at) in [("m", "lon", 10.0), ("p", "lat", 45.0)] {
+        data.insert(name.to_string(), DataFrame::new().with_float(field, vec![at]));
+        let mut rule = Layer::new(Mark::Rule).data(name);
+        rule.style.color = Some("firebrick".to_string());
+        spec = spec.layer(rule);
+    }
+    spec.x = spec.x.map(|d| d.with_ticks(vec![0.0, 10.0]));
+    spec.y = spec.y.map(|d| d.with_ticks(vec![45.0, 50.0]));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let lines = |of: &str| -> Vec<Vec<(f64, f64)>> {
+        svg.lines().filter(|l| l.contains("<polyline points=\"") && l.contains(of))
+            .map(|l| l.split("points=\"").nth(1).unwrap().split('"').next().unwrap().split(' ')
+                .map(|p| { let (x, y) = p.split_once(',').unwrap(); (x.parse().unwrap(), y.parse().unwrap()) }).collect())
+            .collect()
+    };
+    let (grid, rules) = (lines("fill=\"none\"/>"), lines("firebrick"));
+    assert_eq!((grid.len(), rules.len()), (4, 2), "{svg}");
+    assert!(rules.iter().all(|r| grid.contains(r)), "each rule is the map's own line");
+    // The parallel is lowest in the middle of the panel: it bends around the pole.
+    let p = &rules[1];
+    assert!(p[p.len() / 2].1 > p[0].1 + 2.0 && p[p.len() / 2].1 > p[p.len() - 1].1 + 2.0, "{p:?}");
+    let labels = text_of(&svg);
+    for tick in ["0°", "10°", "45°"] {
+        assert!(labels.iter().any(|l| l == tick), "no {tick}: {labels:?}");
+    }
+}
+
+/// **A country on both sides of the 180th meridian is one place** (ruled 2026-12-23).
+/// Its rows are written near 180 and near -180, which read as the whole earth, and it
+/// was drawn at the two ends of a map of the world. Its numbers are the table's.
+#[test]
+fn a_map_across_the_180th_meridian_is_one_region() {
+    let df = DataFrame::new().with_float("lon", vec![177.0, 180.0, -180.0, -176.0]).with_float("lat", vec![-18.0; 4]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let svg = SvgRenderer::default().render(&world_map(crate::ir::Preserve::Area), &data);
+    let x: Vec<f64> = centers(&svg).iter().map(|p| p.0).collect();
+    assert!((x[1] - x[2]).abs() < 0.02 && x[0] < x[1] && x[2] < x[3], "{x:?}");
+    let labels = text_of(&svg);
+    assert!(labels.iter().any(|l| l == "-178°") && !labels.iter().any(|l| l.starts_with("18") && l != "180°"), "{labels:?}");
 }
 
 /// **A stated count reaches a log axis and a calendar axis.** Both drew the

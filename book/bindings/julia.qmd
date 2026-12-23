@@ -494,7 +494,7 @@ using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, fl
 counties = JSON.parsefile("counties.geojson")
 
 data(counties) + zone + x(:lon) + y(:lat) + group(:NAME) +
-    style(border_color = "white") + map(preserve = "angle")
+    style(border_color = "white") + map()
 ```
 
 This example needs the second line for `map`
@@ -507,8 +507,7 @@ Each property becomes a column after these, with its value repeated on every
 row of its county. `NAME` is the property that holds each county's name in this file, so
 `group(:NAME)` fills each county as one region. With no `color()`, every county
 has the same fill, so `style(border_color = "white")` draws a white line around
-each county. `preserve = "angle"` keeps the shape of each county
-([Choosing a projection](../map.qmd#choosing-a-projection)).
+each county.
 
 A GeoJSON file written to the current standard, RFC 7946, gives longitude and
 latitude in degrees. An older file can give another **coordinate system**,

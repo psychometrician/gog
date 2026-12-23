@@ -34,9 +34,7 @@ That is a thousand earthquakes recorded near Fiji, drawn twice from the same
 columns. `x` is longitude and `y` is latitude. The left plot has no `map()`, so
 the two columns are plain numbers in an ordinary scatter plot. The right plot
 adds `map()`, the only word that makes it a map. Its axes are labeled in
-degrees, and its gridline at 180 degrees curves. The earthquakes are also drawn
-slanted, because the default projection curves the meridians, the lines at
-one longitude, far from 0 degrees, as the
+degrees, and its gridlines bend, as the
 section [Meridians and parallels](#meridians-and-parallels) shows. Every
 `north` value is negative, because Fiji lies south of the equator. `east` goes above 180 instead
 of becoming negative, so 185 means 175 degrees west.
@@ -121,6 +119,14 @@ shape is what makes the `"angle"` map taller.
 draws the same map as `map(preserve = "area")`. Area is the default because a
 map is usually read by comparing how much area each region covers. A projection that draws the far north too
 large makes every region there look bigger than it is.
+
+An `"area"` map of the whole earth changes the shapes of many countries. A map
+of a smaller part changes them much less. So when a map covers 180 degrees of
+longitude or less, half the way around the earth, the default projection is
+centered on the middle of that part. Every region keeps its area. In the middle
+of the map, north is straight up; toward the sides, the meridians lean. The map
+of the earthquakes at the start of this chapter is drawn this way, and so is
+every later map of one region, such as Africa or the United States.
 
 ## Drawing the outlines {#drawing-the-outlines}
 
@@ -208,43 +214,30 @@ latitudes. Their names do not matter
 On a map of the whole world, the thousand points overlap and form one patch.
 To see how the earthquakes are spread, give both axes `limits`, so that the
 map covers only the region around Fiji. Then draw each earthquake as a hollow
-circle. The plot below draws this map twice, and the two differ only in
-`preserve`:
+circle:
 
 ```{r}
-((data(world_borders) + path + x(lon, limits = c(163, 195)) +
-    y(lat, limits = c(-50, -5)) + group(piece) +
-    style(color = "gray") +
-    data(quakes_fiji) + point + x(east) + y(north) +
-    style(color = "none", border_color = "#ff634759", size = 3) +
-    map(preserve = "angle") + title("preserve = \"angle\"") +
-    theme(width = 300)) |
-   (data(world_borders) + path + x(lon, limits = c(163, 195)) +
-      y(lat, limits = c(-50, -5)) + group(piece) +
-      style(color = "gray") +
-      data(quakes_fiji) + point + x(east) + y(north) +
-      style(color = "none", border_color = "#ff634759", size = 3) +
-      map(preserve = "area") + title("preserve = \"area\""))) +
-  theme(height = 520)
+data(world_borders) + path + x(lon, limits = c(163, 195)) +
+  y(lat, limits = c(-50, -5)) + group(piece) +
+  style(color = "gray") +
+  data(quakes_fiji) + point + x(east) + y(north) +
+  style(color = "none", border_color = "#ff634759", size = 3) +
+  map() + title("The region around Fiji")
 ```
 
 *"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
 to -5, grouped by piece; then given quakes Fiji: points, x is east, y is
-north, colored none, with border color #ff634759 and size 3, in the map space
-preserving angle, beside the same preserving area."*
-
-`theme(width = 300)` gives the narrow map on the left 300 pixels of the
-arrangement's width, and the map on the right takes the rest.
-`theme(height = 520)`, written on the whole arrangement, makes it 520 pixels
-tall, and both maps take that height
-([How big is the arrangement itself?](composition.qmd#how-big-is-the-arrangement-itself)).
+north, colored none, with border color #ff634759 and size 3, in the map
+space."*
 
 `limits` states the range an axis covers
 ([`limits`: stating the range yourself](scales.qmd#limits-stating-the-range-yourself)).
 It is written on `lon` and `lat`, in the outline layer. The earthquakes share
 those axes, so the same range applies to them, and every earthquake lies
 inside it. Zooming with the buttons changes only the view. `limits` changes
-what is drawn: rows of `world_borders` outside the range are left out.
+what is drawn. An outline outside the map is left out, and one that crosses the
+edge of the map is cut there. The gridlines bend and the panel is a rectangle,
+so the corners show places outside the range, and the axis can have ticks there.
 
 `color = "none"` leaves each circle unfilled, and `opacity` cannot fade a
 border. So the transparency goes in `border_color`: in `#ff634759`, the first
@@ -252,13 +245,6 @@ six digits are tomato, and the last two, `59`, make it 35% opaque
 ([Transparency in a hex value](style.qmd#transparency-in-a-hex-value)). Where
 many circles overlap, the color is darker, so the darkest places are where the
 most earthquakes happened.
-
-The gridlines at 170, 180 and 190 degrees are meridians. On the left,
-`preserve = "angle"` draws them straight and vertical, so the region is drawn
-upright. On the right, the default `"area"` curves them, because they are far
-from 0 degrees. So the same region is drawn slanted, as in the `map()` plot at
-the start of the chapter. The rest of the chapter draws this region with
-`preserve = "angle"`, so that it is not slanted.
 
 ## Quantities on size and color {#a-quantity-goes-on-a-channel}
 
@@ -277,12 +263,12 @@ data(world_borders) + path + x(lon, limits = c(163, 195)) +
   style(color = "gray") +
   data(quakes_fiji) + point + x(east) + y(north) + size(magnitude) +
   style(color = "tomato", opacity = 0.4) +
-  map(preserve = "angle") + title("Sized by magnitude")
+  map() + title("Sized by magnitude")
 ```
 
 *"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
 to -5, grouped by piece; then given quakes Fiji: points, x is east, y is north,
-sized by magnitude, in the map space preserving angle."*
+sized by magnitude, in the map space."*
 
 That plot has a name, the **proportional-symbol map**. It is a
 [bubble chart](marks/point.qmd) drawn on a map. gog has no mark with either of
@@ -313,15 +299,15 @@ make the map cover only the region around them:
 ```{r}
 data(world_borders) + path + x(lon, limits = c(10, 100)) +
   y(lat, limits = c(-55, -10)) + group(piece) + color(continent) +
-  map(preserve = "angle") + theme(legend = "bottom") +
+  map() + theme(legend = "bottom") +
   title("The southern Indian Ocean")
 ```
 
 *"Given the world borders: paths, x is lon from 10 to 100, y is lat from -55 to
--10, grouped by piece, color by continent, in the map space preserving angle."*
+-10, grouped by piece, color by continent, in the map space."*
 
-The limits leave out every row outside them, so the map draws only southern
-Africa and the islands. Colors are given in the order of the legend. Africa is
+The map draws only southern Africa and the islands, so the legend names only
+*Africa* and *Seven seas (open ocean)*. Colors are given in the order of the legend. Africa is
 first here, so it is blue. On the world map it is third, so it is red.
 
 ## Meridians and parallels {#meridians-and-parallels}
@@ -389,7 +375,9 @@ latitudes the axes label. Together they are the map's **graticule**: its
 gridlines at one longitude are meridians, and those at one latitude are
 parallels. Under `"area"`, its meridians at 100 degrees west and 100 degrees
 east curve too, and together they form the gray oval on every `"area"` world
-map.
+map. On an `"area"` map of a smaller part of the earth, such as the map of the
+region around Fiji, only the meridian in the middle is straight, and most
+parallels bend.
 
 ## Naming places {#naming-places}
 
@@ -531,6 +519,20 @@ distortion, so gog refuses the sentence rather than draw a stretched map.
 To change how much room the map takes, the message offers
 `theme(width = , height = )`.
 
+A map can be split into panels with `facet()`, and every panel then shows the
+same part of the earth. On a flat plot, `free` fits an axis to each panel's own
+rows ([Giving a panel its own scale](faceting.qmd#giving-a-panel-its-own-scale)). A map refuses
+it, because each panel would then be stretched differently:
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(east, free = TRUE) + y(north) + map() |
+  facet(depth_class)
+```
+
+The message says to drop `free`, or to draw one map for each part, side by side.
+`|` puts them side by side ([Composition](composition.qmd)).
+
 ## Where the earthquakes gather {#where-the-earthquakes-gather}
 
 The map with hollow circles in the section
@@ -547,12 +549,12 @@ data(quakes_fiji) + zone * bin(width = 2) +
   x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
   data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "gray") +
-  map(preserve = "angle") + title("Earthquakes counted in cells")
+  map() + title("Earthquakes counted in cells")
 ```
 
 *"Given quakes Fiji: zones derived by bin at width 2, x is east from 163 to 195,
 y is north from -50 to -5; then given the world borders: paths, x is lon, y is
-lat, grouped by piece, in the map space preserving angle."*
+lat, grouped by piece, in the map space."*
 
 `width = 2` makes each cell 2 degrees of longitude wide and 2 degrees of
 latitude tall. Cells with no earthquake are left unpainted. The cells with the
@@ -567,14 +569,13 @@ axes `Lon` and `Lat` again, write `x_label("Lon")` and `y_label("Lat")`
 ([Labels](grammar.qmd#labels-the-words-on-the-plot)).
 
 The cells are cut in degrees, so they are the same cells that `zone * bin` cuts
-without `map()`. The projection then draws each cell as it draws a coastline.
-Under `preserve = "angle"` every meridian is straight, so every cell is a
-rectangle. Under the default, `"area"`, each cell is slanted, as the meridians
-are.
+without `map()`. The projection then draws each cell as it draws a coastline, so
+the sides of a cell follow the meridians and the parallels.
 
 A cell of 2 by 2 degrees does not have the same area on the earth everywhere,
 because the meridians are closer together far from the equator. A cell at 40
-degrees south has about a fifth less area than a cell at 10 degrees south.
+degrees south has about a fifth less area than a cell at 10 degrees south, and
+the map draws it narrower.
 `zone * bin * density` divides each count by the total of 1,000 earthquakes and
 by the cell's area on the earth, so cells at different latitudes can be
 compared ([A histogram as a density](counting.qmd#a-histogram-as-a-density)).
@@ -589,13 +590,12 @@ data(quakes_fiji) + zone * density(levels = 6) +
   x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
   data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "gray") +
-  palette("viridis") + map(preserve = "angle") + title("Six bands of density")
+  palette("viridis") + map() + title("Six bands of density")
 ```
 
 *"Given quakes Fiji: zones derived by density at 6 levels, x is east from 163 to
 195, y is north from -50 to -5; then given the world borders: paths, x is lon, y
-is lat, grouped by piece, with the viridis palette, in the map space preserving
-angle."*
+is lat, grouped by piece, with the viridis palette, in the map space."*
 
 `palette("viridis")` colors the bands from dark purple for the lowest level to
 yellow for the highest, so each band is easy to tell from the next
@@ -713,9 +713,42 @@ which shows life expectancy against GDP per person, one point per country. The m
 shows that same `life` column. It answers a question the scatter cannot:
 *where*.
 
+## One continent {#one-continent}
+
+On the world map, the smallest countries of Africa, such as Rwanda and Lesotho,
+are only a few pixels wide. `limits` on `x` and on `y` chooses the part of the earth a map covers. The map
+below covers Africa, from 20 degrees west to 52 degrees east and from 36 degrees
+south to 38 degrees north:
+
+```{r}
+#| message: true
+data(world_borders) + zone + x(lon, limits = c(-20, 52)) +
+  y(lat, limits = c(-36, 38)) + group(country) +
+  style(color = "#e6e6ec", border_color = "white") +
+  data(filled) + zone + x(lon) + y(lat) + group(country) + color(life) +
+  style(border_color = "white") +
+  map() + title("Life expectancy in Africa, 2007")
+```
+
+*"Given the world borders: zones, x is lon from -20 to 52, y is lat from -36 to
+38, grouped by country, with border color white; then given the filled table:
+zones, x is lon, y is lat, grouped by country, colored by life, with border
+color white, in the map space."*
+
+This is the sentence of the previous section, with `limits` and a white border
+added. A country that crosses the edge of the map, such as
+Iran, is cut at the edge, and the part inside the map keeps its shape. The
+message above the plot counts the countries outside the map, for each layer: 103 of the 176 countries in `world_borders`, and 63 of the 120 in
+`filled`. A place drawn with `point` or `text` is one row, so a place outside the
+limits is left out, as on any other plot.
+
+In 2007, life expectancy was above 70 years in five of the 42 colored countries
+of Africa, all of them on its north coast: Libya, Tunisia, Algeria, Egypt and
+Morocco. It was below 50 years in 14 countries, all of them south of the Sahara.
+
 ## Two years on one color scale {#two-years-on-one-color-scale}
 
-The map above shows a single year. Did life expectancy rise everywhere between
+The maps above show a single year. Did life expectancy rise everywhere between
 1957 and 2007, or only in some places? To compare two years, draw the same map
 once for each year, as two panels of one plot. `gm_eras` holds life expectancy
 for both years, one row per country and year:
@@ -944,36 +977,27 @@ the map](#life-expectancy-on-the-map):
 ```{r}
 data(us_counties) + zone + x(lon) + y(lat) + group(county) + color(poverty) +
   palette(c("seashell", "sandybrown", "chocolate", "saddlebrown")) +
-  map(preserve = "angle") +
+  map() +
   title("Poverty rate by county, 2023") + theme(height = 470)
 ```
 
 *"Given the US counties: zones, x is lon, y is lat, grouped by county, color by
 poverty, with a palette of seashell, sandybrown, chocolate and saddlebrown, in
-the map space preserving angle."*
+the map space."*
 
 `group(county)` says which rows make one county, and `color(poverty)` shades
 each county by its rate. This map differs from the one in the section [Life
-expectancy on the map](#life-expectancy-on-the-map) in three more choices. First,
+expectancy on the map](#life-expectancy-on-the-map) in its colors and its height. First,
 `palette()` names four colors, from seashell (almost white) to saddlebrown, so a
 county with a higher rate is drawn darker.
 
-Second, `preserve = "angle"` draws the map with Mercator. The default,
-`preserve = "area"`, draws only the meridian at 0 degrees as a straight vertical
-line, as the section [Meridians and parallels](#meridians-and-parallels) showed.
-The others curve more the farther they lie from it. So the United States, at about 100
-degrees west, is drawn slanted. Mercator draws every meridian straight.
-
-Third, `theme(height = 470)` sets the image's height to 470 pixels, shorter
+Second, `theme(height = 470)` sets the image's height to 470 pixels, shorter
 than the default of 600. A map keeps the proportions its projection gives it, so it
 never stretches to fill a tall image. Without the setting, the image keeps its
 default height, with empty space above and below the map.
 
-Mercator keeps the shape of every county, but not its size. It draws a county
-in South Dakota about 1.6 times as large as a county of the same area in south
-Texas. That is why `preserve = "area"` is the default, as the section [Choosing a
-projection](#choosing-a-projection) explains. So compare the counties on this
-map by their colors, not by how much of the map each dark region covers.
+`map()` keeps the area of every county, so you can compare how much land each
+dark region covers ([Choosing a projection](#choosing-a-projection)).
 
 The darkest counties form three main regions: along the lower Mississippi River, in
 the mountains of eastern Kentucky, and in South Dakota. Issaquena County, in
@@ -999,8 +1023,7 @@ in the United States.
 ## One state over three elections {#one-state-over-three-elections}
 
 The poverty map above shows one year. To compare the same places from one
-election to the next, draw one map for each election, side by side: a map can be
-split into panels like any other plot. The `ohio_turnout` table holds Ohio's 88
+election to the next, draw one map for each election, side by side. The `ohio_turnout` table holds Ohio's 88
 counties three times, once for each presidential election: 2016, 2020 and 2024.
 As in `us_counties`, each row is one point of a county's outline, and the
 `election` column says which election the row belongs to.
@@ -1016,14 +1039,14 @@ peek(ohio_turnout)
 
 ```{r}
 data(ohio_turnout) + zone + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
-  group(county) + color(turnout) + palette("viridis") + map(preserve = "angle") +
+  group(county) + color(turnout) + palette("viridis") + map() +
   theme(grid = "none", frame = "none", background = "white", height = 300) +
   title("Turnout by county in Ohio") | facet(election)
 ```
 
 *"Given the Ohio turnout: zones, x is lon without an axis, y is lat without an
 axis, grouped by county, color by turnout, with the viridis palette, in the map
-space preserving angle, split into panel columns by election."*
+space, split into panel columns by election."*
 
 `| facet(election)` puts the three elections side by side, one panel each. The
 three panels share one color scale, as the two years did in the section [Two years on one
@@ -1052,14 +1075,14 @@ too high.
 ## In short {#in-short}
 
 `map()` draws `x` as longitude and `y` as latitude, and `preserve` chooses what
-the projection keeps: area, the default, or angle, which is Mercator. The
+the projection keeps: area, the default, or angle, which is Mercator. `limits`
+on `x` and `y` chooses the part of the earth the map covers. The
 outline is a `path` grouped by ring, and your data is a second layer over it. A
 quantity goes on `size` or `color`. A `rule` draws the equator and
 meridians, and `text` names places. A map refuses a mark that measures along
-an axis, a position that is not a place, and `theme(ratio = )`.
-`zone * bin` and `zone * density` show where rows gather. Mercator moves a
-row between 85.05 and 90 degrees to its edge. A `zone` grouped by country or by county fills each
-region and makes a choropleth.
+an axis, a position that is not a place, `free`, and `theme(ratio = )`.
+`zone * bin` and `zone * density` show where rows gather. A `zone` grouped by
+country fills each region and makes a choropleth.
 
 ## What comes next {#what-comes-next}
 

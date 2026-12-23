@@ -32,8 +32,8 @@ cannot both survive. \code{preserve} names which one does:
 \item \code{"area"} -- every region is drawn with an area in proportion to its true
 size. The
 default, because a map is usually read by area: a projection that inflates
-Greenland says something false about the number inside it. Uses the Equal
-Earth projection, which reaches both poles.
+Greenland says something false about the number inside it. Reaches both
+poles.
 \item \code{"angle"} -- every small shape keeps its true form, and areas are distorted
 instead. Uses Mercator, so Greenland is drawn as large as Africa, which is
 fourteen times larger. On Mercator the poles are infinitely far away, so the
@@ -41,9 +41,20 @@ map stops at 85.05 degrees of latitude. A row beyond that is drawn at the
 edge, and gog says how many were.
 }
 
+With \code{"area"}, a map of 180 degrees of longitude or less is centered on the
+middle of the part it shows, so a country or a continent is drawn upright. It
+uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
+Earth projection.
+
+\code{limits} on \code{x} and \code{y}, in degrees, chooses the part of the earth to draw. A
+region or an outline that crosses the edge of the map is cut there and keeps
+its shape. The ones outside the map are left out, and gog says how many.
+
 The panel is shaped by the projection rather than by the page, so
 \code{theme(ratio = )} is refused here: an equal-area map stretched to fit a box is
-no longer equal-area, though it still looks like a map.
+no longer equal-area, though it still looks like a map. \code{free = TRUE} on \code{x}
+or \code{y} is refused for the same reason. Draw one map for each part instead, and
+join them with \code{|}.
 
 Where many rows share one place, \code{zone * bin} cuts the map into cells of
 longitude and latitude, the same cells it cuts on a flat plot, and colors each
@@ -59,4 +70,8 @@ p <- data(quakes) + point + x(long) + y(lat) + map()
 
 # The same earthquakes, counted in cells of longitude and latitude.
 q <- data(quakes) + zone * bin + x(long) + y(lat) + map(preserve = "angle")
+
+# A map of a wider part of the earth than the places cover.
+r <- data(quakes) + point + x(long, limits = c(160, 195)) +
+  y(lat, limits = c(-45, -5)) + map()
 }

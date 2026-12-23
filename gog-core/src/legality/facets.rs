@@ -585,6 +585,24 @@ pub(super) fn check_free(
         return;
     }
 
+    // **A map's axis is not freed** (ruled 2026-12-23). A map is one projection, whose
+    // two axes keep one unit as long on both; freeing one gave each panel its own
+    // stretch of the same projection, so no panel was true to area, and its numbers
+    // were the projection's own (0.5 and 1.0) in place of degrees. What the reader
+    // wants is a map of each part about its own middle, which is a map each.
+    if matches!(spec.coord, CoordSpace::Map(_)) && matches!(channel, Channel::X | Channel::Y) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Unsupported,
+            message: format!(
+                "gog: `free` on `{c}({field})` is valid grammar, but this engine does not draw \
+                 it on a `map()`: every panel is drawn by one projection, and freeing an axis \
+                 would stretch each panel by itself. Drop `free`, or draw one map for each \
+                 part, side by side, and each is then centered on its own part."
+            ),
+        });
+        return;
+    }
+
     // A packing has no axes at all, only regions — the same reason `x_label()`
     // is refused there, and the same wording.
     if matches!(spec.coord, CoordSpace::Nest) {

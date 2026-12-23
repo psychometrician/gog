@@ -364,6 +364,36 @@ fn a_scale_on_a_map_axis_is_refused_and_limits_are_not() {
     );
 }
 
+/// **`free` on a map is refused, with the way to what it is asked for** (ruled
+/// 2026-12-23). Each panel stretched one projection by itself, so none was true to
+/// area, and its numbers were the projection's own in place of degrees.
+#[test]
+fn a_freed_axis_on_a_map_is_refused() {
+    let mut spec = PlotSpec::new().data("t").x("gdp").y("life").facet_col("continent")
+        .coord(CoordSpace::Map(crate::ir::MapView::default())).layer(Layer::new(Mark::Point));
+    assert!(!check(&spec, &data()).iter().any(|d| d.message.contains("`free`")));
+    spec.x = Some(crate::ir::ChannelDef { free: true, ..crate::ir::ChannelDef::field("gdp") });
+    let out = check(&spec, &data());
+    assert!(out.iter().any(|d| d.kind == DiagnosticKind::Unsupported && d.message.contains("`free` on `x(gdp)`")
+        && d.message.contains("one map for each part, side by side")), "{:?}", msgs(&out));
+}
+
+/// **A ring through its own first point is closed** (ruled 2026-12-23): two parts of a
+/// county that meet at a corner are one ring, and 11 counties were reported as open.
+#[test]
+fn a_ring_that_touches_its_first_point_is_not_reported_open() {
+    let of = |lon: Vec<f64>, lat: Vec<f64>| {
+        let g = vec!["a".to_string(); lon.len()];
+        let df = DataFrame::new().with_float("lon", lon).with_float("lat", lat).with_str("g", g);
+        let spec = PlotSpec::new().data("t").x("lon").y("lat")
+            .coord(CoordSpace::Map(crate::ir::MapView::default()))
+            .layer(Layer::new(Mark::Zone).encode(Channel::Group, "g"));
+        check(&spec, &HashMap::from([("t".to_string(), df)])).iter().any(|d| d.message.contains("never returns"))
+    };
+    assert!(!of(vec![0.0, 1.0, 1.0, 0.0, -1.0, -1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0]));
+    assert!(of(vec![0.0, 1.0, 1.0, 0.0, -1.0, -1.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, -1.0]));
+}
+
 /// **A latitude beyond ±90 is refused on a map and on a globe, in the same
 /// words** (ruled 2026-12-05). `map()` drew such a row with no message, and
 /// `globe()` said it was left undrawn while it drew it. A table in meters is

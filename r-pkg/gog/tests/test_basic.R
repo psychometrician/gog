@@ -894,10 +894,13 @@ if (lengths(regmatches(traced, gregexpr("<line ", traced))) < 100L)
 cat("PASS: a layer with no height beside raised bands is refused; their contours draw\n")
 
 # A path cut at the map's seam keeps its arrowheads at the data's own ends
-# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head. The places
+# around it make the map one of the whole world, which has a seam.
+seam_places <- data.frame(lon = c(-170, 0, 170), lat = c(-50, 0, 60))
 flight_seam <- data.frame(lon = c(139.69, -118.24), lat = c(35.69, 34.05))
 heads_at <- function(arrow) {
-  s <- render_svg(data(flight_seam) + path + x(lon) + y(lat) + style(arrow = arrow) + map())
+  s <- render_svg(data(flight_seam) + path + x(lon) + y(lat) + style(arrow = arrow) +
+                    data(seam_places) + point + x(lon) + y(lat) + map())
   lengths(regmatches(s, gregexpr('<polygon[^>]*stroke="none"', s)))
 }
 if (heads_at("end") != 1L || heads_at("start") != 1L || heads_at("both") != 2L)
@@ -8036,7 +8039,7 @@ local({
 # bends toward the poles as the meridian does; it was a straight vertical line.
 # Under Mercator it is the straight line it was. Four bindings, one block.
 local({
-  places <- data.frame(lon = c(0, 90, -90, 0, 0), lat = c(0, 0, 0, 60, -60))
+  places <- data.frame(lon = c(0, 150, -150, 0, 0), lat = c(0, 0, 0, 60, -60))
   mer <- data.frame(lon = 90)
   drawn <- function(p) as.character(render_svg(
     data(places) + point + x(lon) + y(lat) + data(mer) + rule +
@@ -10276,9 +10279,14 @@ local({
 local({
   t <- data.frame(lon = c(160, 175, -175, -160), lat = c(0, 5, 10, 15), g = "a",
                   stringsAsFactors = FALSE)
-  svg <- render_svg(data(t) + path + x(lon) + y(lat) + group(g) + map())
-  strokes <- lengths(regmatches(svg, gregexpr('<polyline[^>]*stroke="#4e79a7"', svg)))
-  if (strokes != 2) stop("FAIL: a path across the seam should be two strokes; drew ", strokes)
+  around <- data.frame(lon = c(-170, 0, 170), lat = c(-50, 0, 60))
+  strokes <- vapply(list(
+    data(t) + path + x(lon) + y(lat) + group(g) + data(around) + point + x(lon) + y(lat) + map(),
+    # Alone, the path is a map of its own part of the earth, which has no seam.
+    data(t) + path + x(lon) + y(lat) + group(g) + map()),
+    function(p) lengths(regmatches(s <- render_svg(p), gregexpr('<polyline[^>]*stroke="#4e79a7"', s))), 0L)
+  if (!identical(strokes, c(2L, 1L)))
+    stop("FAIL: a path across the seam should be two strokes, and one alone; drew ", toString(strokes))
   eq <- data.frame(lat = 0)
   svg <- render_svg(data(eq) + rule + y(lat) + map())
   if (!grepl(">100\u00b0</text>", svg)) stop("FAIL: a map with no longitude should span the world")
@@ -11324,4 +11332,37 @@ local({
   if (length(fatal) != 1 || !grepl("`count` cuts none", fatal, fixed = TRUE))
     stop("FAIL: `zone * count` on a map is refused once, got: ", refused)
   cat("PASS: a map makes room for its names, and a label the edge cuts is named\n")
+})
+
+# ---------------------------------------------------------------------------
+# A map of part of the earth is centered on it, `limits` cut a region at the edge
+# and keep its shape, and `free` on a map is refused (ruled 2026-12-23). The same
+# block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  told <- function(p) {
+    said <- character()
+    svg <- withCallingHandlers(render_svg(p),
+                               message = function(m) { said <<- c(said, conditionMessage(m)); invokeRestart("muffleMessage") })
+    list(svg = as.character(svg), said = paste(said, collapse = ""))
+  }
+  asia <- data.frame(lon = c(80, 100, 100, 120), lat = c(40, 30, 45, 40))
+  s <- told(data(asia) + point + x(lon) + y(lat) + map())$svg
+  at <- as.numeric(regmatches(s, gregexpr('(?<=<circle cx=")[0-9.]+', s, perl = TRUE))[[1]])
+  if (length(at) != 4L || abs(at[2] - at[3]) > 0.02 || abs(at[1] + at[4] - 2 * at[2]) > 0.02)
+    stop("FAIL: a map is centered on what it shows, got x at ", paste(at, collapse = ", "))
+  lands <- data.frame(lon = c(0, 10, 10, 0, 0, 10, 60, 60, 10, 10, 70, 80, 80, 70),
+                      lat = c(40, 40, 50, 50, 40, 40, 40, 50, 50, 40, 40, 40, 50, 40),
+                      land = rep(c("near", "wide", "far"), c(5, 5, 4)))
+  shown <- told(data(lands) + zone + x(lon, limits = c(-5, 20)) + y(lat, limits = c(38, 52)) +
+                  group(land) + color(land) + map())
+  if (lengths(regmatches(shown$svg, gregexpr('fill-rule="evenodd"', shown$svg, fixed = TRUE))) != 2L ||
+      grepl(">far<", shown$svg, fixed = TRUE) ||
+      !grepl("leaves 1 of 3 regions of `land` outside the map", shown$said, fixed = TRUE))
+    stop("FAIL: `limits` cut a region at the map's edge and leave out the ones past it: ", shown$said)
+  refused <- tryCatch(render_svg(data(lands) + point + x(lon, free = TRUE) + y(lat) + map() | facet(land)),
+                      error = conditionMessage)
+  if (!grepl("does not draw it on a `map()`", refused, fixed = TRUE))
+    stop("FAIL: `free` on a map is refused, got: ", refused)
+  cat("PASS: a map is centered on its part of the earth, and `limits` cut a region at the edge\n")
 })

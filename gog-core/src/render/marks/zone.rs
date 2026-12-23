@@ -823,9 +823,7 @@ impl SvgRenderer {
             // along the limb before it is a shape at all.
             let mut d = String::new();
             let mut want_disk = false;
-            let mut ring: Vec<(f64, f64)> = Vec::new();
-            let mut open: Option<(f64, f64)> = None;
-            let flush = |ring: &mut Vec<(f64, f64)>, d: &mut String, want_disk: &mut bool| {
+            let flush = |ring: &[(f64, f64)], d: &mut String, want_disk: &mut bool| {
                 if ring.len() >= 3 {
                     match globe {
                         Some(g) => {
@@ -849,30 +847,18 @@ impl SvgRenderer {
                         }
                     }
                 }
-                ring.clear();
             };
-            for r in from..to {
-                if !(vx[r].is_finite() && vy[r].is_finite()) {
-                    continue;
-                }
-                let here = (vx[r], vy[r]);
-                ring.push(here);
-                match open {
-                    None => open = Some(here),
-                    // The closing vertex repeats the opening one, which is what
-                    // ends the ring. It is kept in the path so the fill closes on
-                    // the vertex the data gave rather than on one SVG inferred.
-                    Some(first) if ring.len() > 2 && here == first => {
-                        flush(&mut ring, &mut d, &mut want_disk);
-                        open = None;
-                    }
-                    Some(_) => {}
-                }
-            }
-            // A boundary whose last ring never closed. Drawn rather than dropped —
+            // The closing vertex repeats the opening one, which is what ends a ring
+            // (`geo::rings`). It is kept in the path so the fill closes on
+            // the vertex the data gave rather than on one SVG inferred. A boundary
+            // whose last ring never closed is drawn rather than dropped:
             // `legality` has already reported it, and showing the shape a reader
             // described is better than showing them nothing.
-            flush(&mut ring, &mut d, &mut want_disk);
+            let at: Vec<(f64, f64)> = (from..to).map(|r| (vx[r], vy[r]))
+                .filter(|p| p.0.is_finite() && p.1.is_finite()).collect();
+            for (a, b) in crate::render::geo::rings(&at).0 {
+                flush(&at[a..=b], &mut d, &mut want_disk);
+            }
             if want_disk {
                 // A ring that surrounds this view whole: its visible extent is
                 // the entire disk, and even-odd carves the region's other rings

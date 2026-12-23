@@ -95,10 +95,11 @@ impl SvgRenderer {
         // small circle all the way round). Polar's spoke and ring, one space
         // over, cut at the limb like everything on the sphere.
         globe: Option<&crate::render::globe::Globe>,
-        // Map: the frame arrives projected, which places a parallel exactly (a
-        // latitude sets a height alone) and a meridian at one `x`. Under Equal
-        // Earth a meridian bends toward the poles, so it is drawn through the
-        // projection, the way `write_grid` draws the panel's own meridians.
+        // Map: the frame arrives projected, which places a parallel exactly where
+        // parallels are straight (a latitude sets a height alone) and a meridian at
+        // one `x`. Under Equal Earth a meridian bends toward the poles, and on a map
+        // of a region both bend, so each is drawn through the projection, the way
+        // `write_grid` draws the panel's own lines.
         map: Option<&crate::render::geo::Geo>,
     ) {
         // `rule_axis` is the single statement of Law 7's second relaxation, and
@@ -206,6 +207,49 @@ impl SvgRenderer {
                         .join(" ");
                     writeln!(svg, r##"    <polyline points="{points}" {stroke_attrs}/>"##)
                         .unwrap();
+                }
+                continue;
+            }
+
+            // **On a map of a region every rule is a curve** (ruled 2026-12-23), drawn
+            // from the degree its row holds: the frame's own where it has one position,
+            // and otherwise read back from the place its row was projected to.
+            if let Some(geo) = map.filter(|g| !g.straight_parallels()) {
+                let at = |ch: Channel| spec.axis_def(&ch).and_then(|d| df.float_col(&d.field))
+                    .and_then(|c| c.get(row).copied());
+                let degree = match (df.float_col(crate::render::geo::HELD_DEGREES), at(Channel::X), at(Channel::Y)) {
+                    (Some(held), ..) => held.get(row).copied(),
+                    (None, Some(x), Some(y)) => geo.place(x, y).map(|p| if on_x { p.0 } else { p.1 }),
+                    _ => None,
+                };
+                let Some(degree) = degree.filter(|d| d.is_finite()) else { continue };
+                let shown = geo.reach(xs, ys);
+                let strokes = if on_x { geo.meridian(degree, shown, xs, ys) } else { geo.parallel(degree, shown, xs, ys) };
+                for stroke in strokes {
+                    let mut px: Vec<(f64, f64)> = stroke.iter()
+                        .map(|p| (l.map_x(p.0, xs.0, xs.1), l.map_y(p.1, ys.0, ys.1))).collect();
+                    // An edge tick follows its own line in from the panel's edge, and a
+                    // line that does not meet that edge has none there.
+                    if reach != Reach::Panel {
+                        let (edge, side) = match (on_x, reach) {
+                            (true, Reach::Edge) => (l.y1, edge_len(l.h())),
+                            (true, _) => (l.y0, edge_len(l.h())),
+                            (false, Reach::Edge) => (l.x0, edge_len(l.w())),
+                            (false, _) => (l.x1, edge_len(l.w())),
+                        };
+                        let depth = |p: &(f64, f64)| ((if on_x { p.1 } else { p.0 }) - edge).abs();
+                        if depth(&px[0]) > 0.01 { px.reverse(); }
+                        if depth(&px[0]) > 0.01 { continue; }
+                        let stop = px.iter().position(|p| depth(p) >= side).unwrap_or(px.len() - 1);
+                        if stop > 0 {
+                            let (a, b) = (px[stop - 1], px[stop]);
+                            let t = ((side - depth(&a)) / (depth(&b) - depth(&a)).max(1e-9)).clamp(0.0, 1.0);
+                            px.truncate(stop);
+                            px.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+                        }
+                    }
+                    let points: Vec<String> = px.iter().map(|(x, y)| format!("{x:.2},{y:.2}")).collect();
+                    writeln!(svg, r##"    <polyline points="{}" {stroke_attrs}/>"##, points.join(" ")).unwrap();
                 }
                 continue;
             }

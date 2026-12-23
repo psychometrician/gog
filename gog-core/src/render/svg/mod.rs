@@ -37,6 +37,7 @@ mod chrome;
 mod frames;
 mod crowding;
 mod selection;
+mod plane;
 mod play;
 mod ids;
 mod series;
@@ -1154,7 +1155,7 @@ impl SvgRenderer {
         // area is the earth's on a map and a globe (`transform::Surface`).
         let surface = match &spec.coord {
             CoordSpace::Map(view) => crate::transform::Surface::Sphere {
-                lat_limit: crate::render::geo::Geo::new(view).limit().unwrap_or(90.0),
+                lat_limit: crate::render::geo::lat_limit(view).unwrap_or(90.0),
             },
             CoordSpace::Globe(_) => crate::transform::Surface::Sphere { lat_limit: 90.0 },
             _ => crate::transform::Surface::Plane,
@@ -2031,21 +2032,6 @@ impl SvgRenderer {
             _ => (x_field, y_field),
         };
 
-        // **The map space, in one place.** Longitude and latitude become positions
-        // on the flat page here, before anything is fitted — so the ranges below
-        // are the *projected* ranges, the panel comes out the shape of the map,
-        // and every reader downstream (the ticks, the marks, the brush rectangle,
-        // the legends) works on ordinary numbers and is never told a projection
-        // happened. That is why this space costs a dozen lines where `polar` costs
-        // a module every mark has to consult.
-        //
-        // It runs after the panels are cut and before the scales are fitted, which
-        // is the only correct place: cutting reads the facet's own column and does
-        // not care, while fitting has to see projected numbers or the map is drawn
-        // to the shape of the degree grid instead of its own.
-        // The degree extents are read *before* the projection and kept, because
-        // they are the only thing that cannot be recovered afterwards and the axes
-        // need them: a reader is owed ticks in degrees, not in projected units.
         // **A cell is cut in degrees and bent by the space** (ruled 2026-12-04 for the
         // map, 2026-12-05 for the globe): each zone's cells become rings of vertices
         // here, still in degrees, so a map's extents below reach the cells' outer
@@ -2064,69 +2050,22 @@ impl SvgRenderer {
                 }
             }
         }
-        let map_degrees = if let CoordSpace::Map(view) = &spec.coord {
-            let span = |field: &str| {
-                let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
-                for df in panel_eff.iter().flat_map(|p| p.iter()) {
-                    for &v in df.float_col(field).into_iter().flatten() {
-                        if v.is_finite() {
-                            lo = lo.min(v);
-                            hi = hi.max(v);
-                        }
-                    }
-                }
-                (lo <= hi).then_some((lo, hi))
-            };
-            // **A map with no longitude spans the world** (and with no latitude, the
-            // world's height): a lone `rule + y(lat)` read nothing on `x`, so the
-            // panel had no width and drew as a sliver (ruled 2026-10-13, the mark ×
-            // space grid). A position the data fills keeps its own
-            // extent, and a stated `limits` still decides (`map_domain`).
-            let (lon_span, lat_span) = (span(x_field), span(y_field));
-            let degrees = match (lon_span, lat_span) {
-                (None, None) => None,
-                (lo, la) => Some((lo.unwrap_or((-180.0, 180.0)), la.unwrap_or((-90.0, 90.0)))),
-            };
-            let geo = crate::render::geo::Geo::new(view);
-            for frames in panel_eff.iter_mut() {
-                for (li, df) in frames.iter_mut().enumerate() {
-                    // A path is cut where it crosses the seam, in degrees, before
-                    // anything is projected (`geo::cut_at_seam`); its strokes split
-                    // by a categorical color, a group or a pattern, as it draws them.
-                    if let Some(layer) = spec.layers.get(li).filter(|l| l.mark == Mark::Path) {
-                        let series: Vec<&str> = [Channel::Color, Channel::Group, Channel::Pattern].iter()
-                            .filter_map(|ch| layer.encodings.get(ch).map(|c| c.field.as_str()))
-                            .filter(|f| df.str_col(f).is_some())
-                            .collect();
-                        *df = crate::render::geo::cut_at_seam(df, x_field, y_field, &series);
-                    }
-                    *df = crate::render::geo::project_frame(df, &geo, x_field, y_field);
-                }
-            }
-            degrees.map(|d| (geo, d, lon_span.is_none(), lat_span.is_none()))
-        } else {
-            None
+        // **The map space happens here**, after the panels are cut and before the scales
+        // are fitted, which is the only correct place: cutting reads the facet's own
+        // column and does not care, while fitting has to see projected numbers or the
+        // map is drawn to the shape of the degree grid instead of its own
+        // (`plane::lay_out`). Every reader below works on ordinary numbers, which is why
+        // this space costs one call where `polar` costs a module every mark consults.
+        let mut map_notes: Vec<Diagnostic> = Vec::new();
+        let map_plane = match &spec.coord {
+            CoordSpace::Map(view) => plane::lay_out(spec, view, &mut panel_eff, x_field, y_field, &mut map_notes),
+            _ => None,
         };
         // A stated domain on a map is written in degrees, and the panel is fitted in
-        // projected units, so the box is projected once here for every fit below
-        // (`Geo::project_domain`). Read as projected numbers, `limits = c(-12, 40)`
-        // drew an empty panel with its tick labels piled on one spot. The rows
-        // outside the box are already gone, cut in degrees by `limit_cut` before
-        // anything was projected.
-        let map_domain = map_degrees.as_ref().map(|(geo, (_, lat), no_lon, no_lat)| {
-            // A position nothing fills spans the world, unless `limits` says
-            // otherwise: the whole turn of longitude, the whole height of latitude.
-            let world = |stated: (Option<f64>, Option<f64>), empty: bool, (lo, hi): (f64, f64)| match empty {
-                true => (stated.0.or(Some(lo)), stated.1.or(Some(hi))),
-                false => stated,
-            };
-            geo.project_domain(
-                world(scale::domain_of(spec.axis_def(&Channel::X)), *no_lon, (-180.0, 180.0)),
-                world(scale::domain_of(spec.axis_def(&Channel::Y)), *no_lat, (-90.0, 90.0)),
-                *lat,
-            )
-        });
-        let fit_domain = |ch: Channel| match (&map_domain, &ch) {
+        // projected units, so the map projected the box for every fit below. Read as
+        // projected numbers, `limits = c(-12, 40)` drew an empty panel with its tick
+        // labels piled on one spot.
+        let fit_domain = |ch: Channel| match (map_plane.as_ref().map(|m| &m.domain), &ch) {
             (Some((x, _)), Channel::X) => *x,
             (Some((_, y)), Channel::Y) => *y,
             _ => scale::domain_of(spec.axis_def(&ch)),
@@ -2147,7 +2086,7 @@ impl SvgRenderer {
         // **A value a statistic wrote outside a domain the author stated has no
         // position** (spec §10; `unplace_outside_domains`). Not on a map, whose
         // positions are projected by now while its domain is stated in degrees.
-        let stated_axes: Vec<StatedAxis> = if map_degrees.is_some() {
+        let stated_axes: Vec<StatedAxis> = if map_plane.is_some() {
             Vec::new()
         } else {
             [(Channel::X, x_field, x_warped, x_warp), (Channel::Y, y_field, y_warped, y_warp)]
@@ -2193,7 +2132,7 @@ impl SvgRenderer {
         // the honest reading — the panels are different pictures. Nothing in
         // this function may `eprintln!` instead: stderr does not exist in the
         // browser, and a warning only the CLI can hear is half a warning.
-        let mut remarks: Vec<Diagnostic> = Vec::new();
+        let mut remarks: Vec<Diagnostic> = map_notes;
 
         // **An interval a pair transform computed is said apart** (ruled
         // 2026-11-12): its rows are the transform's, so "filter those
@@ -2612,8 +2551,14 @@ impl SvgRenderer {
                 _ => own,
             }
         };
+        // A map's axes are fitted to what lies inside its `limits` (`MapPlane::fit`): a
+        // shape it cuts at the panel's edge still holds a little past it.
+        let placed: Vec<&DataFrame> = match &map_plane {
+            Some(m) => vec![&m.fit],
+            None => eff.clone(),
+        };
         let (x_ticks, xs, x_extent) = build_axis(
-            &eff, &x_slot_frames, &x_sides, x_field, cat_x.as_deref(),
+            &placed, &x_slot_frames, &x_sides, x_field, cat_x.as_deref(),
             (has_plain_bar && !horizontal) || !zone_x.is_empty(),
             bars_at_values,
             (has_any_bar && horizontal) || area_x || step_hist_x,
@@ -2627,7 +2572,7 @@ impl SvgRenderer {
             self.label_room.map_or((None, None), |r| r[0]),
         );
         let (y_ticks, ys, y_extent) = build_axis(
-            &eff, &y_slot_frames, &y_sides, y_field, cat_y.as_deref(),
+            &placed, &y_slot_frames, &y_sides, y_field, cat_y.as_deref(),
             (has_plain_bar && horizontal) || !zone_y.is_empty(),
             bars_at_values,
             (has_any_bar && !horizontal) || area_y || step_hist_y,
@@ -2937,7 +2882,7 @@ impl SvgRenderer {
 
             // The ranges are final here, so the ticks the caller stated take their
             // places. `z` is fitted once, by `build_axis`, and a map places its own.
-            let stated = |ch: Channel, cats: bool| match cats || map_degrees.is_some() {
+            let stated = |ch: Channel, cats: bool| match cats || map_plane.is_some() {
                 true => None,
                 false => scale::ticks_of(spec.axis_def(&ch)),
             };
@@ -3042,8 +2987,17 @@ impl SvgRenderer {
         // placed where its line meets the panel's edge and kept only if that is
         // inside the panel, and the meridians are drawn as the curves they are
         // (`write_grid`), which under Mercator are the straight lines they were.
-        let (x_ticks, y_ticks, meridians) = match &map_degrees {
-            Some((geo, (lon, lat), _, _)) => {
+        let (x_ticks, y_ticks, meridians) = match &map_plane {
+            Some(m) if !m.geo.straight_parallels() => {
+                let count = |c: Channel, default: usize| {
+                    scale::tick_count_of(spec.axis_def(&c)).unwrap_or(default)
+                };
+                let (x, y, lines) = plane::region_ticks(m, xs, ys,
+                    (count(Channel::X, 7), count(Channel::Y, 5)),
+                    (scale::ticks_of(spec.axis_def(&Channel::X)), scale::ticks_of(spec.axis_def(&Channel::Y))));
+                (x, y, Some(lines))
+            }
+            Some(plane::MapPlane { geo, lon, lat, .. }) => {
                 let edge = (geo.lat_at_y(ys.0.min(ys.1)), geo.lat_at_y(ys.0.max(ys.1)));
                 let degrees = |(lo, hi): (f64, f64), n: usize, at: &dyn Fn(f64) -> f64, panel: (f64, f64),
                                stated: Option<Vec<f64>>| {
@@ -3089,7 +3043,7 @@ impl SvgRenderer {
                                          scale::ticks_of(spec.axis_def(&Channel::X)));
                 let (yt, _) = degrees(lat, count(Channel::Y, 5), &|v| geo.project(lon.0, v).1, ys,
                                       scale::ticks_of(spec.axis_def(&Channel::Y)));
-                (xt, yt, Some((*geo, lons, edge)))
+                (xt, yt, Some(plane::Graticule { geo: *geo, lons, lats: Vec::new(), edge }))
             }
             None => (x_ticks, y_ticks, None),
         };
@@ -3137,18 +3091,20 @@ impl SvgRenderer {
                 let out: Vec<String> = at.iter().filter(|v| **v < lo - eps || **v > hi + eps)
                     .map(|v| write(*v)).collect();
                 let message = if drawn.values.is_empty()
-                    && (spec.hides_axis(&ch) || (map_degrees.is_none() && out.is_empty()))
+                    && (spec.hides_axis(&ch) || (map_plane.is_none() && out.is_empty()))
                 {
                     format!(
                         "gog: `{c}({f}, ticks = …)` places ticks on an axis that this plot \
                          draws without numbers, so there is nowhere to put them. Drop \
                          `ticks`.")
-                } else if map_degrees.is_some() {
+                } else if map_plane.is_some() {
                     format!(
-                        "gog: `{c}({f}, ticks = …)` places {} of its {} ticks outside the map's \
-                         panel, so they would not be drawn. A tick does not move the axis: widen \
-                         the map with `limits = …` so it reaches them, or leave them out.",
-                        at.len() - drawn.values.len(), at.len())
+                        "gog: `{c}({f}, ticks = …)` places {} of its {} ticks on lines that do not \
+                         meet the map's {} edge, where the numbers are written, so they would \
+                         have none. A tick does not move the axis: widen the map with \
+                         `limits = …` so it reaches them, or leave them out.",
+                        at.len() - drawn.values.len(), at.len(),
+                        if ch == Channel::X { "bottom" } else { "left" })
                 } else {
                     let which = match out.as_slice() {
                         [one] => format!("a tick at {one}"),
@@ -4090,7 +4046,7 @@ impl SvgRenderer {
         // 240 px wide, and a single mosaic's first bottom name did the same.
         // In a grid of several columns a name is drawn inward at its panel's
         // edge (`inward`), so it hangs nowhere.
-        let axis_space = !(is_globe || is_nest || is_network) && map_degrees.is_none();
+        let axis_space = !(is_globe || is_nest || is_network) && map_plane.is_none();
         let rev_x = axis_space && cat_x.is_none() && spec.reverses(&Channel::X);
         let lean_at = |g: &PanelGrid| -> f64 {
             let turn = tick_angle.filter(|d| *d != 0.0).map(|d| d.abs().to_radians());
@@ -5234,7 +5190,7 @@ impl SvgRenderer {
                         // *both* positions against this layer's own table
                         // (`legality::rule_axis`), so a pair of `&str` cannot say it.
                         Mark::Rule => self.write_rule(&mut svg, layer, df, whole, l, xs, ys, spec, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, pol_ref, None,
-                            map_degrees.as_ref().map(|(geo, ..)| geo)),
+                            map_plane.as_ref().map(|m| &m.geo)),
                         // Drawn like any other mark, but its frame reached here
                         // untransformed — a zone's `bounds` names four columns rather
                         // than reshaping rows into pairs (see the effective-frame
@@ -5482,7 +5438,7 @@ impl SvgRenderer {
         // see `AxisFacts::projected` for why neither unit works. A globe is the
         // stronger case of the same fact: its positions never touch the fitted
         // scales at all, so no stated domain could reach them.
-        let projected = map_degrees.is_some() || is_globe;
+        let projected = map_plane.is_some() || is_globe;
         // **Only a flat plot offers its axes to a page.** A cube's, a disc's, a
         // map's and a globe's positions are placed by their space rather than along
         // a straight axis, so a page that lined one up with a flat plot on the same

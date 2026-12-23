@@ -1289,26 +1289,20 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                     (df.float_col(xf.field.as_str()), df.float_col(yf.field.as_str()), df.str_col(g))
                 else { continue };
                 let n = vx.len().min(vy.len()).min(gs.len());
+                // Divided by the renderer's own rule, so the count is of the regions it
+                // had to guess at (`render::geo::rings`).
                 let mut open = 0usize;
-                let (mut start, mut first) = (0usize, None::<(f64, f64)>);
+                let mut start = 0usize;
                 for i in 0..=n {
-                    let ends = i == n || (i > start && gs[i] != gs[start]);
-                    if ends {
-                        if first.is_some() {
-                            open += 1;
-                        }
-                        start = i;
-                        first = None;
+                    if i < n && (i == start || gs[i] == gs[start]) {
+                        continue;
                     }
-                    if i == n {
-                        break;
+                    let at: Vec<(f64, f64)> = (start..i).map(|r| (vx[r], vy[r]))
+                        .filter(|p| p.0.is_finite() && p.1.is_finite()).collect();
+                    if !crate::render::geo::rings(&at).1 {
+                        open += 1;
                     }
-                    let here = (vx[i], vy[i]);
-                    match first {
-                        None => first = Some(here),
-                        Some(f) if here == f => first = None,
-                        Some(_) => {}
-                    }
+                    start = i;
                 }
                 if open > 0 {
                     out.push(Diagnostic {
@@ -1366,7 +1360,7 @@ fn geo_names(spec: &PlotSpec) -> (&'static str, &'static str) {
     }
 }
 
-fn cuts_into_cells(transforms: &[Transform]) -> bool {
+pub(super) fn cuts_into_cells(transforms: &[Transform]) -> bool {
     transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density))
         && !transforms.iter().any(|t| matches!(t,
             Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster))
@@ -2074,7 +2068,7 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
     // row.** Reported as an Assumption rather than applied in silence: a plot that
     // quietly relocated a place would be the silent drop, and one that dropped the
     // row would misreport how many places there are.
-    if let Some(limit) = crate::render::geo::Geo::new(view).limit() {
+    if let Some(limit) = crate::render::geo::lat_limit(view) {
         let Some(def) = spec.axis_def(&Channel::Y) else { return };
         let field = def.field.as_str();
         let beyond = spec

@@ -256,16 +256,28 @@ impl SvgRenderer {
         // says which axis the bars stand on.
         skip_vertical: bool,
         skip_horizontal: bool,
-        // A map's meridians, in degrees, with its projection and the latitudes at
-        // the panel's bottom and top: under Equal Earth each is a curve, drawn
-        // through the projection between those two latitudes rather than straight
-        // up from where it meets the bottom edge.
-        meridians: Option<&(crate::render::geo::Geo, Vec<f64>, (f64, f64))>,
+        // A map's degree lines. Under Equal Earth each meridian is a curve, drawn
+        // through the projection between the latitudes at the panel's bottom and top
+        // rather than straight up from where it meets the bottom edge. On a map of a
+        // region both sets bend, and each line is cut at the panel's edges.
+        degrees: Option<&super::plane::Graticule>,
     ) {
         writeln!(svg, r##"  <g stroke="#d2d2da" stroke-width="1">"##).unwrap();
+        if let Some(g) = degrees.filter(|g| !g.geo.straight_parallels()) {
+            let reach = g.geo.reach(xs, ys);
+            let meridians = g.lons.iter().filter(|_| !skip_vertical).map(|&v| g.geo.meridian(v, reach, xs, ys));
+            let parallels = g.lats.iter().filter(|_| !skip_horizontal).map(|&v| g.geo.parallel(v, reach, xs, ys));
+            for stroke in meridians.chain(parallels).flatten() {
+                let points: Vec<String> = stroke.iter()
+                    .map(|p| format!("{:.2},{:.2}", l.map_x(p.0, xs.0, xs.1), l.map_y(p.1, ys.0, ys.1))).collect();
+                writeln!(svg, r#"    <polyline points="{}" fill="none"/>"#, points.join(" ")).unwrap();
+            }
+            writeln!(svg, "  </g>").unwrap();
+            return;
+        }
         if !skip_vertical {
-            match meridians.filter(|(geo, lons, _)| !geo.straight_meridians() && lons.len() == x_ticks.values.len()) {
-                Some((geo, lons, (south, north))) => {
+            match degrees.filter(|g| !g.geo.straight_meridians() && g.lons.len() == x_ticks.values.len()) {
+                Some(super::plane::Graticule { geo, lons, edge: (south, north), .. }) => {
                     const STEPS: usize = 48;
                     for &lon in lons {
                         let at = |k: usize| {

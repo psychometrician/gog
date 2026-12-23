@@ -582,7 +582,7 @@ library(sf)
 counties <- st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
 
 data(counties) + zone + x(lon) + y(lat) + group(NAME) +
-  style(border_color = "white") + map(preserve = "angle")
+  style(border_color = "white") + map()
 ```
 
 The table `data(counties)` makes has `lon` and `lat`, the longitude and the
@@ -592,8 +592,6 @@ county's values repeated on every row of that county. `NAME` is the column that
 holds each county's name in this file, so `group(NAME)` fills each county as one
 region. With no `color()`, every county has the same fill, so
 `style(border_color = "white")` draws a white line around each county.
-`preserve = "angle"` keeps the shape of each county
-([Choosing a projection](../map.qmd#choosing-a-projection)).
 
 Some files store each point already projected onto a flat map, usually as meters
 east and north of a fixed point. `data()` refuses such a file when it names its

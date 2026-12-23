@@ -179,6 +179,29 @@ pub fn limit_cut(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> LimitCut {
     limit_cut_except(spec, layer, df, [false; 2], [false; 2])
 }
 
+/// Whether a layer's rows are the corners of shapes on a map: the regions of a
+/// boundary, or a path.
+///
+/// **`limits` on a map's positions chooses the window, and such a layer is cut at its
+/// edge rather than losing rows** (ruled 2026-12-23; `render::geo::regions_in_box`).
+/// Everywhere else a row outside `limits` is an observation the reader asked to leave
+/// out. A corner is not one: without it the corners on either side were joined, and
+/// the country was another shape. A layer that places its rows, a `point` or a `text`,
+/// still leaves out the ones outside, and says so.
+///
+/// Its other channels are judged as before, so `color(v, limits = )` leaves out rows.
+/// A path with a transform is drawn from rows the transform read, which `limits`
+/// chooses first (spec §10).
+pub fn traces_a_shape(spec: &PlotSpec, layer: &Layer) -> bool {
+    matches!(spec.coord, crate::ir::CoordSpace::Map(_)) && match layer.mark {
+        Mark::Zone => layer.encodings.contains_key(&Channel::Group)
+            && !super::spaces::cuts_into_cells(&layer.transforms)
+            && super::field_geometry(layer).is_none(),
+        Mark::Path => layer.transforms.is_empty(),
+        _ => false,
+    }
+}
+
 /// [`limit_cut`], leaving out the ends a page wrote on `x` and `y`.
 ///
 /// **A page's end is a layout, not a claim about the data** (`Fit::shared_domain_x`).
@@ -206,8 +229,10 @@ pub fn limit_cut_except(
     // the axis, and their means still set the key's range, with no note.
     let two_d = super::measure::reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec));
 
+    let shapes = traces_a_shape(spec, layer);
+
     for channel in ALL_CHANNELS {
-        if !reads_a_scale(&channel) {
+        if !reads_a_scale(&channel) || (shapes && matches!(channel, Channel::X | Channel::Y)) {
             continue;
         }
         // The axis a statistic writes: its values do not exist yet.
@@ -1310,6 +1335,7 @@ pub(super) fn check_limits(
 /// an empty panel with fabricated axes, the failure §12 has been burned by three
 /// times, so it is fatal and names the range the column actually has.
 pub(super) fn check_limit_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+    check_shapes_in_window(out, spec, df, layer);
     let cut = limit_cut(spec, layer, df);
     if cut.is_empty() {
         return;
@@ -1361,6 +1387,52 @@ pub(super) fn check_limit_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
             });
         }
     }
+}
+
+/// A map's window that no shape of a layer reaches (ruled 2026-12-23), refused as a
+/// domain that leaves no rows is. The shapes themselves are asked and not their
+/// corners, so a window inside one county draws that county.
+///
+/// How many shapes a window leaves out is counted where they are cut, and said there
+/// (`svg::plane`).
+fn check_shapes_in_window(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+    if !traces_a_shape(spec, layer) {
+        return;
+    }
+    let (Some(x), Some(y)) = (spec.position_for(layer, &Channel::X), spec.position_for(layer, &Channel::Y))
+    else { return };
+    let (lon, lat) = (crate::scale::domain_of(Some(x)), crate::scale::domain_of(Some(y)));
+    if [lon.0, lon.1, lat.0, lat.1].iter().all(Option::is_none) || df.is_empty() {
+        return;
+    }
+    let open = |(lo, hi): (Option<f64>, Option<f64>)| (lo.unwrap_or(f64::NEG_INFINITY), hi.unwrap_or(f64::INFINITY));
+    let (what, shapes) = match layer.encodings.get(&Channel::Group).filter(|_| layer.mark == Mark::Zone) {
+        Some(g) => ("region", crate::render::geo::regions_in_box(
+            df, &x.field, &y.field, &g.field, open(lon), open(lat), false)),
+        None => {
+            let series: Vec<&str> = [Channel::Color, Channel::Group, Channel::Pattern].iter()
+                .filter_map(|ch| layer.encodings.get(ch).map(|d| d.field.as_str()))
+                .filter(|f| df.str_col(f).is_some()).collect();
+            ("path", crate::render::geo::paths_in_box(df, &x.field, &y.field, &series, open(lon), open(lat), false))
+        }
+    };
+    if shapes.all.is_empty() || !shapes.kept.is_empty() {
+        return;
+    }
+    let end = |v: Option<f64>| v.map_or("…".to_string(), |v| format!("{v}"));
+    let covers = |field: &str| df.float_col(field).map(|col| {
+        let (lo, hi) = col.iter().filter(|v| v.is_finite())
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
+        format!("`{field}` runs {lo} to {hi}")
+    }).unwrap_or_default();
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!(
+            "gog: `limits` leaves no {what} on the map: none reaches the window \
+             [{}, {}] by [{}, {}], so the panel would be empty with axes drawn over nothing. \
+             {} and {}. Widen the limits, or remove them.",
+            end(lon.0), end(lon.1), end(lat.0), end(lat.1), covers(&x.field), covers(&y.field)),
+    });
 }
 
 /// Report where a plot-scoped channel lands, when it does not land everywhere.

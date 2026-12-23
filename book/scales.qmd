@@ -984,6 +984,9 @@ operation, and it has a different word. `limits` removes rows before the plot is
 drawn. `brush` removes nothing: it dims the rows outside its range. The
 [Selection](selection.qmd) chapter shows the two side by side.
 
+On a map, `limits` cuts a country's outline at the edge of the map and keeps its
+shape ([One continent](map.qmd#one-continent)). A `point` outside is still removed.
+
 When a transform computes the values on an axis, as `count` does, `limits`
 leaves out each bar or point whose value falls outside the limits. `count` writes its
 tally into a column named `count`, and you write `y(count)` to give that axis

@@ -2758,7 +2758,8 @@ $HELP_BASE
   the data, as in `[0, nothing]`. On a date axis, give dates:
   `[Date(2024, 1, 1), Date(2024, 12, 31)]`.
   Rows outside the limits are left out, and gog says how many. A line breaks
-  where a value is left out, and a fitted curve is cut at the limit.
+  where a value is left out, and a fitted curve is cut at the limit.$(name == "z" ? "" :
+  " On a\n  `map()`, a region or an outline is cut at the edge of the map instead.")
 - `tick_count`: about how many ticks the axis draws, a whole number of 2 or
   more; 5 when left out. The axis may draw a few more or fewer, because it
   rounds the tick values to readable numbers.
@@ -3203,9 +3204,19 @@ Both positions are used for the place, so no axis is left for a mark that
 measures an amount. Carry an amount on another channel instead: `size(:column)` gives the
 proportional-symbol map, and `color(:column)` shades each place.
 
+With `"area"`, a map of 180 degrees of longitude or less is centered on the
+middle of the part it shows, so a country or a continent is drawn upright. It
+uses the Lambert azimuthal equal-area projection. A wider map uses the Equal
+Earth projection.
+
+`limits` on `x` and `y`, in degrees, chooses the part of the earth to draw. A
+region or an outline that crosses the edge of the map is cut there and keeps its
+shape. The ones outside the map are left out, and gog says how many.
+
 The panel is shaped by the projection rather than by the page, so
 `theme(ratio = )` is refused here: an equal-area map stretched to fit a box is
-no longer equal-area.
+no longer equal-area. `free = true` on `x` or `y` is refused for the same reason.
+Draw one map for each part instead, and join them with `|`.
 
 Where many rows share one place, `zone * bin` cuts the map into cells of
 longitude and latitude, the same cells it cuts on a flat plot, and colors each
@@ -3218,8 +3229,8 @@ earth, so a cell near a pole can be compared with one at the equator, and
 # Arguments
 - `preserve`: what the flattening keeps, since no flat map keeps both true
   areas and true angles. `"area"` (the default) draws every region with an area
-  in proportion to its true size, which is what a map read by area needs; it uses
-  the Equal Earth projection, which reaches both poles. `"angle"` keeps every
+  in proportion to its true size, which is what a map read by area needs, and it
+  reaches both poles. `"angle"` keeps every
   small shape's true form, but areas are no longer true; it uses Mercator. On
   Mercator the poles are infinitely far away, so the map stops at 85.05 degrees
   of latitude. A row beyond that is drawn at the edge, and gog says how many
@@ -3245,6 +3256,10 @@ q = data(quakes) + point + x(:long) + y(:lat) + size(:mag) + map()
 
 # The same earthquakes, counted in cells of longitude and latitude.
 r = data(quakes) + zone * bin + x(:long) + y(:lat) + map(preserve = "angle")
+
+# A map of a wider part of the earth than the places cover.
+s = data(quakes) + point + x(:long, limits = [160, 195]) +
+    y(:lat, limits = [-45, -5]) + map()
 ```
 """
 const map = Atom(:coord_map, Dict{Symbol,Any}(:preserve => "area"),

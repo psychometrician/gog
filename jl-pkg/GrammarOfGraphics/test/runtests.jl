@@ -3236,10 +3236,13 @@ end
                         path * density(levels = 4) + space())
     @test Base.count("<line ", traced) >= 100
     # A path cut at the map's seam keeps its arrowheads at the data's own ends
-    # (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+    # (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head. The
+    # places around it make the map one of the whole world, which has a seam.
+    around = (lon = [-170.0, 0.0, 170.0], lat = [-50.0, 0.0, 60.0])
     flight = (lon = [139.69, -118.24], lat = [35.69, 34.05])
     heads_at(arrow) = length(collect(eachmatch(r"<polygon[^>]*stroke=\"none\"",
-        render_svg(data(flight) + path + x(:lon) + y(:lat) + style(arrow = arrow) + map()))))
+        render_svg(data(flight) + path + x(:lon) + y(:lat) + style(arrow = arrow) +
+                   data(around) + point + x(:lon) + y(:lat) + map()))))
     @test (heads_at("end"), heads_at("start"), heads_at("both")) == (1, 1, 2)
     # With its measure named, the bar is the spike.
     spiky = (lon = places.lon, lat = places.lat, v = [3.0, 9.0, 5.0])
@@ -4582,7 +4585,7 @@ end
 # bends toward the poles as the meridian does; it was a straight vertical line.
 # Mercator keeps it straight. Four bindings, one block.
 @testset "a meridian rule follows the meridian on an Equal Earth map" begin
-    places = (lon = [0.0, 90.0, -90.0, 0.0, 0.0], lat = [0.0, 0.0, 0.0, 60.0, -60.0])
+    places = (lon = [0.0, 150.0, -150.0, 0.0, 0.0], lat = [0.0, 0.0, 0.0, 60.0, -60.0])
     drawn(p) = render_svg(data(places; name = "places") + point + x(:lon) + y(:lat) +
                           data((lon = [90.0],); name = "mer") + rule +
                           style(color = "firebrick") + map(preserve = p))
@@ -6385,8 +6388,12 @@ end
 # the world. The same block runs in all four.
 @testset "a map cuts a path at the seam, and spans the world with no longitude" begin
     t = (lon = [160.0, 175.0, -175.0, -160.0], lat = [0.0, 5.0, 10.0, 15.0], g = ["a", "a", "a", "a"])
-    svg = render_svg(data(t; name = "t") + path + x(:lon) + y(:lat) + group(:g) + map())
-    @test length(collect(eachmatch(r"<polyline[^>]*stroke=\"#4e79a7\"", svg))) == 2
+    route = data(t; name = "t") + path + x(:lon) + y(:lat) + group(:g)
+    around = (lon = [-170.0, 0.0, 170.0], lat = [-50.0, 0.0, 60.0])
+    strokes(p) = length(collect(eachmatch(r"<polyline[^>]*stroke=\"#4e79a7\"", render_svg(p))))
+    @test strokes(route + data(around; name = "around") + point + x(:lon) + y(:lat) + map()) == 2
+    # Alone, the path is a map of its own part of the earth, which has no seam.
+    @test strokes(route + map()) == 1
     svg = render_svg(data((lat = [0.0],); name = "eq") + rule + y(:lat) + map())
     @test occursin(">100\u00b0</text>", svg)
 end
@@ -7385,4 +7392,32 @@ end
     end
     fatal = [l for l in split(refused, '\n') if occursin("gog: ", l) && !occursin("nothing was rendered", l)]
     @test length(fatal) == 1 && occursin("`count` cuts none", fatal[1])
+end
+
+# A map of part of the earth is centered on it, `limits` cut a region at the edge and
+# keep its shape, and `free` on a map is refused (ruled 2026-12-23). The same block runs
+# in all four bindings.
+@testset "a map is centered on its part of the earth, and `limits` cut a region at the edge" begin
+    asia = data((lon = [80.0, 100.0, 100.0, 120.0], lat = [40.0, 30.0, 45.0, 40.0]))
+    at = [parse(Float64, m[1]) for m in eachmatch(r"<circle cx=\"([0-9.]+)",
+          render_svg(asia + point + x(:lon) + y(:lat) + map()))]
+    @test length(at) == 4 && abs(at[2] - at[3]) < 0.02 && abs(at[1] + at[4] - 2at[2]) < 0.02
+    lands = data((lon = [0.0, 10, 10, 0, 0, 10, 60, 60, 10, 10, 70, 80, 80, 70],
+                  lat = [40.0, 40, 50, 50, 40, 40, 40, 50, 50, 40, 40, 40, 50, 40],
+                  land = [fill("near", 5); fill("wide", 5); fill("far", 4)]))
+    file, io = mktemp()
+    svg = redirect_stderr(io) do
+        render_svg(lands + zone + x(:lon, limits = [-5, 20]) + y(:lat, limits = [38, 52]) +
+                   group(:land) + color(:land) + map())
+    end
+    close(io)
+    @test occursin("leaves 1 of 3 regions of `land` outside the map", read(file, String))
+    @test length(collect(eachmatch(r"fill-rule=\"evenodd\"", svg))) == 2 && !occursin(">far<", svg)
+    refused = try
+        render_svg(lands + point + x(:lon, free = true) + y(:lat) + map() | facet(:land))
+        ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("does not draw it on a `map()`", refused)
 end
