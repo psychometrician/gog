@@ -708,6 +708,76 @@ mod tests {
         assert!(height(keyed.into()) < 600.0);
     }
 
+    /// **A map beside a cell of another length keeps its size, and so does its neighbor**
+    /// (ruled 2026-12-24, from the 0.6.8 test round). The panel of a map stands centered in
+    /// its cell, and lining the others up with it cut two maps stacked beside a third to
+    /// 45 px tall, and a scatterplot under a map the same. Cells that begin and end together
+    /// still line up.
+    #[test]
+    fn a_map_moves_no_neighbor_in_a_cell_of_another_length() {
+        use crate::ir::Arrange::{Below, Beside};
+        let at = |i: usize| (-165.0 + 30.0 * (i % 12) as f64, -55.0 + 10.0 * (i % 12) as f64);
+        let df = DataFrame::new()
+            .with_float("lon", (0..12).map(|i| at(i).0).collect())
+            .with_float("lat", (0..12).map(|i| at(i).1).collect())
+            .with_float("east", (0..12).map(|i| at(i).0).collect())
+            .with_float("north", (0..12).map(|i| at(i).1).collect())
+            .with_float("v", (0..12).map(|i| i as f64).collect());
+        let data = HashMap::from([("w".to_string(), df)]);
+        let map_of = |x: &str, y: &str| -> Figure {
+            PlotSpec::new().data("w").x(x).y(y)
+                .coord(crate::ir::CoordSpace::Map(crate::ir::MapView::default()))
+                .layer(Layer::new(Mark::Point)).into()
+        };
+        let map = || map_of("lon", "lat");
+        let plot = |x: &str, y: &str| -> Figure {
+            PlotSpec::new().data("w").x(x).y(y).layer(Layer::new(Mark::Point)).into()
+        };
+        let page = |arrange, cells: Vec<Figure>| Figure::Page(crate::ir::PageSpec {
+            arrange, cells, theme: Default::default(),
+        });
+        let drawn = |f: Figure| -> Vec<Drawn> {
+            let sized = maps_sized(f, &data);
+            let height = sized.ask(false).unwrap_or(CANVAS.1);
+            let Figure::Page(spec) = &sized else { unreachable!() };
+            page::panel_rooms(spec, &data, CANVAS.0, height).into_iter().map(|(d, _)| d).collect()
+        };
+        let near = |a: f64, b: f64, by: f64| (a - b).abs() < by;
+        let half = drawn(page(Beside, vec![map(), map()]))[0].panel_size;
+
+        // Two maps in one half of the page and one in the other are all as large as in a
+        // plain pair, whichever half holds the two, and whatever their columns are called.
+        for pair in [[map(), map()], [map(), map_of("east", "north")]] {
+            let two = || page(Below, pair.to_vec());
+            for cells in [vec![two(), map()], vec![map(), two()]] {
+                for d in drawn(page(Beside, cells)) {
+                    assert!(near(d.panel_size.0, half.0, 2.0), "{:?}, {half:?}", d.panel_size);
+                }
+            }
+            let two = || page(Beside, pair.to_vec());
+            for (wide, cells) in [(2, vec![two(), map()]), (0, vec![map(), two()])] {
+                for (i, d) in drawn(page(Below, cells)).iter().enumerate() {
+                    match i == wide {
+                        true => assert!(d.panel_size.0 > 1.4 * half.0, "{:?}", d.panel_size),
+                        false => assert!(near(d.panel_size.0, half.0, 2.0), "{:?}, {half:?}", d.panel_size),
+                    }
+                }
+            }
+        }
+        // Three in a row under a map are one size.
+        let three = drawn(page(Below, vec![map(), page(Beside, vec![map(), map(), map()])]));
+        assert!(near(three[1].panel_size.0, three[2].panel_size.0, 2.0)
+            && near(three[3].panel_size.0, three[2].panel_size.0, 2.0));
+
+        // A scatterplot under a map is as tall as its cell lets it be.
+        let under = drawn(page(Beside, vec![page(Below, vec![map(), plot("v", "lat")]), map()]));
+        assert!(under[1].panel_size.1 > 200.0, "{:?}", under[1].panel_size);
+
+        // Two cells of one length still line up, the scatterplot on the map's two sides.
+        let stack = drawn(page(Below, vec![plot("v", "v"), map()]));
+        assert!(near(stack[0].panel.x0, stack[1].panel.x0, 0.6) && near(stack[0].panel.x1, stack[1].panel.x1, 0.6));
+    }
+
     /// The gapminder-shaped three rows the recorded repro used.
     fn data() -> HashMap<String, DataFrame> {
         let df = DataFrame::new()

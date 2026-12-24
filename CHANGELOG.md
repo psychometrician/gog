@@ -289,6 +289,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **A legend's box is as tall as its samples.** Before, when a line and a point
   shared a `size` legend, the largest circle was drawn past the bottom of the
   box.
+- **A map no longer shrinks the plots around it in an arrangement.** A map keeps its
+  shape, so it often has empty space around it, and the other plots were made
+  smaller to line up with its edges. In `(map_a / scatter) | map_b`, the
+  scatterplot was 26 pixels tall. Now each plot uses the space it has. Plots in one
+  column, or in one row, still line up with a map there.
 - **The name of a `y` axis is no longer cut in an arrangement.** When plots
   shared a scale whose numbers were longer than a plot's own, the axis name of
   that plot could be drawn past the left edge.

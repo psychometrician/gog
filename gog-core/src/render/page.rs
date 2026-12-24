@@ -26,11 +26,12 @@
 //! common page line inward to the widest margin on that line, so a row shares a
 //! top and a bottom and a column a left and a right, whether or not the plots
 //! share a column. It is part of arranging, not a second kind of sharing: no
-//! scale and no axis passes between the plots. Three kinds of edge are left
+//! scale and no axis passes between the plots. Four kinds of edge are left
 //! alone: an edge fixed by a shared column (unless every plot sharing it is on
 //! the line), the side a plot gives up to a neighbor (which keeps a marginal
-//! flush), and a plot whose measured panel `Fit` cannot hand back (a stated
-//! `ratio`, a freed axis, a folded facet). The cost is room: the plot with the
+//! flush), a plot whose measured panel `Fit` cannot hand back (a stated
+//! `ratio`, a freed axis, a folded facet), and a map centered in its room beside
+//! a cell of another length (`stands_apart`). The cost is room: the plot with the
 //! narrower margin gives up the difference, up to a legend's width above or
 //! below a neighbor with a key.
 //!
@@ -490,7 +491,7 @@ struct Room {
 impl Room {
     fn of(cell: &Cell, drawn: &Drawn) -> Room {
         let p = &drawn.panel;
-        let own_shape = matches!(cell.spec.coord, crate::ir::CoordSpace::Map(_));
+        let own_shape = is_map(cell);
         let kept = |horizontal: bool| {
             (!own_shape && measured_fits_on(cell.spec, horizontal)).then(|| {
                 if horizontal {
@@ -888,6 +889,35 @@ fn share_scale(
 
 }
 
+/// Does one cell begin where the other does, and does it end there?
+fn same_ends(a: &Cell, b: &Cell, horizontal: bool) -> (bool, bool) {
+    let near = |a: f64, b: f64| (a - b).abs() <= SAME_LINE;
+    let (a, b) = (&a.rect, &b.rect);
+    if horizontal { (near(a.x0, b.x0), near(a.x1, b.x1)) } else { (near(a.y0, b.y0), near(a.y1, b.y1)) }
+}
+
+fn is_map(cell: &Cell) -> bool {
+    matches!(cell.spec.coord, crate::ir::CoordSpace::Map(_))
+}
+
+/// Is this a map whose panel stands centered in its room, beside a cell that does not
+/// begin and end where its own does?
+///
+/// The room beside such a panel is what the map's shape leaves, not a margin, so
+/// [`align`] leaves the map where it is and moves no neighbor to it (ruled 2026-12-24).
+/// Moved to it, two maps stacked beside a third were cut to the part of the page level
+/// with the third, 45 px tall where 152 fit, and a scatterplot under a map the same.
+/// Plots whose cells begin and end together still line up with the map: a stack of them
+/// is as wide as its narrowest map.
+fn stands_apart(i: usize, cells: &[Cell], measured: &[Drawn], horizontal: bool) -> bool {
+    let (room, size) = (measured[i].panel_room, measured[i].panel_size);
+    let spare = if horizontal { room.0 - size.0 } else { room.1 - size.1 };
+    is_map(&cells[i]) && spare > SAME_LINE && cells.iter().any(|c| {
+        let (begins, ends) = same_ends(c, &cells[i], horizontal);
+        begins != ends
+    })
+}
+
 /// One extent, and one axis, for the plots that read one column the same way.
 ///
 /// In page coordinates, because the panels being compared are in different
@@ -980,12 +1010,13 @@ const SAME_LINE: f64 = 0.5;
 /// lines up along its outside edges. Each edge moves inward to the widest margin
 /// on its line, so, like sharing, it only ever takes room away.
 ///
-/// Three kinds of edge stay where they are. An edge a shared column fixed, unless
+/// Four kinds of edge stay where they are. An edge a shared column fixed, unless
 /// every plot sharing that extent stands on the line, in which case they move
 /// together and stay one extent. An edge on the side of an axis the plot gives up
-/// to a page-mate, since an axis a plot does not draw costs it no margin. And
-/// every edge of a plot whose measured panels cannot be handed back as a fitted
-/// extent ([`measured_is_fitted`]).
+/// to a page-mate, since an axis a plot does not draw costs it no margin. Every
+/// edge of a plot whose measured panels cannot be handed back as a fitted
+/// extent ([`measured_is_fitted`]). And the edges of a map centered in its room
+/// beside a cell of another length ([`stands_apart`]).
 fn align(cells: &[Cell], measured: &[Drawn], fits: &mut [Fit]) {
     for channel in [Channel::X, Channel::Y] {
         let horizontal = channel == Channel::X;
@@ -1005,6 +1036,8 @@ fn align(cells: &[Cell], measured: &[Drawn], fits: &mut [Fit]) {
             })
             .collect();
         let before = edges.clone();
+        let apart: Vec<bool> = (0..cells.len())
+            .map(|i| stands_apart(i, cells, measured, horizontal)).collect();
         // The groups of cells whose panels this lines up on the edge the y axis
         // lives on, for their names below.
         let mut lined_up: Vec<Vec<usize>> = Vec::new();
@@ -1026,7 +1059,7 @@ fn align(cells: &[Cell], measured: &[Drawn], fits: &mut [Fit]) {
                     (false, true) => !fits[i].draw_x_axis,
                     _ => false,
                 };
-                !gives_up && measured_is_fitted(cells[i].spec)
+                !gives_up && !apart[i] && measured_is_fitted(cells[i].spec)
             };
             let movable = |i: usize| {
                 own(i)
