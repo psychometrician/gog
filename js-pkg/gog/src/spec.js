@@ -737,8 +737,8 @@ function blockAtoms(items) {
     }
     if (atom.kind === "facet_col" || atom.kind === "facet_row") {
       throw new GogError(
-        "gog: a facet splits a whole plot, so it cannot be part of a block. Give the " +
-          "plot the block, then the facet: `plot(data(df), point, house, across(col.g))`."
+        "gog: a facet splits a whole plot, so it cannot be part of a block. Join " +
+          "the block to the plot, then facet it: `plot(data(df), point, house, across(col.g))`."
       );
     }
     if (BLOCK_MARKS.has(atom.kind)) marked = true;

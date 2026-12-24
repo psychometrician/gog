@@ -1697,6 +1697,10 @@ pub const JITTER_MAX: f64 = 2.5;
 /// offer of counted cells in [`check_swarm`]. Each is tried alone on the offered layer, so
 /// what a cell takes is read from the check and never listed here. None is named when the
 /// cells do not draw without them either, since the reason is then another one.
+///
+/// The trial carries no `card()` and no `brush()`. It asks about channels, and a trial
+/// that carries a card the offer cannot show adds a message of its own
+/// (`note_what_the_offer_cannot_carry`), which said again what [`check_swarm`] says.
 fn channels_the_offer_refuses(
     spec: &PlotSpec, data: &HashMap<String, DataFrame>, layer: &Layer,
 ) -> Vec<String> {
@@ -1709,6 +1713,8 @@ fn channels_the_offer_refuses(
         let mut trial = spec.clone();
         trial.channels.retain(|ch, _| position(ch) || Some(ch) == kept);
         trial.layers = vec![cells];
+        trial.card.clear();
+        trial.brush.clear();
         trial_draws(&trial, data)
     };
     if !draws(None) {

@@ -17610,6 +17610,7 @@ fn an_interaction_word_does_not_change_another_refusals_offer() {
     assert!(plain.contains("`zone * count` colors it by how many rows it holds."), "{plain}");
     let carded = msgs(&check(&swarm.clone().card(&["s"]), &tables)).join(" ");
     assert!(carded.contains("it shows no card, so leave `card(s)` out of it."), "{carded}");
+    assert_eq!(carded.matches("`card(s)`").count(), 1, "said once: {carded}");
     // And what colored a dot has no place on a cell that shows its count, written on the
     // mark or for the whole plot (ruled 2026-12-24).
     let mut colored = swarm.clone();
@@ -17623,6 +17624,7 @@ fn an_interaction_word_does_not_change_another_refusals_offer() {
     }
     let both = msgs(&check(&colored.card(&["s"]), &tables)).join(" ");
     assert!(both.contains("so leave `color(k)` and `card(s)` out of it."), "{both}");
+    assert_eq!(both.matches("`card(s)`").count(), 1, "said once: {both}");
 }
 
 /// **A fit with too few rows does not take the `y()` out of a path's offer** (ruled
