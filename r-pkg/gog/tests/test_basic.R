@@ -2949,6 +2949,15 @@ refuses("a block that starts with a channel", color(species) + point,
 refuses("a style before a block's first mark", theme("bw") + style(size = 3),
         "comes before any mark in this block")
 refuses("a table in a block", theme("bw") + data(flowers), "cannot be part of a block")
+# Parentheses around `point | facet(g)` make a block holding a facet, which the other
+# three refuse too (2026-12-24). `/` groups before `+`, so the same atoms written with
+# it are the sentence itself.
+refuses("a facet in a block", point + facet(species), "a facet splits a whole plot")
+refuses("a facet in parentheses", data(flowers) + x(species) + y(petal_length) + (point | facet(species)),
+        "a facet splits a whole plot")
+if (!identical(render_svg(data(flowers) + x(species) + y(petal_length) + point / facet(species)),
+               render_svg((data(flowers) + x(species) + y(petal_length) + point) / facet(species))))
+  stop("FAIL: `point / facet()` in a sentence should facet the plot")
 refuses("drawing a block alone", render_svg(house), "this is a block")
 refuses("a block added to an arrangement", (dots | dots) + house, "Join it to each plot")
 cat("PASS: a block joins any plot and means the same in each\n")

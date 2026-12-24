@@ -3431,6 +3431,9 @@ test("a block joins any plot and means the same in each", () => {
   refuses(() => plot(...dots, [color(col.species), point]), /comes before any mark in this block/);
   refuses(() => plot(...dots, [theme("bw"), style({ size: 3 })]), /comes before any mark/);
   refuses(() => plot(...dots, [theme("bw"), data(flowers)]), /cannot be part of a block/);
+  // A block holding a facet, which the other three refuse in parentheses (2026-12-24).
+  refuses(() => plot(...dots, [point, across(col.species)]), /a facet splits a whole plot/);
+  refuses(() => plot(...dots, [point, down(col.species)]), /a facet splits a whole plot/);
   refuses(() => render_svg(house), /this is a block/);
   refuses(() => beside(plot(...dots), plot(...dots), house), /Give it to each plot/);
 });

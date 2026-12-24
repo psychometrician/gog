@@ -3156,6 +3156,12 @@ end
     @refuses color(:species) + point "comes before any mark in this block"
     @refuses theme("bw") + style(size = 3) "comes before any mark in this block"
     @refuses theme("bw") + data(flowers) "cannot be part of a block"
+    # Parentheses around `point | facet(:g)` make a block holding a facet, which the
+    # other three refuse too (2026-12-24). `/` groups before `+`, so the same atoms
+    # written with it are the sentence itself.
+    @refuses point + facet(:species) "a facet splits a whole plot"
+    @refuses dots() + (point | facet(:species)) "a facet splits a whole plot"
+    @test render_svg(dots() + point / facet(:species)) == render_svg((dots() + point) / facet(:species))
     @refuses render_svg(house) "this is a block"
     @refuses (dots() | dots()) + house "Join it to each plot"
 end

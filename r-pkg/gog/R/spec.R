@@ -1152,9 +1152,7 @@ block_join <- function(lhs, rhs) {
   for (i in seq_along(atoms)) {
     a <- atoms[[i]]
     if (a$type %in% FACET_TYPES) {
-      stop("gog: a facet splits a whole plot, so it cannot be part of a block. Join ",
-           "the block to the plot, then facet it: `data(df) + point + house | ",
-           "facet(g)`.", call. = FALSE)
+      stop(block_with_facet(), call. = FALSE)
     }
     if (a$type %in% BLOCK_MARKS) marked <- TRUE
     else if (!marked && !(a$type %in% BLOCK_WHOLE_PLOT)) {
@@ -1191,6 +1189,12 @@ block_unanchored <- function(a, after = list()) {
          "bind the last of them, and before them, every mark. Start the block with ",
          "its mark, as in `", example, "`, or write `", written, "` into the plot ",
          "itself.")
+}
+
+block_with_facet <- function() {
+  paste0("gog: a facet splits a whole plot, so it cannot be part of a block. Join ",
+         "the block to the plot, then facet it: `data(df) + point + house | ",
+         "facet(g)`.")
 }
 
 block_with_data <- function() {
@@ -1565,6 +1569,11 @@ facet_join <- function(lhs, rhs, slot, op) {
         stop("gog: a plot crosses at most two facet columns \u2014 one for the ",
              "panel rows, one for the columns.", call. = FALSE)
       }
+      # **An atom before `|` was put there by parentheses** (ruled 2026-12-24): `+`
+      # groups before `|`, so a sentence without them hands `|` the whole plot. So
+      # `(point | facet(g))` is a block holding a facet, and is refused as one. `/`
+      # groups before `+`, so `y(b) / facet(g)` is the sentence itself, and draws.
+      if (op == "|") stop(block_with_facet(), call. = FALSE)
       return(structure(
         list(type = "atom_then_facet", atom = lhs, facet = rhs$field,
              slot = slot, wrap = rhs$wrap, within = rhs$within),

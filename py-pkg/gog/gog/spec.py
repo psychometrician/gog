@@ -1269,11 +1269,7 @@ def _block_join(left: Atom, right: Atom) -> Atom:
     marked = False
     for i, a in enumerate(atoms):
         if a.kind in _FACET_KINDS:
-            raise GogError(
-                "gog: a facet splits a whole plot, so it cannot be part of a block. Join "
-                "the block to the plot, then facet it: `data(df) + point + house | "
-                "facet(col.g)`."
-            )
+            raise GogError(_block_with_facet())
         if a.kind in _BLOCK_MARKS:
             marked = True
         elif not marked and a.kind not in _BLOCK_WHOLE_PLOT:
@@ -1313,6 +1309,14 @@ def _block_unanchored(a: Atom, after: list = ()) -> str:
         f"which marks it belongs to: joined after a plot's marks it would bind the last "
         f"of them, and before them, every mark. Start the block with its mark, as in "
         f"`{example}`, or write `{written}` into the plot itself."
+    )
+
+
+def _block_with_facet() -> str:
+    return (
+        "gog: a facet splits a whole plot, so it cannot be part of a block. Join "
+        "the block to the plot, then facet it: `data(df) + point + house | "
+        "facet(col.g)`."
     )
 
 
@@ -1771,6 +1775,13 @@ def _facet_join(left: Any, right: Any, slot: str, operator: str) -> Any:
                     "gog: a plot crosses at most two facet columns — one for the panel "
                     "rows, one for the columns."
                 )
+            # **An atom before `|` was put there by parentheses** (ruled 2026-12-24):
+            # `+` groups before `|`, so a sentence without them hands `|` the whole
+            # plot. So `(point | facet(col.g))` is a block holding a facet, and is
+            # refused as one. `/` groups before `+`, so `y(col.b) / facet(col.g)` is
+            # the sentence itself, and draws.
+            if operator == "|":
+                raise GogError(_block_with_facet())
             return Atom(
                 "atom_then_facet",
                 atom=left,

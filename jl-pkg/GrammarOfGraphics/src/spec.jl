@@ -683,15 +683,17 @@ const BLOCK_WHOLE_PLOT = (:theme, :palette, :title, :subtitle, :caption, :x_labe
                           :brush, :card)
 const BLOCK_MARKS = (:mark, :layer)
 
+block_with_facet() =
+    "gog: a facet splits a whole plot, so it cannot be part of a block. Join " *
+    "the block to the plot, then facet it: `data(df) + point + house | facet(:g)`."
+
 block_atoms(a::Atom) = a.kind === :block ? copy(a.fields[:atoms]) : Atom[a]
 
 function Base.:+(left::Atom, right::Atom)
     atoms = vcat(block_atoms(left), block_atoms(right))
     marked = false
     for (i, a) in enumerate(atoms)
-        a.kind in (:facet, :facet_pair, :atom_then_facet) && throw(GogError(
-            "gog: a facet splits a whole plot, so it cannot be part of a block. Join " *
-            "the block to the plot, then facet it: `data(df) + point + house | facet(:g)`."))
+        a.kind in (:facet, :facet_pair, :atom_then_facet) && throw(GogError(block_with_facet()))
         if a.kind in BLOCK_MARKS
             marked = true
         elseif !marked && !(a.kind in BLOCK_WHOLE_PLOT)
@@ -1589,6 +1591,12 @@ function facet_join(left, right, slot::AbstractString, operator::AbstractString)
                 throw(GogError("gog: a plot crosses at most two facet columns — one " *
                                "for the panel rows, one for the columns."))
             end
+            # **An atom before `|` was put there by parentheses** (ruled 2026-12-24):
+            # `+` and `|` group from the left, so a sentence without them hands `|` the
+            # whole plot. So `(point | facet(:g))` is a block holding a facet, and is
+            # refused as one. `/` groups before `+`, so `y(:b) / facet(:g)` is the
+            # sentence itself, and draws.
+            operator == "|" && throw(GogError(block_with_facet()))
             return Atom(:atom_then_facet, Dict{Symbol,Any}(
                 :atom => left, :facet => right.fields[:field], :slot => slot,
                 :wrap => get(right.fields, :wrap, nothing),

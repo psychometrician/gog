@@ -3759,6 +3759,16 @@ refuses("a block that starts with a channel", lambda: color(col.species) + point
 refuses("a style before a block's first mark", lambda: theme("bw") + style(size=3))
 refuses("a table in a block", lambda: theme("bw") + data(flowers))
 refuses("drawing a block alone", lambda: render_svg(house))
+# Parentheses around `point | facet(col.g)` make a block holding a facet, which the
+# other three refuse too (2026-12-24). `/` groups before `+`, so the same atoms written
+# with it are the sentence itself.
+for _made in (lambda: point + facet(col.species), lambda: dots + (point | facet(col.species))):
+    try:
+        _made()
+        raise AssertionError("FAIL: a block holding a facet was accepted")
+    except GogError as e:
+        assert "a facet splits a whole plot" in str(e), e
+assert render_svg(dots + point / facet(col.species)) == render_svg((dots + point) / facet(col.species))
 refuses("a block added to an arrangement", lambda: (dots | dots) + house)
 ok("a block joins any plot and means the same in each")
 

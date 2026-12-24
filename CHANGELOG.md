@@ -106,7 +106,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   an array given to `plot()`. A block can hold atoms for the whole plot, such as
   `theme()`, and layers that start with their own mark, such as `bar * mean +
   style(opacity = 0.5)`. A channel or `style()` before a block's first mark is
-  refused, and so is a block holding a facet. A sentence such as
+  refused, and so is a facet inside a block. A sentence such as
   `data(df) + (point + x(a)) + y(b)` now draws the plot it draws without the
   parentheses. Before, it was refused. Parentheses that add a second `data()` to a
   plot, as in `+ (data(df) + line)`, are still refused, and the message now says
@@ -131,6 +131,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A mark and its facet in parentheses are refused.** R, Python and Julia drew
+  `data(df) + x(a) + y(b) + (point | facet(g))` before. A facet splits the whole
+  plot, so the message now says to write it after the plot, as in `data(df) + x(a) +
+  y(b) + point | facet(g)`. JavaScript never drew it.
 - **A plot of an interval gets a caption that names the interval.** A plot with
   no `caption()` that draws `confidence`, `deviation`, `standard_error`,
   `smooth_band`, `straight_band`, or `range` between two percentiles now has a
