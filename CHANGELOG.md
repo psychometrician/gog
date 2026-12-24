@@ -86,9 +86,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   lines of a `color()` split side by side. With one number alone, `rule * mean +
   y(life)` draws one line across the panel at the mean of all the rows. `rule *
   mean + x(species)` is refused, because it names no column of numbers, and the
-  message shows where to write one. When a rule is given any other transform, the
-  refusal names the statistics a rule takes. It suggests the same transforms on a
-  `line` when that sentence draws.
+  message shows where to write one. A rule with `bin`, `density`, `proportion`, a
+  fit such as `smooth` or an interval such as `range` is refused, and the message
+  names the statistics a rule takes. It also suggests a `line` with the same
+  transform, when that sentence draws.
 - **`theme(panel_width = , panel_height = )` sets the size of a panel.**
   `theme(panel_width = 300, panel_height = 200)` makes each panel 300 by 200
   pixels, and the image grows or shrinks to hold the axes, the legend and the
@@ -311,11 +312,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   last place was cut at the panel's side, so "Busan Metropolitan City" printed
   as "Bu". The map is now widened to hold it, as an axis is. An end stated with
   `limits` stays where it is.
-- **A `zone` or `bar` that a map or a globe cannot draw is refused with one
-  message.** Before, `zone * count + map()` got two messages: that a number owns no
-  cell, and that a map does not draw it. Other transforms got up to three. The one
-  message suggests `zone * bin * mean + color(<column>)` where the sentence asks for
-  a summary, and the flat plot only where the flat plot draws.
+- **A `zone` with a statistic that a `map()` or a `globe()` cannot draw now gets one
+  message about it, not several.** So does a `bar` on a `globe()`. Before, `zone *
+  count + map()` got two messages: that a number owns no cell, and that a map does
+  not draw it. For a statistic of a column, such as `mean`, the message suggests
+  `zone * bin * mean + color(<column>)`. It suggests the same plot without `map()`
+  or `globe()` only when that plot draws.
 - **The names on an arc diagram stay on the image.** With `style(size = )` or
   `style(angle = )` on `text * flow(from, to, same_places = TRUE)`, the image
   left room for small, level names, so a larger name lost its first letters, and
@@ -392,12 +394,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   legend and across the panels. Categories now keep the order of your table.
   - A `line`, `area`, `step` or `path` with no transform keeps a category with no
     value in its own place on the axis, and breaks there. Before, that category
-    was at the end of the axis, and the stroke joined the categories on either
-    side of it.
-  - A `path` breaks at a missing category. Before, it was drawn through a place
-    with no name at the end of the axis.
-  - In both directions, `order()` puts last a category with no value to sort by.
-    Before, its missing value was sorted as 0.
+    was at the end of the axis, and a `line`, `area` or `step` joined the two
+    categories it belongs between. A `path` already broke there.
+  - A `path` breaks at a row whose category itself is missing. Before, it was drawn
+    through a place with no name at the end of the axis.
+  - `order()` puts a category with no value to sort by last, in ascending and in
+    descending order. Before, its missing value was sorted as 0.
 - **`limits` on `color`, `size` and `opacity` applies to a computed value.** In
   `zone * mean + x(a) + y(b) + color(v, limits = c(0, 60))`, rows with a `v`
   above 60 were left out before the mean was computed, so a cell whose mean is
