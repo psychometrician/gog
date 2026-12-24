@@ -1,4 +1,4 @@
-# gog 0.6.8 (unreleased)
+# gog 0.6.8 (2026-12-23)
 
 A map now fits the part of the earth it shows. A map of 180 degrees of longitude
 or less, such as a map of Korea or of Africa, is drawn around its own middle.

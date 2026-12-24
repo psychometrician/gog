@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "gog-cli"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "gif",
  "gog-core",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "gog-core"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "serde",
  "serde_json",
