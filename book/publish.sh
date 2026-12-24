@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Publish the rendered book to https://psychometrician.github.io/gog-book/
+# Publish the rendered book to https://psychometrician.github.io/gog-book/,
+# the English book at the root and the Korean edition under `ko/`.
 #
 # The site repository holds *only* the rendered HTML. The book's sources live in
 # the main repository beside the engine, and stay there: every plot is drawn by
@@ -46,16 +47,10 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 die() { printf '\n\033[31mpublish: %s\033[0m\n' "$1" >&2; exit 1; }
 
 # --------------------------------------------------------------------------
-# A running `quarto preview` renders the book too, on every save, and writes the
-# same files this render does. The two race: preview moves `book/index.html` into
-# `_book/` first, and the render then dies with `NotFound … rename` after it has
-# already done twenty minutes of work. That happened on the first run of this
-# script, so the condition is checked before the work rather than discovered
-# after it.
-if pgrep -f "quarto.*preview" >/dev/null 2>&1; then
-  die "a \`quarto preview\` is running — stop it first, or it will race this render
-        find it with:  pgrep -fl 'quarto.*preview'"
-fi
+# A running `quarto preview` does not matter here. The render works on a copy of
+# `book/` in a temporary folder and writes into `_publish/`, which a preview
+# never touches. It used to write into `_book/`, where a preview moved files out
+# from under it.
 
 if [[ $SKIP_RENDER -eq 1 ]]; then
   say "Skipping the build and render (--publish-only)"
@@ -68,24 +63,26 @@ cargo build --release -p gog-cli --manifest-path "$REPO_ROOT/Cargo.toml"
 [[ -x "$REPO_ROOT/target/release/gog-cli" ]] || die "gog-cli did not build"
 
 # --------------------------------------------------------------------------
-say "Rendering the whole book to HTML"
+say "Rendering the English book and the Korean edition to HTML"
 # The *whole* book, never a subset: one engine change invalidates every plot at
-# once, but Quarto tracks .qmd dependencies rather than the binary.
+# once, but Quarto tracks .qmd dependencies rather than the binary. Both
+# editions, always: the site is replaced whole, so an English-only publish would
+# take the Korean pages down.
 #
-# `--to html` is also what keeps the 816-page PDF off the public site. Quarto
-# links a download only for a format it finds rendered, and the free edition is
-# HTML while print is the publisher's.
+# The script keeps the HTML format only, which is also what keeps the PDF off
+# the public site. Quarto links a download only for a format it finds rendered,
+# and the free edition is HTML while print is the publisher's.
 #
-# `QUARTO_PROFILE=publish` merges `_quarto-publish.yml` over the config, which is
-# where the footer's reader count lives. It has to be set on every route that
-# builds the real site, this one and the workflow both, or a laptop publish
-# quietly ships a book with no counter on it.
-cd "$BOOK"
+# `--publish` merges `_quarto-publish.yml` over the config, which is where the
+# footer's reader count lives. Every route that builds the real site passes it,
+# this one and the workflow both, or a laptop publish quietly ships a book with
+# no counter on it.
+cd "$REPO_ROOT"
 set +e
-QUARTO_PROFILE=publish quarto render --to html 2>&1 | tee "$LOG"
+Rscript book/i18n/render-editions.R --publish 2>&1 | tee "$LOG"
 RENDER_STATUS=${PIPESTATUS[0]}
 set -e
-[[ $RENDER_STATUS -eq 0 ]] || die "quarto render exited $RENDER_STATUS"
+[[ $RENDER_STATUS -eq 0 ]] || die "render-editions.R exited $RENDER_STATUS"
 
 # --------------------------------------------------------------------------
 say "Grading the render log"
@@ -108,45 +105,65 @@ fi  # end of the build-and-render block
 # From here down, every mode runs the same checks. `--publish-only` skips the
 # work above, never this.
 say "Checking the rendered output"
-[[ -f "$BOOK/_book/index.html" ]] || die "_book/index.html is missing"
+[[ -f "$BOOK/_publish/index.html" ]] || die "_publish/index.html is missing"
 
 # The placeholder repo-url shipped "Edit this page" buttons pointing at a repo
 # that never existed. Never again, and this is the check that says so.
-if grep -rq "your-org" "$BOOK/_book/"; then
+if grep -rq "your-org" "$BOOK/_publish/"; then
   die "the placeholder repo-url 'your-org' is still in the rendered output"
 fi
 
-# A PDF in _book/ means Quarto will offer the whole book as a download.
-if find "$BOOK/_book" -name '*.pdf' -print -quit | grep -q .; then
-  die "a PDF is in _book/ — it would appear as a download link on the free site"
+# A PDF in _publish/ means Quarto will offer the whole book as a download.
+if find "$BOOK/_publish" -name '*.pdf' -print -quit | grep -q .; then
+  die "a PDF is in _publish/ — it would appear as a download link on the free site"
 fi
 
-grep -q "site_libs" "$BOOK/_book/index.html" \
+grep -q "site_libs" "$BOOK/_publish/index.html" \
   || die "index.html does not reference site_libs — the render looks wrong"
 
 # The turnable cube, checked the same three ways `book.yml` checks it, because a
 # book published from a laptop and a book published by CI should have to clear
 # the same bar. Every one of these fails quietly: the reader loses the
 # interactivity and the page still looks finished.
-[[ -f "$BOOK/_book/gog.wasm" ]] \
-  || die "_book/gog.wasm is missing — 3-D plots would not turn.
+[[ -f "$BOOK/_publish/gog.wasm" ]] \
+  || die "_publish/gog.wasm is missing — 3-D plots would not turn.
   Build it:  cargo build --release --target wasm32-unknown-unknown --manifest-path gog-wasm/Cargo.toml"
-[[ -f "$BOOK/_book/interactive.js" ]] \
-  || die "_book/interactive.js is missing — 3-D plots would not turn"
+[[ -f "$BOOK/_publish/interactive.js" ]] \
+  || die "_publish/interactive.js is missing — 3-D plots would not turn"
 
 # The chapters have to have *asked* for it. If the engine was absent when the
 # render ran, `R/copy-assets.R` says so and the book renders static — correct for
 # a checkout, wrong for a publish.
-grep -q 'mount("gog-' "$BOOK/_book/space.html" \
+grep -q 'mount("gog-' "$BOOK/_publish/space.html" \
   || die "space.html has no interactive plots — the engine was missing at render time"
 
 # And asked by URL. Unset, the bindings carry the engine inside every plot as
 # base64: right for a notebook, and about 1.1 MB per page here.
-if grep -q "data:application/wasm" "$BOOK/_book/space.html"; then
+if grep -q "data:application/wasm" "$BOOK/_publish/space.html"; then
   die "the engine is inlined per plot — R/setup.R should point at the shared copy"
 fi
 
-echo "output looks right ($(du -sh "$BOOK/_book" | cut -f1))"
+# The Korean edition, checked as `book.yml` checks it. Each of these leaves the
+# English site looking finished, so nothing above would notice one.
+while IFS= read -r page; do
+  ko="$BOOK/_publish/ko/${page%.html}.ko.html"
+  [[ -f "$ko" ]] || die "$ko is missing — the page has no Korean edition"
+done < <(cd "$BOOK/_publish" && find . -name '*.html' -not -path './ko/*' -not -path './site_libs/*')
+[[ -f "$BOOK/_publish/ko/index.html" ]] \
+  || die "_publish/ko/index.html is missing — the edition's own address would be a 404"
+for asset in gog.wasm interactive.js view.js; do
+  [[ -f "$BOOK/_publish/ko/$asset" ]] || die "_publish/ko/$asset is missing"
+done
+grep -q 'mount("gog-' "$BOOK/_publish/ko/space.ko.html" \
+  || die "ko/space.ko.html has no interactive plots"
+# The links between the two carry the site's address. One that starts at the
+# domain's root finds no page, since the book is in a folder.
+grep -q 'href="https://psychometrician.github.io/gog-book/ko/map.ko.html"' "$BOOK/_publish/map.html" \
+  || die "map.html does not link to its Korean page"
+grep -q 'href="https://psychometrician.github.io/gog-book/map.html"' "$BOOK/_publish/ko/map.ko.html" \
+  || die "ko/map.ko.html does not link to its English page"
+
+echo "output looks right ($(du -sh "$BOOK/_publish" | cut -f1))"
 
 if [[ $DRY_RUN -eq 1 ]]; then
   say "Dry run — stopping before publish"
@@ -169,7 +186,7 @@ say "Staging the site"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
-rsync -a --exclude '.git' "$BOOK/_book/" "$STAGE/"
+rsync -a --exclude '.git' "$BOOK/_publish/" "$STAGE/"
 
 # Required. The output contains `site_libs/`, and GitHub Pages runs Jekyll by
 # default, which strips underscore-prefixed paths. Without this file every

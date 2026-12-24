@@ -38,13 +38,22 @@ on:
       - "gog-cli/**"
       # The browser half of the engine. The job builds gog-wasm and stages
       # interactive.js/view.js from js-pkg, and asserts all three reached
-      # _book/ — so a push touching only these must republish too, or the
+      # _publish/ — so a push touching only these must republish too, or the
       # site serves an old browser engine against a moved gog-cli.
       - "gog-wasm/**"
       - "js-pkg/gog/src/**"
       - "r-pkg/**"
       - "py-pkg/**"
       - ".github/workflows/book.yml"
+  # A change to how the site is built is built once before it reaches `main`,
+  # with the last step, the publish, left out. Otherwise its first run is the
+  # publish itself, on the day a release waits for it. Only these files: every
+  # other change to the book is rendered by the push that publishes it.
+  pull_request:
+    paths:
+      - ".github/workflows/book.yml"
+      - "book/i18n/render-editions.R"
+      - "book/_quarto-publish.yml"
   workflow_dispatch:
 
 permissions:
@@ -53,8 +62,10 @@ permissions:
 # One publish at a time, and the newest push wins. The site is a single orphan
 # commit force-pushed over whatever was there, so two concurrent runs would race
 # to be last rather than merge.
+# The branch is in the name so that a pull request's build, which publishes
+# nothing, never cancels a publish.
 concurrency:
-  group: book
+  group: book-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -121,7 +132,11 @@ jobs:
           # than described, and a chunk that calls `DBI::dbConnect` needs both
           # present even though no chapter ever writes `library(DBI)`. Without them
           # the render dies at `data.qmd`, chapter 6, and takes the site with it.
-          packages: any::gapminder, any::jsonlite, any::knitr, any::magrittr, any::rmarkdown, any::DBI, any::RSQLite
+          #
+          # babelquarto renders the English book and the Korean edition as one
+          # site. It is pinned to the version `i18n/render-editions.R` checks
+          # for, which gives the reason.
+          packages: any::gapminder, any::jsonlite, any::knitr, any::magrittr, any::rmarkdown, any::DBI, any::RSQLite, github::ropensci-review-tools/babelquarto@v0.1.0
 
       # pandas and nothing else. `bindings/python.qmd` runs real pandas examples,
       # and the language tabs shell out to a translator — but neither needs the
@@ -347,22 +362,25 @@ jobs:
           echo "───────────────────────────────────────────────"
           exit "$RC"
 
-      - name: Render the whole book to HTML
-        working-directory: book
+      - name: Render the English book and the Korean edition to HTML
         shell: bash
-        # `--to html` is what keeps the 816-page PDF off the free site: Quarto
-        # links a download only for a format it finds rendered, and print is the
-        # publisher's. `PIPESTATUS` because `tee` would otherwise mask the exit.
+        # One script renders both and links each page to the same page in the
+        # other language, so the two are always published together: the site is
+        # replaced whole, and an English-only publish would take the Korean
+        # pages down.
         #
-        # The profile merges `_quarto-publish.yml` over the config, and the
+        # It keeps the HTML format only, which is what keeps the PDF off the
+        # free site: Quarto links a download only for a format it finds
+        # rendered, and print is the publisher's. `pipefail` because `tee` would
+        # otherwise mask the exit.
+        #
+        # `--publish` merges `_quarto-publish.yml` over the config, and the
         # footer's reader count is the whole of what that adds. It is kept out
         # of the base config because the badge is fetched by every browser that
         # opens a page, so a local preview would count itself as a reader.
-        env:
-          QUARTO_PROFILE: publish
         run: |
           set -o pipefail
-          quarto render --to html 2>&1 | tee .render.log
+          Rscript book/i18n/render-editions.R --publish 2>&1 | tee book/.render.log
 
       - name: Grade the render log
         working-directory: book
@@ -390,22 +408,22 @@ jobs:
         working-directory: book
         shell: bash
         run: |
-          test -f _book/index.html || { echo "::error::_book/index.html is missing"; exit 1; }
+          test -f _publish/index.html || { echo "::error::_publish/index.html is missing"; exit 1; }
 
           # The placeholder repo-url once shipped "Edit this page" buttons
           # pointing at a repository that never existed.
-          if grep -rq "your-org" _book/; then
+          if grep -rq "your-org" _publish/; then
             echo "::error::the placeholder repo-url 'your-org' is in the output"
             exit 1
           fi
 
-          # A PDF in _book/ means Quarto offers the whole book as a download.
-          if find _book -name '*.pdf' -print -quit | grep -q .; then
-            echo "::error::a PDF is in _book/ - it would appear as a download link"
+          # A PDF in _publish/ means Quarto offers the whole book as a download.
+          if find _publish -name '*.pdf' -print -quit | grep -q .; then
+            echo "::error::a PDF is in _publish/ - it would appear as a download link"
             exit 1
           fi
 
-          grep -q "site_libs" _book/index.html \
+          grep -q "site_libs" _publish/index.html \
             || { echo "::error::index.html does not reference site_libs"; exit 1; }
 
           # The turnable cube, checked in three places because it fails quietly
@@ -416,38 +434,58 @@ jobs:
           #    puts these beside the pages that fetch them, and a *single-file*
           #    render skips resources entirely — so this is the step that proves
           #    the project render did not.
-          test -f _book/gog.wasm \
-            || { echo "::error::_book/gog.wasm is missing - 3-D plots will not turn"; exit 1; }
-          test -f _book/interactive.js \
-            || { echo "::error::_book/interactive.js is missing - 3-D plots will not turn"; exit 1; }
+          test -f _publish/gog.wasm \
+            || { echo "::error::_publish/gog.wasm is missing - 3-D plots will not turn"; exit 1; }
+          test -f _publish/interactive.js \
+            || { echo "::error::_publish/interactive.js is missing - 3-D plots will not turn"; exit 1; }
           # Every plot needs this one, not only the cubes: it carries zoom, pan
           # and fit, and it is staged without the engine because it needs none.
-          test -f _book/view.js \
-            || { echo "::error::_book/view.js is missing - no plot can be zoomed"; exit 1; }
+          test -f _publish/view.js \
+            || { echo "::error::_publish/view.js is missing - no plot can be zoomed"; exit 1; }
           # Written after the pages by `R/llms.R` (`post-render`), and only by a
           # render of the whole book.
-          test -s _book/llms.txt \
-            || { echo "::error::_book/llms.txt is missing - R/llms.R did not write it"; exit 1; }
+          test -s _publish/llms.txt \
+            || { echo "::error::_publish/llms.txt is missing - R/llms.R did not write it"; exit 1; }
 
           # 2. The chapters actually asked for it. If `R/setup.R` could not find
           #    the engine it reports the absence and renders static cubes, which
           #    is right for a checkout and wrong for a publish.
-          grep -q 'mount("gog-' _book/space.html \
+          grep -q 'mount("gog-' _publish/space.html \
             || { echo "::error::space.html has no interactive plots - the engine was not found at render time"; exit 1; }
 
           # 3. And asked by URL, not by carrying the engine inline. Left unset,
           #    the bindings inline it as base64 — correct for a notebook, and
           #    about 1.1 MB added to every page here.
-          if grep -q "data:application/wasm" _book/space.html; then
+          if grep -q "data:application/wasm" _publish/space.html; then
             echo "::error::the engine is inlined per plot - set gog.wasm_url so one cached copy serves the book"
             exit 1
           fi
 
-          # Required: Pages runs Jekyll, which strips underscore-prefixed paths.
-          touch _book/.nojekyll
-          cp LICENSE.md _book/LICENSE.md
+          # The Korean edition. Each of these leaves the English site looking
+          # finished, so nothing above would notice one.
+          for page in $(cd _publish && find . -name '*.html' -not -path './ko/*' -not -path './site_libs/*'); do
+            ko="_publish/ko/${page%.html}.ko.html"
+            test -f "$ko" || { echo "::error::$ko is missing - the page has no Korean edition"; exit 1; }
+          done
+          test -f _publish/ko/index.html \
+            || { echo "::error::_publish/ko/index.html is missing - the edition's own address would be a 404"; exit 1; }
+          for asset in gog.wasm interactive.js view.js; do
+            test -f "_publish/ko/$asset" || { echo "::error::_publish/ko/$asset is missing"; exit 1; }
+          done
+          grep -q 'mount("gog-' _publish/ko/space.ko.html \
+            || { echo "::error::ko/space.ko.html has no interactive plots"; exit 1; }
+          # The links between the two carry the site's address. One that starts
+          # at the domain's root finds no page, since the book is in a folder.
+          grep -q 'href="https://psychometrician.github.io/gog-book/ko/map.ko.html"' _publish/map.html \
+            || { echo "::error::map.html does not link to its Korean page"; exit 1; }
+          grep -q 'href="https://psychometrician.github.io/gog-book/map.html"' _publish/ko/map.ko.html \
+            || { echo "::error::ko/map.ko.html does not link to its English page"; exit 1; }
 
-          echo "output looks right ($(du -sh _book | cut -f1))"
+          # Required: Pages runs Jekyll, which strips underscore-prefixed paths.
+          touch _publish/.nojekyll
+          cp LICENSE.md _publish/LICENSE.md
+
+          echo "output looks right ($(du -sh _publish | cut -f1))"
 
       # Cross-repo, so the site keeps being served from `psychometrician/gog-book`
       # and this repository keeps its own Pages slot free. A deploy key rather than
@@ -459,12 +497,13 @@ jobs:
       # an accumulating history would add a near-complete copy of the site per
       # publish.
       - name: Publish to the site repository
+        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.BOOK_SITE_DEPLOY_KEY }}
           external_repository: psychometrician/gog-book
           publish_branch: main
-          publish_dir: book/_book
+          publish_dir: book/_publish
           force_orphan: true
           # No `${{ github.sha }}` here: the action appends `<owner>/<repo>@<sha>`
           # of its own accord, and naming it as well put the same 40 characters in

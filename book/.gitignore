@@ -116,3 +116,6 @@
 # English book and every edition under one folder, the shape the site is
 # published in. Render output like `_book/`, so never a source.
 /_editions/
+
+# The same, rendered with the site's own address and footer (`--publish`).
+/_publish/

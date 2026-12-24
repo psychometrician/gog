@@ -15,7 +15,7 @@ Two workflows here, and one service that is not here at all.
 | What runs | When | What it publishes |
 |---|---|---|
 | `tests.yml` | every push to `main`, and every pull request | nothing |
-| `book.yml` | a push to `main` touching `book/`, `gog-core/`, `gog-cli/`, `r-pkg/`, `py-pkg/`, or itself | the manual, to `psychometrician/gog-book` |
+| `book.yml` | a push to `main` touching `book/`, `gog-core/`, `gog-cli/`, `r-pkg/`, `py-pkg/`, or itself | the manual, in English and in Korean, to `psychometrician/gog-book` |
 | **r-universe** | not a push to `main`: the `release` branch and a sync request (see *r-universe* below) | the R package, at the version in `DESCRIPTION` |
 
 `tests.yml` has no path filter on purpose: the engine and the four bindings are one
@@ -34,11 +34,24 @@ The site is a single orphan commit force-pushed over whatever was there, publish
 cross-repository with a deploy key. The workflow takes a `concurrency` group so that
 two pushes in quick succession do not race to be last.
 
+**Every publish carries both editions**, the English book at the site's root and the
+Korean one under `ko/`. The site is replaced whole, so a publish of English alone
+would take the Korean pages down. `book/i18n/render-editions.R --publish` renders the
+two into `book/_publish/`, and both the workflow and `book/publish.sh` run it. It
+passes the site's address to the language links, because the book is served from a
+folder of its domain: rendered without it, the links read `/ko/…` and find no page.
+The job stops when an English page has no Korean page. It needs babelquarto 0.1.0,
+which the script checks for. Rendering both took 21 minutes on a laptop, where English
+alone takes about half of that.
+
 ### CI without publishing: a draft pull request
 
-`tests.yml` runs on every pull request, and `book.yml` only on a push to `main`, so
-a draft pull request runs every check, the Linux `installed` job included, and
-publishes nothing. That matters whenever `main` holds work back. At 0.4.0, `main`
+`tests.yml` runs on every pull request, and nothing publishes from one, so a draft
+pull request runs every check, the Linux `installed` job included, and publishes
+nothing. `book.yml` runs there only when the files that decide how the site is built
+have changed (itself, `render-editions.R` and `_quarto-publish.yml`), and it leaves
+out its last step, the publish. So a change to the build is tried once before the
+push that publishes it. That matters whenever `main` holds work back. At 0.4.0, `main`
 had held 208 commits back for eight days, so Linux CI had seen none of them, and two
 R failures written a day or two earlier were found only by the release push. `.github/release --ci` pushes `HEAD` to the
 `ci/preview` branch and opens the draft pull request, or reuses the open one. Run it

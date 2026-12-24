@@ -7,11 +7,24 @@
 # Usage, from the repo root:
 #   Rscript book/i18n/render-editions.R [--lang ko] [--site-url URL]
 #   Rscript book/i18n/render-editions.R --chapter first-plot[,marks/point]
+#   Rscript book/i18n/render-editions.R --publish
 #
-# The first renders the whole of both, about nine minutes, and is what a
-# publish needs. The second is for reading a translation while it is reviewed:
-# it renders only the named chapters of the edition, in under a minute, into
-# the folder the whole render wrote, which it needs to exist.
+# The first renders the whole of both, ten to twenty minutes, for reading here.
+# The second is for reading a translation while it is reviewed: it renders only
+# the named chapters of the edition, in under a minute, into the folder the
+# whole render wrote, which it needs to exist.
+#
+# The third renders the site itself, into `book/_publish/`, and is what
+# `publish.sh` and the book workflow both run. It differs from the first in
+# three ways:
+#   * The language links and the sitemap carry the site's address, from
+#     `site-url` in `_quarto.yml`. The book is served from a folder of its
+#     domain, so a link that starts at the root, `/ko/…`, finds no page there.
+#   * `_quarto-publish.yml` is merged into both editions, which is where the
+#     footer's reader count lives. babelquarto passes a profile to the English
+#     render alone.
+#   * `llms.txt` is written at the site's root, from the English book.
+# A folder of its own, because those links leave a copy read on this machine.
 #
 # Four things this does that babelquarto does not, each for a reason:
 #
@@ -39,6 +52,7 @@ arg <- function(name, default) {
 }
 lang <- arg("--lang", "ko")
 site_url <- arg("--site-url", "")
+publish <- "--publish" %in% args
 chapters <- arg("--chapter", "")
 chapters <- if (nzchar(chapters)) sub("[.]qmd$", "", strsplit(chapters, ",")[[1]]) else character(0)
 
@@ -54,7 +68,7 @@ if (!dir.exists(file.path(root, "gog-cli")) || !file.exists(file.path(root, "boo
 # 1. The copy.
 stage <- file.path(tempfile("editions"), "book")
 dir.create(stage, recursive = TRUE)
-skip <- c("_book", "_editions", ".quarto", ".venv", "__pycache__", ".publish-render.log",
+skip <- c("_book", "_editions", "_publish", ".quarto", ".venv", "__pycache__", ".publish-render.log",
           "Rplots.pdf")
 for (f in list.files("book", all.files = TRUE, no.. = TRUE)) {
   if (f %in% skip || grepl("_files$|^_fold_probe", f)) next
@@ -88,6 +102,11 @@ yes_no <- list(logical = function(x) {
 config_file <- file.path(stage, "_quarto.yml")
 config <- yaml::read_yaml(config_file)
 config$format <- config$format["html"]
+if (publish) {
+  if (!nzchar(site_url)) site_url <- sub("/+$", "", config$book$`site-url`)
+  if (!nzchar(site_url)) stop("--publish needs `site-url` in _quarto.yml", call. = FALSE)
+  config <- utils::modifyList(config, yaml::read_yaml(file.path(stage, "_quarto-publish.yml")))
+}
 config$babelquarto <- list(
   mainlanguage = "en",
   languages = list(lang),
@@ -121,12 +140,13 @@ yaml::write_yaml(config, config_file, handlers = yes_no)
 # 3. The root and the language, read by the book's own scripts.
 Sys.setenv(GOG_PROJECT_ROOT = root, GOG_BOOK_LANG = lang)
 
-out <- file.path(root, "book", "_editions")
+out <- file.path(root, "book", if (publish) "_publish" else "_editions")
 
 # The quick path: the named chapters of the edition alone, set up exactly as
 # babelquarto sets up its own render of the edition (`render_quarto_lang`), and
 # linked to their English pages by babelquarto's own functions.
 if (length(chapters)) {
+  if (publish) stop("--publish renders the whole site; leave out --chapter", call. = FALSE)
   if (!dir.exists(file.path(out, lang)))
     stop("--chapter needs a whole render first: Rscript book/i18n/render-editions.R", call. = FALSE)
   started <- Sys.time()
@@ -204,4 +224,13 @@ invisible(file.copy(list.files(file.path(stage, "_book"), full.names = TRUE, all
 landing <- file.path(out, lang, "index.html")
 if (!file.exists(landing) && file.exists(file.path(out, lang, paste0("index.", lang, ".html"))))
   writeLines(sprintf('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=index.%s.html"><link rel="canonical" href="index.%s.html">', lang, lang), landing)
+
+# `llms.txt` describes the English book, so the edition's language is unset for
+# it, and it reads the chapters in `book/` itself.
+if (publish) {
+  Sys.unsetenv("GOG_BOOK_LANG")
+  status <- withr::with_dir(file.path(root, "book"),
+    system2(file.path(R.home("bin"), "Rscript"), c("R/llms.R", shQuote(file.path(out, "llms.txt")))))
+  if (status != 0) stop("R/llms.R did not write llms.txt", call. = FALSE)
+}
 cat("editions written to", out, "\n")
