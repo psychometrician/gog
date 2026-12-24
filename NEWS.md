@@ -19,6 +19,11 @@ each cut's value where the color changes. `size(population, at = c(1e7, 1e8))`
 draws three sizes in the same way, and its legend writes each class's range of
 values, such as `10M to 100M`.
 
+The book now has a Korean edition, at
+<https://psychometrician.github.io/gog-book/ko/>. Every chapter is translated,
+and the code, the data and the plots are the same in both editions. A menu above
+the list of chapters opens the same page in the other language.
+
 # gog 0.6.7 (2026-12-20)
 
 A card now shows on a point, a label or a bar that `jitter`, `dodge`, `stack`

@@ -240,6 +240,8 @@ each time the book is built, so no picture in it is a screenshot.
 
 **<https://psychometrician.github.io/gog-book/>**
 
+It is also in [Korean](https://psychometrician.github.io/gog-book/ko/).
+
 If you prefer to learn by watching, [gog on YouTube](https://www.youtube.com/@gogmanager)
 has video lectures and short videos with tips.
 

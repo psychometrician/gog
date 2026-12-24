@@ -712,11 +712,12 @@ available even if this site does not.
 
 ## Translations {#translations}
 
-This book is being translated into Korean. A translation keeps the code, the
-data, the plots, the
-engine's messages and the grammar's vocabulary in English. It translates the
-explanation around them, so the code you learn in one edition runs unchanged in
-every other.
+This book has an English edition and a
+[Korean edition](https://psychometrician.github.io/gog-book/ko/). On the web, the
+menu above the list of chapters opens the same page in the other language. A
+translation keeps the code, the data, the plots, the engine's messages and the
+grammar's vocabulary in English. It translates the explanation around them, so
+the code you learn in one edition runs unchanged in every other.
 
 You can help in two ways. If you read Korean, read the Korean edition and tell
 me where a sentence reads like a translation instead of like Korean, or where a

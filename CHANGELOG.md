@@ -119,6 +119,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   over time, and stars from a significance test. Its five tables, `plants`,
   `plant_tests`, `tooth_growth`, `sleep_trial` and `chicks`, are read with
   `gog_table()`, as the book's other tables are.
+- **The book has a Korean edition.** Every chapter is translated, at
+  <https://psychometrician.github.io/gog-book/ko/>. The code, the data and the
+  plots are the same in both editions, and a menu above the list of chapters
+  opens the same page in the other language.
 - **The book standardizes a heatmap, and adds a strip of colors to it.** The
   Cluster chapter draws its clustered heatmap on standard scores, so that
   nutrients measured in different units can be compared, and names each food's
