@@ -1693,6 +1693,33 @@ pub(super) fn check_jitter(
 /// so the number here cannot drift away from the band it is derived from.
 pub const JITTER_MAX: f64 = 2.5;
 
+/// The channels of a swarm that `zone * count` refuses, as they are written, for the
+/// offer of counted cells in [`check_swarm`]. Each is tried alone on the offered layer, so
+/// what a cell takes is read from the check and never listed here. None is named when the
+/// cells do not draw without them either, since the reason is then another one.
+fn channels_the_offer_refuses(
+    spec: &PlotSpec, data: &HashMap<String, DataFrame>, layer: &Layer,
+) -> Vec<String> {
+    let position = |ch: &Channel| matches!(ch, Channel::X | Channel::Y | Channel::Z);
+    let draws = |kept: Option<&Channel>| {
+        let mut cells = Layer::new(Mark::Zone).transform(Transform::Count);
+        cells.data = layer.data.clone();
+        cells.encodings = layer.encodings.clone();
+        cells.encodings.retain(|ch, _| position(ch) || Some(ch) == kept);
+        let mut trial = spec.clone();
+        trial.channels.retain(|ch, _| position(ch) || Some(ch) == kept);
+        trial.layers = vec![cells];
+        trial_draws(&trial, data)
+    };
+    if !draws(None) {
+        return Vec::new();
+    }
+    ALL_CHANNELS.iter()
+        .filter(|ch| !position(ch) && layer.encodings.contains_key(ch) && !draws(Some(ch)))
+        .filter_map(|ch| layer.encodings.get(ch).map(|d| format!("{}({})", channel_name(ch), d.field)))
+        .collect()
+}
+
 /// `point * dodge` — the beeswarm (spec §5) — and the one question about it the
 /// sentence alone cannot answer: **is there a slot to swarm in, and an axis that
 /// stays true?** Data-aware for `check_jitter`'s reason, so it sits beside it.
@@ -1717,7 +1744,10 @@ pub const JITTER_MAX: f64 = 2.5;
 /// rather than Illegal: the sentence is well formed and the reading is clear, and
 /// only the drawing is missing. `nest` refuses every collision modifier in its own
 /// check, so this one stays quiet there rather than refusing twice.
-pub(super) fn check_swarm(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+pub(super) fn check_swarm(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>, df: &DataFrame,
+    layer: &Layer,
+) {
     if layer.mark != Mark::Point || !layer.transforms.contains(&Transform::Dodge) {
         return;
     }
@@ -1773,10 +1803,27 @@ pub(super) fn check_swarm(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataF
         // The counted cells show no card, which the reader's swarm did (ruled
         // 2026-12-20, found by the offer sweep): said here, so the offer is not
         // followed into a refusal nobody had read.
-        let no_card = if spec.card.is_empty() || !spec.brush.is_empty() {
+        let mut leave: Vec<String> = Vec::new();
+        let mut why: Vec<&str> = Vec::new();
+        // **Nor does a counted cell take what colored or shaped a dot** (ruled
+        // 2026-12-24, from the 0.6.8 test round): its color is the count, so
+        // `color(continent)` beside `zone * count` was refused in its turn. Each
+        // channel the cells refuse is found by a trial of the offer with it and
+        // without the others.
+        let refused = channels_the_offer_refuses(spec, data, layer);
+        if !refused.is_empty() {
+            why.push("a cell shows the count and nothing else");
+            leave.extend(refused);
+        }
+        if !spec.card.is_empty() && spec.brush.is_empty() {
+            why.push("it shows no card");
+            leave.push(format!("card({})", spec.card.join(", ")));
+        }
+        let no_card = if leave.is_empty() {
             String::new()
         } else {
-            format!("; it shows no card, so leave `card({})` out of it", spec.card.join(", "))
+            let named: Vec<String> = leave.iter().map(|w| format!("`{w}`")).collect();
+            format!("; {}, so leave {} out of it", why.join(", and "), and_list(&named))
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,

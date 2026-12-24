@@ -292,14 +292,43 @@ pub(super) fn marks_that_draw_instead(
 /// offer itself keeps, such as the `bin` over a category left in `bar * bin` once
 /// `mean` is dropped, still sinks it.
 pub(super) fn trial_draws(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -> bool {
+    trial_passes(trial, data, &|_| Vec::new())
+}
+
+/// [`trial_draws`], with a fit's own count of its rows set aside (ruled 2026-12-24,
+/// from the 0.6.8 test round). A table with two values of `x` holds no curve on any mark,
+/// and the reader is told so in a message of its own beside the offer. Left in the trial,
+/// that refusal sank every offer, so `path * smooth + x(year)` was told "Use `line *
+/// smooth`" with no word of the `y()` it also needs.
+pub(super) fn trial_draws_but_for_the_fit(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -> bool {
+    trial_passes(trial, data, &|spec| {
+        let mut said = Vec::new();
+        for layer in &spec.layers {
+            let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|t| data.get(t));
+            if let Some(df) = table {
+                chain::check_smooth_rows(&mut said, spec, df, layer);
+            }
+        }
+        said.into_iter().filter(Diagnostic::is_fatal).map(|d| d.message).collect()
+    })
+}
+
+/// The trial of [`trial_draws`], with the refusals `aside` finds in it not counted.
+fn trial_passes(
+    trial: &PlotSpec, data: &HashMap<String, DataFrame>, aside: &dyn Fn(&PlotSpec) -> Vec<String>,
+) -> bool {
     let depth = TRIAL_DEPTH.with(|d| d.get());
     if depth >= 2 {
         return false;
     }
     TRIAL_DEPTH.with(|d| d.set(depth + 1));
     let refused = |spec: &PlotSpec| {
-        check_inner(spec, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal)
-            || draws_no_series(&resolve_scopes(spec), data)
+        let scoped = resolve_scopes(spec);
+        let told = aside(&scoped);
+        check_inner(spec, data, &PageFacts::default()).iter()
+            .any(|d| d.is_fatal() && !told.contains(&d.message))
+            // A fit with no rows to draw from draws no series, for the reason set aside.
+            || (told.is_empty() && draws_no_series(&scoped, data))
     };
     let mut draws = !refused(&as_written(trial));
     if !draws {
@@ -700,7 +729,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             check_jitter(&mut out, spec, df, layer, Some((data, li)));
             // `point * dodge` swarms across a category's slot and keeps the other
             // axis true, so exactly one position must be a category (§5).
-            check_swarm(&mut out, spec, df, layer);
+            check_swarm(&mut out, spec, data, df, layer);
             // `bounds` is legal only on the span marks, and its two columns must
             // exist — a data-aware check, so it sits here too.
             check_bounds(&mut out, df, layer);

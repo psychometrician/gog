@@ -2449,7 +2449,7 @@ fn path_statistic_offer(
         t.layers[li] = l;
         t
     };
-    let draws = |l: &Layer| trial_draws(&with(l), data);
+    let draws = |l: &Layer| trial_draws_but_for_the_fit(&with(l), data);
     // **A split that leaves each series one position** (ruled 2026-12-21, from the
     // 0.6.7 test round): `path * mean + x(continent) + color(continent)` was sent to
     // a `line` that joins nothing. The layer is asked by itself, so a `point` beside

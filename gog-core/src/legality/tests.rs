@@ -17608,8 +17608,55 @@ fn an_interaction_word_does_not_change_another_refusals_offer() {
         .layer(Layer::new(Mark::Point).transform(Transform::Dodge));
     let plain = msgs(&check(&swarm, &tables)).join(" ");
     assert!(plain.contains("`zone * count` colors it by how many rows it holds."), "{plain}");
-    let carded = msgs(&check(&swarm.card(&["s"]), &tables)).join(" ");
+    let carded = msgs(&check(&swarm.clone().card(&["s"]), &tables)).join(" ");
     assert!(carded.contains("it shows no card, so leave `card(s)` out of it."), "{carded}");
+    // And what colored a dot has no place on a cell that shows its count, written on the
+    // mark or for the whole plot (ruled 2026-12-24).
+    let mut colored = swarm.clone();
+    colored.layers[0].encodings.insert(Channel::Color, ChannelDef::field("k"));
+    let mut whole = swarm.clone();
+    whole.channels.insert(Channel::Color, ChannelDef::field("k"));
+    for spec in [&colored, &whole] {
+        let said = msgs(&check(spec, &tables)).join(" ");
+        assert!(said.contains("a cell shows the count and nothing else, so leave `color(k)` out of it."),
+            "{said}");
+    }
+    let both = msgs(&check(&colored.card(&["s"]), &tables)).join(" ");
+    assert!(both.contains("so leave `color(k)` and `card(s)` out of it."), "{both}");
+}
+
+/// **A fit with too few rows does not take the `y()` out of a path's offer** (ruled
+/// 2026-12-24, from the 0.6.8 test round). `path * smooth + x(year)` over a table with two
+/// years gets two messages, that a line draws a statistic and that two years show no
+/// curve, and the second sank the trial of the first's offer.
+#[test]
+fn a_path_offer_keeps_its_y_beside_a_fit_with_too_few_rows() {
+    let tables = HashMap::from([
+        ("two".to_string(), DataFrame::new()
+            .with_float("year", vec![1952.0, 1952.0, 2007.0, 2007.0])
+            .with_float("life", vec![40.0, 50.0, 60.0, 70.0])),
+        ("moments".to_string(), DataFrame::new()
+            .with_float("year", vec![1.0, 2.0, 1.0, 2.0])
+            .with_float("life", vec![40.0, 50.0, 60.0, 70.0])
+            .with_float("second", vec![1.0, 1.0, 2.0, 2.0])),
+    ]);
+    for fit in [Transform::Smooth, Transform::SmoothBand, Transform::Straight, Transform::StraightBand] {
+        let name = transform_name(&fit);
+        for table in ["two", "moments"] {
+            let mut spec = PlotSpec::new().data(table).x("year")
+                .layer(Layer::new(Mark::Path).transform(fit.clone()));
+            if table == "moments" {
+                spec.channels.insert(Channel::Play, ChannelDef::field("second"));
+            }
+            let said = msgs(&check(&spec, &tables)).join(" ");
+            assert!(said.contains(&format!("Use `line * {name} + y(<column>)`")), "{table}, {name}: {said}");
+        }
+    }
+    // With its `y()` written, the offer is the chain alone.
+    let spec = PlotSpec::new().data("two").x("year").y("life")
+        .layer(Layer::new(Mark::Path).transform(Transform::Smooth));
+    let said = msgs(&check(&spec, &tables)).join(" ");
+    assert!(said.contains("Use `line * smooth`, which"), "{said}");
 }
 
 /// **A `box` is named once in the cube's height message** (found by the offer
