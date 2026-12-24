@@ -278,9 +278,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 - **A plot whose size is not a whole number of pixels fits its column.** In a
   notebook or a Quarto document, a plot wider than its column is drawn smaller, to
-  fit. Before, a plot such as a pair with a stated `panel_width`, whose width or
-  height was not a whole number, kept its full width and was cut off, with a scroll
-  bar under it.
+  fit. Before, a plot whose width or height was not a whole number, such as one with
+  `theme(width = 900.5)`, kept its full width and was cut off, with a scroll bar
+  under it.
 - **A legend's box is as tall as its samples.** Before, when a line and a point
   shared a `size` legend, the largest circle was drawn past the bottom of the
   box.
