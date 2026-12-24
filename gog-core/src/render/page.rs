@@ -126,7 +126,7 @@ pub(crate) fn render_for(
 ) -> (String, Vec<Diagnostic>) {
     let root = Figure::Page(page.clone());
     let mut diagnostics = Vec::new();
-    let (cells, fits, specs) = settled(&root, width, height, data, &mut diagnostics);
+    let (cells, fits, specs, _) = settled(&root, width, height, data, &mut diagnostics);
 
     // Pass two: each plot draws again, knowing what the page decided.
     let mut svg = String::with_capacity(96 * 1024);
@@ -184,14 +184,15 @@ pub(crate) fn render_for(
 /// What the page decides before it draws: where each plot sits, what it shares
 /// with the plots beside it, and the selections it is handed. One function for
 /// the drawing and for [`panel_rooms`], so a plot's panels are measured as the
-/// page draws them.
+/// page draws them. The last of the four is each plot as it was before its panels
+/// were lined up with its neighbors'.
 fn settled<'a>(
     root: &'a Figure,
     width: f64,
     height: f64,
     data: &HashMap<String, DataFrame>,
     diagnostics: &mut Vec<Diagnostic>,
-) -> (Vec<Cell<'a>>, Vec<Fit>, Vec<PlotSpec>) {
+) -> (Vec<Cell<'a>>, Vec<Fit>, Vec<PlotSpec>, Vec<Drawn>) {
     let (cells, measured) = arranged(root, width, height, data);
     let (mut fits, specs) = sharing(&cells, &measured, diagnostics);
     // Then the arrangement's own rule, for the plots that share nothing.
@@ -200,7 +201,7 @@ fn settled<'a>(
     // brushed plots' selections on its table, so it dims the rows the page's count
     // leaves out (`legality::page_keeps`).
     hand_down_selections(&specs, &mut fits);
-    (cells, fits, specs)
+    (cells, fits, specs, measured)
 }
 
 /// Each plot as the page draws it at this size, with its cell's height, in reading order (`Figure::plots`),
@@ -214,9 +215,36 @@ pub(crate) fn panel_rooms(
     width: f64,
     height: f64,
 ) -> Vec<(Drawn, f64)> {
+    rooms(page, data, width, height).into_iter().map(|(drawn, _, cell_h)| (drawn, cell_h)).collect()
+}
+
+/// [`panel_rooms`] for a page of maps, each with the room its cell gave its panel
+/// before the page lined its panels up. A panel cut to its neighbor's height reads as
+/// filling its room, and what `plot::maps_sized` asks is how much of the cell a map
+/// leaves empty.
+pub(crate) fn map_rooms(
+    page: &PageSpec,
+    data: &HashMap<String, DataFrame>,
+    width: f64,
+    height: f64,
+) -> Vec<(Drawn, f64)> {
+    rooms(page, data, width, height).into_iter().map(|(mut drawn, alone, cell_h)| {
+        drawn.panel_room.1 = drawn.panel_room.1.max(alone.panel_room.1);
+        (drawn, cell_h)
+    }).collect()
+}
+
+/// Each plot as the page draws it, as it was before its panels were lined up, and its
+/// cell's height.
+fn rooms(
+    page: &PageSpec,
+    data: &HashMap<String, DataFrame>,
+    width: f64,
+    height: f64,
+) -> Vec<(Drawn, Drawn, f64)> {
     let root = Figure::Page(page.clone());
-    let (cells, fits, specs) = settled(&root, width, height, data, &mut Vec::new());
-    cells.iter().enumerate().map(|(i, cell)| {
+    let (cells, fits, specs, measured) = settled(&root, width, height, data, &mut Vec::new());
+    cells.iter().zip(measured).enumerate().map(|(i, (cell, alone))| {
         let drawn = SvgRenderer {
             fit: fits[i].clone(),
             composed: true,
@@ -224,7 +252,7 @@ pub(crate) fn panel_rooms(
             ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
         }
         .draw(&specs[i], data);
-        (drawn, height_of(cell))
+        (drawn, alone, height_of(cell))
     }).collect()
 }
 
@@ -1525,7 +1553,7 @@ mod tests {
             cells: cells.into_iter().map(Into::into).collect(),
             theme: ThemeSpec::default(),
         });
-        let (cells, fits, specs) = settled(&root, 900.0, 420.0, data, &mut Vec::new());
+        let (cells, fits, specs, _) = settled(&root, 900.0, 420.0, data, &mut Vec::new());
         cells.iter().enumerate().map(|(i, c)| SvgRenderer {
             fit: fits[i].clone(),
             composed: true,

@@ -202,15 +202,13 @@ fn render_figure_output(
         // A plot that sizes its panels asks for the room that gives them that size
         // (`panels_sized`), measured as the plot alone, before the page divides.
         Figure::Page(_) => {
-            let sized = panels_sized(figure, data);
+            let sized = maps_sized(panels_sized(figure, data), data);
             let Figure::Page(spec) = &sized else { unreachable!() };
             let (svg, remarks) = page::render_for(
                 spec,
                 data,
                 sized.ask(true).unwrap_or(CANVAS.0),
-                sized.ask(false).unwrap_or_else(|| {
-                    page_height(&sized, data, sized.ask(true).unwrap_or(CANVAS.0))
-                }),
+                sized.ask(false).unwrap_or(CANVAS.1),
                 output.pointer,
             );
             diagnostics.extend(remarks);
@@ -289,45 +287,60 @@ fn map_slack(drawn: &Drawn, height: f64) -> f64 {
     empty.min(if drawn.legend_need > 0.0 { spare - 1.0 } else { empty }).max(0.0)
 }
 
-/// The height of a page that nothing states: the default canvas, and on a page of maps
-/// only as much of it as they need, the rule of a map drawn alone (`canvas_for`). Maps
-/// side by side share their height, so the one with the least to spare decides, and
-/// maps in a stack each give up their own.
-fn page_height(sized: &Figure, data: &HashMap<String, DataFrame>, width: f64) -> f64 {
+/// **A page of maps with no stated height is as tall as they need**, the rule of a map
+/// drawn alone (`canvas_for`), as the height it is given here. Maps side by side share
+/// their height, so the one with the least to spare decides. In a stack each map gives up
+/// its own, so a wide map above a tall one takes a shorter row.
+///
+/// What a map can spare is read from the room it had before its panel was lined up with
+/// its neighbor's (`page::map_rooms`). Lined up, the taller of two maps is cut down to
+/// the shorter one's height and its room with it, so a map of the world beside a map of
+/// Africa read as having nothing to spare and kept 450 empty pixels.
+fn maps_sized(mut sized: Figure, data: &HashMap<String, DataFrame>) -> Figure {
     let maps = sized.plots().iter().all(|p| matches!(p.coord, crate::ir::CoordSpace::Map(_)));
-    let Figure::Page(page) = sized else { return CANVAS.1 };
-    if !maps || sized.plots().iter().any(|p| p.theme.resolved().height.is_some()) {
-        return CANVAS.1;
+    let stated = |p: &&PlotSpec| p.theme.resolved().height.is_some();
+    if !maps || sized.ask(false).is_some() || sized.plots().iter().any(stated) {
+        return sized;
     }
+    let width = sized.ask(true).unwrap_or(CANVAS.0);
     let mut height = CANVAS.1;
     for _ in 0..PANEL_PASSES {
-        let cells = page::panel_rooms(page, data, width, height);
-        let gives: Vec<f64> = cells.iter().map(|(d, cell_h)| map_slack(d, *cell_h)).collect();
-        let spare = spare_height(sized, &gives, &mut 0);
-        if spare < 0.5 {
+        let Figure::Page(page) = &sized else { return sized };
+        let needs: Vec<f64> = page::map_rooms(page, data, width, height).iter()
+            .map(|(drawn, cell_h)| cell_h - map_slack(drawn, *cell_h)).collect();
+        let kept = fit_rows(&mut sized, &needs, &mut 0, None);
+        if height - kept < 0.5 {
             break;
         }
-        height -= spare;
+        height = kept;
     }
-    hundredths(height)
+    sized
 }
 
-/// What a page can give up, from what each of its plots can, in reading order. Cells in
-/// a stack share the page's height evenly, so each gives as much as the least of them.
-fn spare_height(figure: &Figure, gives: &[f64], at: &mut usize) -> f64 {
-    match figure {
-        Figure::Plot(_) => {
-            *at += 1;
-            gives.get(*at - 1).copied().unwrap_or(0.0)
+/// State the height each row of maps needs, from what each map in it needs, in reading
+/// order, and return the figure's own. Maps side by side are as tall as the tallest need
+/// among them, which is the row's to state, and in a stack each map states its own.
+fn fit_rows(figure: &mut Figure, needs: &[f64], at: &mut usize, gap: Option<f64>) -> f64 {
+    let Figure::Page(page) = figure else {
+        *at += 1;
+        return hundredths(needs[*at - 1]);
+    };
+    let gap = page.theme.gap.or(gap);
+    let stacked = page.arrange != crate::ir::Arrange::Beside;
+    let rows: Vec<f64> = page.cells.iter_mut().map(|cell| {
+        let need = fit_rows(cell, needs, at, gap);
+        if let (Figure::Plot(spec), true) = (cell, stacked) {
+            spec.theme.height = Some(need);
         }
-        Figure::Page(page) => {
-            let least = page.cells.iter().map(|c| spare_height(c, gives, at)).fold(f64::INFINITY, f64::min);
-            match page.arrange {
-                crate::ir::Arrange::Beside => least,
-                _ => least * page.cells.len() as f64,
-            }
-        }
-    }
+        need
+    }).collect();
+    let gaps = gap.unwrap_or(crate::ir::PAGE_GAP) * rows.len().saturating_sub(1) as f64;
+    let height = hundredths(match stacked {
+        true => rows.iter().sum::<f64>() + gaps,
+        false => rows.iter().copied().fold(0.0, f64::max),
+    });
+    page.theme.height = Some(height);
+    height
 }
 
 /// How many times a plot that sizes its panels is drawn again to settle them.
@@ -635,7 +648,8 @@ mod tests {
     use crate::legality::DiagnosticKind;
 
     /// **A map is as tall as it needs, unless its height is stated** (ruled 2026-12-23):
-    /// alone, beside another map, and with a legend taller than the map beside it.
+    /// alone, beside another map, and with a legend taller than the map beside it. Maps of
+    /// different shapes leave no more room than maps of one shape (ruled 2026-12-24).
     #[test]
     fn a_map_with_no_stated_height_fits_its_image() {
         let names = |n: usize| (0..n).map(|i| format!("g{i}")).collect::<Vec<_>>();
@@ -663,6 +677,27 @@ mod tests {
         let beside = height(page(crate::ir::Arrange::Beside));
         assert!(beside > 180.0 && beside < 260.0, "two half as wide are half as tall: {beside}");
         assert_eq!(height(page(crate::ir::Arrange::Below)), 600.0, "a stack fills the default");
+
+        // A map of another shape beside it is drawn at the first one's height, so the pair
+        // needs no more than two of one shape. Under it, the wide map takes a shorter row.
+        let tall = || {
+            let mut m = map();
+            m.coord = crate::ir::CoordSpace::Map(crate::ir::MapView {
+                preserve: crate::ir::Preserve::Angle, ..Default::default()
+            });
+            m
+        };
+        let mixed = |arrange, cells: Vec<Figure>| Figure::Page(crate::ir::PageSpec {
+            arrange, cells, theme: Default::default(),
+        });
+        for cells in [vec![map().into(), tall().into()], vec![tall().into(), map().into()]] {
+            let pair = height(mixed(crate::ir::Arrange::Beside, cells));
+            assert!(pair > 120.0 && pair < beside + 2.0, "no taller than two of one shape: {pair}, {beside}");
+        }
+        for cells in [vec![map().into(), tall().into()], vec![tall().into(), map().into()]] {
+            let stack = height(mixed(crate::ir::Arrange::Below, cells));
+            assert!(stack > 480.0 && stack < 580.0, "the wide map takes a shorter row: {stack}");
+        }
 
         // Twelve names need more height than a map 480 px wide, and all are kept.
         let mut keyed = map();

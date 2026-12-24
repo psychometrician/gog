@@ -586,7 +586,7 @@ impl SvgRenderer {
             None => place_shared_names(st, self.font_md, angle, (names, lo, hi), l, xs, ys, down),
         };
         // On the plane the names stand outside the panel, on the white page.
-        let page = Ground { color: "white", from: ground.from };
+        let page = Ground { color: "white", from: ground.from, earth: None };
         let fills = write_name_grounds(svg, st, if pol.is_some() { ground } else { &page }, fs, &mut placed);
         writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}">"##).unwrap();
         for (name, fill) in placed.iter().zip(&fills) {

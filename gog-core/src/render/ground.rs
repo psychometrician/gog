@@ -19,6 +19,28 @@ pub(crate) struct Ground<'a> {
     /// Where this panel begins in the drawing, as a byte offset. Panels never
     /// overlap, so nothing before it can be under a label of this one.
     pub(crate) from: usize,
+    /// The earth's own edge on a map of the world, as places on the page: the ground
+    /// ends there, inside the panel's rectangle. `None` where the panel is the ground.
+    pub(crate) earth: Option<Vec<(f64, f64)>>,
+}
+
+impl Ground<'_> {
+    /// Whether a box runs past the earth's own edge, or stands within `air` of it.
+    /// The earth on the page has no hollow side, so a box with its corners inside is
+    /// inside.
+    pub(crate) fn past_the_earth(&self, (x0, y0, x1, y1): (f64, f64, f64, f64), air: f64) -> bool {
+        let Some(edge) = &self.earth else { return false };
+        let inside = |x: f64, y: f64| {
+            (0..edge.len()).fold(false, |within, i| {
+                let (a, b) = (edge[i], edge[(i + 1) % edge.len()]);
+                let crosses = (a.1 > y) != (b.1 > y)
+                    && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0;
+                within != crosses
+            })
+        };
+        [(x0 - air, y0 - air), (x1 + air, y0 - air), (x1 + air, y1 + air), (x0 - air, y1 + air)]
+            .into_iter().any(|(x, y)| !inside(x, y))
+    }
 }
 
 /// A word as it is drawn: a box about the point it turns on.

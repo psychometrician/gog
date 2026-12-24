@@ -682,11 +682,16 @@ impl SvgRenderer {
     }
 }
 
-/// The earth's own edge on a panel, as a polygon's points.
-fn earth_edge(l: &Layout, g: &super::plane::Graticule, xs: (f64, f64), ys: (f64, f64)) -> String {
+/// The earth's own edge on a panel, as places on the page.
+pub(super) fn earth_ring(l: &Layout, g: &super::plane::Graticule, xs: (f64, f64), ys: (f64, f64)) -> Vec<(f64, f64)> {
     g.geo.edge(g.earth.unwrap_or((-90.0, 90.0))).iter()
-        .map(|p| format!("{:.2},{:.2}", l.map_x(p.0, xs.0, xs.1), l.map_y(p.1, ys.0, ys.1)))
-        .collect::<Vec<_>>().join(" ")
+        .map(|p| (l.map_x(p.0, xs.0, xs.1), l.map_y(p.1, ys.0, ys.1)))
+        .collect()
+}
+
+/// [`earth_ring`], as a polygon's points.
+fn earth_edge(l: &Layout, g: &super::plane::Graticule, xs: (f64, f64), ys: (f64, f64)) -> String {
+    earth_ring(l, g, xs, ys).iter().map(|p| format!("{:.2},{:.2}", p.0, p.1)).collect::<Vec<_>>().join(" ")
 }
 
 /// The air a tick label keeps around itself: between a flat axis's tick mark and

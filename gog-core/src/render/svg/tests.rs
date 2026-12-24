@@ -5633,6 +5633,27 @@ fn a_name_on_a_map_is_written_once_for_each_region() {
         assert!(drawn.remarks.iter().any(|d| d.message.contains(why)), "{size}: {:?}", drawn.remarks);
     }
 
+    // On a map of the world the edge is the earth's own, which curves inside the panel: a
+    // name wider than its country runs over the line there, and one in the middle does not.
+    let ring = |lon: f64, lat: f64| [(0.0, 0.0), (8.0, 0.0), (8.0, 10.0), (0.0, 10.0), (0.0, 0.0)]
+        .map(|(a, b)| (lon + a, lat + b));
+    let places: Vec<(f64, f64)> = [(-178.0, -5.0), (-4.0, -5.0), (170.0, -48.0)].iter()
+        .flat_map(|&(lon, lat)| ring(lon, lat)).collect();
+    let named = |i: usize| ["Far West", "Middle Land", "New Zealand"][i / 5].to_string();
+    let earth = HashMap::from([(spec.data.clone().unwrap(), DataFrame::new()
+        .with_float(&spec.x.as_ref().unwrap().field, places.iter().map(|p| p.0).collect())
+        .with_float(&spec.y.as_ref().unwrap().field, places.iter().map(|p| p.1).collect())
+        .with_str("g", (0..places.len()).map(named).collect()))]);
+    let mut world = spec.clone();
+    world.layers[1].style.size = Some(11.0);
+    let drawn = SvgRenderer::default().draw(&world, &earth);
+    let names: Vec<&str> = drawn.svg.lines()
+        .filter(|l| l.contains("fill-opacity=") && l.trim_start().starts_with("<text"))
+        .map(|l| l.split('>').nth(1).unwrap().split('<').next().unwrap()).collect();
+    assert_eq!(names, ["Middle Land"], "{:?}", drawn.remarks);
+    assert!(drawn.remarks.iter().any(|d| d.message.contains(
+        "2 of 3 regions have no label, since each label would run past the edge of the map")), "{:?}", drawn.remarks);
+
     // A label that changes along the outline has no one value inside it.
     let mut varies = spec.clone();
     varies.layers[1].encodings.insert(Channel::Label, crate::ir::ChannelDef::field(&spec.x.as_ref().unwrap().field));

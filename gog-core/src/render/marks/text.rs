@@ -548,6 +548,10 @@ impl SvgRenderer {
         // So is a name the edge of the map would cut: `limits` leave a strip of Spain
         // above Morocco, and half of its name. Its reach is kept, so an edge that the rows
         // set moves out to hold it, and only an edge the plot states leaves it out.
+        //
+        // **On a map of the world the edge is the earth's own** (ruled 2026-12-24). It
+        // curves inside the panel's rectangle, so "New Zealand" ran 19 px over the line
+        // around the earth while its box was inside the panel.
         let reach = |k: usize, word: &Word| {
             let (i, bx, by) = rows[k];
             let (mut left, mut right, mut up, mut down) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
@@ -581,12 +585,13 @@ impl SvgRenderer {
                         |b, p| (b.0.min(p.0), b.1.min(p.1), b.2.max(p.0), b.3.max(p.1)));
                     let air = 1.5;
                     let past = globe.is_none() && (b.0 < l.x0 || b.2 > l.x1 || b.1 < l.y0 || b.3 > l.y1);
-                    let over = !past && taken.iter().any(|t| b.0 < t.2 + air && t.0 < b.2 + air && b.1 < t.3 + air && t.1 < b.3 + air);
+                    let off_earth = !past && globe.is_none() && ground.past_the_earth(b, air);
+                    let over = !past && !off_earth && taken.iter().any(|t| b.0 < t.2 + air && t.0 < b.2 + air && b.1 < t.3 + air && t.1 < b.3 + air);
                     if past {
                         ink.ink.push(reach(placed[j].0, &words[j]));
                     }
-                    if past || over {
-                        if past { cut += 1 } else { covered += 1 }
+                    if past || off_earth || over {
+                        if over { covered += 1 } else { cut += 1 }
                         let i = rows[placed[j].0].0;
                         hidden.push(regions.and_then(|g| g.get(i)).unwrap_or(placed[j].4).clone());
                     } else {

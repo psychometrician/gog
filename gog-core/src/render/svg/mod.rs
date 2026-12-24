@@ -4493,7 +4493,7 @@ impl SvgRenderer {
             let l = &panel.rect;
             let clip = clip_id(l);
             // What a label in this panel is read against (`render::ground`).
-            let under = crate::render::ground::Ground { color: &ground, from: svg.len() };
+            let mut under = crate::render::ground::Ground { color: &ground, from: svg.len(), earth: None };
 
             // This panel's own axes, when a binding freed one. `per_panel` is
             // empty otherwise, and every name below then refers to the shared fit
@@ -4577,7 +4577,10 @@ impl SvgRenderer {
                 (None, Some(p)) => self.write_polar_frame(&mut svg, p, x_ticks, xs, y_ticks, ys,
                                                           &clip, &spec.theme.resolved(), inner_edge),
                 (None, None) => match meridians.as_ref().filter(|g| g.earth.is_some()) {
-                    Some(g) => self.write_earth_background(&mut svg, l, &clip, g, (xs, ys), &spec.theme.resolved()),
+                    Some(g) => {
+                        under.earth = Some(chrome::earth_ring(l, g, xs, ys));
+                        self.write_earth_background(&mut svg, l, &clip, g, (xs, ys), &spec.theme.resolved())
+                    }
                     None => self.write_panel_background(&mut svg, l, &clip, &spec.theme.resolved()),
                 },
             }
