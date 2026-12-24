@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 7916b54a}
+gog-translation: {lang: ko, source: index.qmd, commit: 3cb5eb78}
 ---
 
 # 머리말 {.unnumbered}
@@ -687,7 +687,8 @@ Zenodo에 보관한 사본은 그대로 남습니다.
 
 ## 번역 {#translations}
 
-이 책은 한국어로 번역하고 있습니다. 번역판에서도 코드와
+이 책에는 영어판과 [한국어판](https://psychometrician.github.io/gog-book/ko/)이 있습니다.
+웹에서는 장 목록 위에 있는 메뉴로 같은 페이지를 다른 언어로 볼 수 있습니다. 번역판에서도 코드와
 데이터, 그래프, gog가 내는 메시지, 문법의 어휘는 영어 그대로 두고, 그 둘레의 설명만
 옮깁니다. 그래서 한 번역판에서 배운 코드는 다른 어느 판에서나 그대로 실행됩니다.
 
