@@ -144,6 +144,14 @@ local({
     up <- paste(rep("../", depth), collapse = "")
     options(gog.wasm_url = paste0(up, "gog.wasm"),
             gog.js_url   = paste0(up, "interactive.js"))
+
+    # The package looks for the engine in an installed gog, then by walking up
+    # from the page. A translated edition and the published site render from a
+    # copy of `book/` with no repository above it, so on a machine with no gog
+    # installed both miss, and every cube and brushed plot comes out still. The
+    # two files are known here, so the page is told where they are.
+    found <- list(wasm = normalizePath(wasm), js = normalizePath(js))
+    find_wasm_assets <<- function() found
   }
 })
 
